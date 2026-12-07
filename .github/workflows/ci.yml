@@ -41,7 +41,9 @@ jobs:
 
       # The same tests as `cargo test`, failing on orphaned snapshot files too.
       - name: Tests
-        run: cargo insta test --all-features --locked --unreferenced reject --test-runner cargo-test
+        run: cargo insta test --all-features --unreferenced reject --test-runner cargo-test
+        env:
+          INSTA_UPDATE: new
 
       - name: Upload pending snapshots
         if: failure()
