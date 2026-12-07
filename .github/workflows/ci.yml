@@ -61,12 +61,27 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
-  desktop:
-    strategy:
-      matrix:
-        runner: [ windows-latest, macos-latest ]
+  # Two jobs, not a matrix: a matrix reports success to `ci-passed` when one leg
+  # is cancelled for want of a runner.
+  desktop-windows:
+    runs-on: windows-latest
 
-    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Check the window builds here
+        run: cargo check --locked --bin scotfree-desktop
+
+  # macos-latest's pool has left jobs queued until GitHub cancels them.
+  desktop-macos:
+    runs-on: macos-15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -378,7 +393,7 @@ jobs:
   # The one check branch protection requires.
   ci-passed:
     if: always()
-    needs: [ci, desktop, wasm, web, e2e, msrv, minimal-versions, markdown, typos, deny, zizmor, shear]
+    needs: [ci, desktop-windows, desktop-macos, wasm, web, e2e, msrv, minimal-versions, markdown, typos, deny, zizmor, shear]
     runs-on: ubuntu-latest
 
     steps:
