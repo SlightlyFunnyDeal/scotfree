@@ -1,0 +1,18 @@
+name: wasm tools
+description: wasm-bindgen at the lock's version, and binaryen, on the PATH.
+
+runs:
+  using: composite
+  steps:
+    - name: Install wasm-bindgen at the lock's version, and binaryen
+      shell: bash
+      # It adds a fixed path under the runner's temp directory to the PATH; no
+      # input reaches it.
+      run: | # zizmor: ignore[github-env]
+        version=$(sed -n '/^name = "wasm-bindgen"$/{n;s/^version = "\(.*\)"$/\1/p;}' Cargo.lock)
+        test -n "$version"
+        cargo install wasm-bindgen-cli --locked --version "$version"
+        curl -fsSL -o "$RUNNER_TEMP/binaryen.tar.gz" "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz"
+        echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  $RUNNER_TEMP/binaryen.tar.gz" | sha256sum -c
+        tar -xzf "$RUNNER_TEMP/binaryen.tar.gz" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/binaryen-version_133/bin" >> "$GITHUB_PATH"

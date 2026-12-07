@@ -1,0 +1,60 @@
+---
+source: src/tui/frames.rs
+assertion_line: 45
+expression: composed_frame(app)
+---
+╭──────────╮╭────────╮╭─────────╮╭───────╮╭──────╮                                                                                                                                                      
+│1 Overview││2 Ledger││3 Compare││4 Tools││5 Plan│                                                                                                                                          full.toml ● 
+┴──────────┴┴────────┴┴─────────┴╯       ╰┴──────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+╭ Tools ─────────────╮╭ Orders ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Roth Conversions  ││  Order                        Vs. the plan Unfunded Ends with Taxes Medicare                                                                                                   │
+│  SSA Benefits      ││  Current                                         $0    $1.79M $801k       $0                                                                                                   │
+│▏ Withdrawal Order  ││▌ Taxable, HSA, deferred, Roth        +$43k       $0    $1.83M $825k       $0                                                                                                   │
+│  Monte Carlo       ││  Taxable, deferred, Roth, HSA           $0       $0    $1.79M $801k       $0                                                                                                   │
+│  Historical        ││  Taxable, deferred, HSA, Roth      -$3,424       $0    $1.79M $804k       $0                                                                                                   │
+│  Spending Ceiling  ││  Taxable, HSA, Roth, deferred       -$110k       $0    $1.68M $853k       $0                                                                                                   │
+│  Retirement Date   ││  Taxable, Roth, deferred, HSA       -$115k       $0    $1.68M $813k       $0                                                                                                   │
+│  Spending Estimate ││  Roth, taxable, deferred, HSA       -$326k       $0    $1.46M $814k       $0                                                                                                   │
+│  Tax Tables        ││  Roth, HSA, taxable, deferred       -$376k       $0    $1.41M $839k       $0                                                                                                   │
+│                    ││  HSA, Roth, taxable, deferred       -$382k       $0    $1.41M $843k       $0                                                                                                   │
+│                    ││  Deferred, taxable, Roth, HSA       -$428k       $0    $1.36M $701k       $0                                                                                                   │
+│                    ││  Deferred, taxable, HSA, Roth       -$486k       $0    $1.30M $766k       $0                                                                                                   │
+│                    ││  HSA, deferred, taxable, Roth       -$503k       $0    $1.29M $756k       $0                                                                                                   │
+│                    ││  Deferred, HSA, taxable, Roth       -$514k       $0    $1.28M $755k       $0                                                                                                   │
+│                    ││  Roth, HSA, deferred, taxable       -$595k       $0    $1.20M $778k       $0                                                                                                   │
+│                    ││  HSA, Roth, deferred, taxable       -$604k       $0    $1.19M $781k       $0                                                                                                   │
+│                    ││  Roth, deferred, taxable, HSA       -$633k       $0    $1.16M $733k       $0                                                                                                   │
+│                    ││  HSA, deferred, Roth, taxable       -$666k       $0    $1.12M $684k       $0                                                                                                   │
+│                    ││  Deferred, Roth, taxable, HSA       -$670k       $0    $1.12M $659k       $0                                                                                                   │
+│                    ││  Deferred, HSA, Roth, taxable       -$679k       $0    $1.11M $683k       $0                                                                                                   │
+│                    ││  Roth, deferred, HSA, taxable       -$692k       $0    $1.10M $778k       $0                                                                                                   │
+│                    ││  Deferred, Roth, HSA, taxable       -$735k       $0    $1.06M $707k       $0                                                                                                   │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
+│                    │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╰────────────────────╯⏎ takes the highlighted order into the plan, after asking; w writes it as a scenario.                                                                                             
+ ↑↓ order  ⏎ take  ⇥ pane  w write  t take  ctrl-s save  r reload  q quit  ctrl-↓ tab  n dollars                                                                                     : commands  ? help

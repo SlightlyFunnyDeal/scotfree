@@ -1,0 +1,199 @@
+//! The Plans pane: a row per plan, led by the colour of its line on the
+//! chart, its figures in the Overview's words - as many columns as the
+//! pane is wide enough for, the most wanted first.
+
+use crate::client::compare::{self, Figured};
+use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::prelude::{Commands, Component, Entity, Local, Query, Res, With};
+use bevy_ecs::system::SystemParam;
+use bevy_ui::{ComputedNode, FlexDirection, Node, Val};
+use plurimus::ratatui_core::style::{Color, Style};
+use plurimus::ui::style::UiStyle;
+use plurimus::widgets::ActiveDescendant;
+
+use super::Plans;
+use crate::tui::command;
+use crate::tui::grid::{self, Grid};
+use crate::tui::hints::{CommandHint, CommandHints, Hints};
+use crate::tui::layout::{self, fixed};
+use crate::tui::nav::FocusStop;
+use crate::tui::pane::{FrameRows, Framed, Pane};
+use crate::tui::present;
+use crate::tui::tabulate;
+
+const TITLE: &str = "Plans";
+/// Cells between columns past the one the table leaves.
+const GAP: u16 = 1;
+/// The most of the page the row takes, in percent: the chart keeps the
+/// rest.
+const MOST_OF_PAGE: f32 = 50.0;
+/// The fewest rows the row takes, borders included, so the Changes pane
+/// beside the table has room however few plans there are.
+const LEAST_ROWS: usize = 8;
+
+#[derive(Component)]
+pub(crate) struct PlansTable;
+
+/// A plan's row, by its place: the document is 0, then the compared files.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct PlanRow(pub(super) usize);
+
+/// The Plans pane, the Changes pane beside it, in a row of their own
+/// under `view`.
+pub(super) fn spawn(commands: &mut Commands, view: Entity) {
+    let row = Node {
+        flex_direction: FlexDirection::Row,
+        max_height: Val::Percent(MOST_OF_PAGE),
+        ..fixed(rows_tall(0, FrameRows::default()))
+    };
+    let row = commands.spawn((row, ChildOf(view))).id();
+    let pane = Pane::new(TITLE).sharing(2.0).spawn(commands, row);
+    super::changes::spawn(commands, row);
+    let table = grid::spawn(commands, pane);
+    commands.entity(table).insert((
+        PlansTable,
+        Hints(&[("↑↓", "plan")]),
+        CommandHints(&[CommandHint {
+            commands: &[command::COMPARE_OPEN],
+            key: 0,
+            word: "open",
+        }]),
+        layout::Rests,
+        FocusStop,
+    ));
+}
+
+/// The row's height with `compared` files beside the document, in a
+/// frame of `frame` rows.
+fn rows_tall(compared: usize, frame: FrameRows) -> f32 {
+    (compared + 1 + usize::from(frame.0)).max(LEAST_ROWS) as f32
+}
+
+/// Where the table's cursor rests.
+#[derive(SystemParam)]
+pub(crate) struct Cursor<'w, 's> {
+    tables: Query<'w, 's, &'static ActiveDescendant, With<PlansTable>>,
+    rows: Query<'w, 's, &'static PlanRow>,
+}
+
+impl Cursor<'_, '_> {
+    /// The highlighted plan's place: the document is 0.
+    pub fn place(&self) -> usize {
+        let row = self.tables.iter().find_map(|cursor| cursor.0);
+        row.and_then(|row| self.rows.get(row).ok())
+            .map_or(0, |row| row.0)
+    }
+}
+
+/// The table, and the pane and row it stands in.
+#[derive(SystemParam)]
+pub(super) struct PlansParts<'w, 's> {
+    tables: Query<'w, 's, (Entity, &'static Grid, &'static ChildOf), With<PlansTable>>,
+    bodies: Query<'w, 's, &'static ComputedNode>,
+    frames: Query<'w, 's, (&'static mut Framed, &'static ChildOf)>,
+    nodes: Query<'w, 's, &'static mut Node>,
+    frame: Res<'w, FrameRows>,
+}
+
+/// Respawns the rows whenever a plan, the basis, the baseline, a success
+/// or the width moves, keeping the cursor on the same place; the
+/// baseline's row is dimmed.
+pub(super) fn refresh_plans(
+    plans: Plans,
+    cursor: Cursor,
+    mut parts: PlansParts,
+    mut drawn: Local<u16>,
+    mut commands: Commands,
+) {
+    let kept = cursor.place();
+    let is_moved = plans.is_changed() || plans.successes.is_changed();
+    for (table, grid, pane) in &parts.tables {
+        let Ok(body) = parts.bodies.get(grid.body) else {
+            continue;
+        };
+        let given = layout::node_cols(body);
+        if given == 0 || (!is_moved && given == *drawn) {
+            *drawn = given;
+            continue;
+        }
+        *drawn = given;
+        let (header, rows) = laid(&plans);
+        let keys = keys(&plans);
+        let spawned =
+            tabulate::fill_keyed(&mut commands, grid, (&header, &rows), (GAP, given), &keys);
+        for (place, &row) in spawned.iter().enumerate() {
+            commands.entity(row).insert(PlanRow(place));
+        }
+        if let Some(&baseline) = spawned.get(plans.compared.baseline_at()) {
+            commands
+                .entity(baseline)
+                .insert(UiStyle(plans.theme.dimmed()));
+        }
+        let on = spawned.get(kept).or(spawned.last()).copied();
+        commands.entity(table).insert(ActiveDescendant(on));
+        if let Ok((mut framed, row)) = parts.frames.get_mut(pane.parent()) {
+            Framed::retitle(&mut framed, &title(&plans));
+            Framed::renote(&mut framed, &plans.compared.failure().unwrap_or_default());
+            let tall = Val::Rem(rows_tall(plans.compared.docs.len(), *parts.frame));
+            if let Ok(mut node) = parts.nodes.get_mut(row.parent())
+                && node.height != tall
+            {
+                node.height = tall;
+            }
+        }
+    }
+}
+
+/// Each row's swatch colour and name style: a file that failed to re-read
+/// is named in the colour of what went wrong.
+fn keys(plans: &Plans) -> Vec<(Color, Style)> {
+    let failed = plans.compared.docs.iter().map(|doc| doc.failure.is_some());
+    std::iter::once(false)
+        .chain(failed)
+        .enumerate()
+        .map(|(at, is_failed)| {
+            let named = if is_failed {
+                plans.theme.exceeded()
+            } else {
+                Style::new()
+            };
+            (plans.theme.series(at), named)
+        })
+        .collect()
+}
+
+/// "Plans", and what they are measured against and in.
+fn title(plans: &Plans) -> String {
+    let basis = present::basis_name(plans.shown.basis.nominal);
+    match plans.against() {
+        Some((_, name, _)) => format!("{TITLE} · against {name} · {basis}"),
+        None => format!("{TITLE} · {basis}"),
+    }
+}
+
+/// The header and a row per plan.
+fn laid(plans: &Plans) -> (Vec<String>, Vec<Vec<String>>) {
+    let (deflated, year) = (!plans.shown.basis.nominal, plans.year());
+    let metric = plans.charted.metric;
+    let header = compare::headers(metric, year);
+    let in_year = plans.figures_in(&plans.amounts(metric), year);
+    let figured: Vec<Figured> = (plans.each().zip(plans.each_plan()).zip(in_year))
+        .map(|(((_, projection), plan), in_year)| Figured {
+            summary: projection.summary(deflated),
+            success: plans.successes.of(plan),
+            in_year,
+        })
+        .collect();
+    let against = plans.against().map(|(at, ..)| at);
+    let rows: Vec<Vec<String>> = (plans.each().enumerate())
+        .map(|(place, (name, _))| {
+            let own = &figured[place];
+            let base = against.filter(|&at| at != place).map(|at| &figured[at]);
+            std::iter::once(name.into_owned())
+                .chain(compare::cells(own, base))
+                .collect()
+        })
+        .collect();
+    (header, rows)
+}

@@ -1,0 +1,163 @@
+import type { Example } from "@wasm/scotfree.js";
+import { examples } from "@wasm/scotfree.js";
+import { createContext, type ReactNode, use, useMemo, useState } from "react";
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { ManagePlans } from "@/files/manage";
+import { NameDialog } from "@/files/name-dialog";
+import { useFilePicker } from "@/files/picker";
+import { useSession } from "@/session";
+import { nameOf, pathOf, planName } from "@/workspace";
+
+/** A file about to be written over another of the same name. */
+interface Replacing {
+  name: string;
+  replace: () => void;
+}
+
+/** What can be done with files, wherever a page offers it. */
+interface FileActions {
+  examples: Example[];
+  /** Writes and opens a plan, asking first where it replaces one; then `onPlaced`. */
+  add: (name: string, text: string, onPlaced?: () => void) => void;
+  /** Writes a file without opening it, asking first where it replaces one; then `onWritten`. */
+  write: (name: string, text: string, onWritten: () => void) => void;
+  upload: () => void;
+  /** Downloads `path`, or the document's file where none is named. */
+  download: (path?: string) => void;
+  /** Opens the list of plans to rename, download or delete. */
+  manage: () => void;
+  /** Asks for a name, then writes the draft as a plan of that name. */
+  saveAs: () => void;
+}
+
+const FileActionsContext = createContext<FileActions | null>(null);
+
+/**
+ * Adding, uploading and downloading files, asking before one replaces
+ * another; the picker and the question are held once for every page.
+ */
+export function FileActionsProvider({ children }: { children: ReactNode }) {
+  const session = useSession();
+  const [replacing, setReplacing] = useState<Replacing | null>(null);
+  const [naming, setNaming] = useState<string | null>(null);
+  const [isManaging, setManaging] = useState(false);
+
+  /** Runs `replace`, asking first where it writes over a file of `name`. */
+  const writing = (name: string, replace: () => void) => {
+    if (session.workspace.has(pathOf(name))) setReplacing({ name, replace });
+    else replace();
+  };
+
+  const add = (name: string, text: string, onPlaced?: () => void) => {
+    writing(name, () => {
+      session.place(name, text, onPlaced);
+    });
+  };
+
+  const saveUnder = (name: string) => {
+    writing(name, () => {
+      session.saveAs(name);
+    });
+  };
+
+  const picker = useFilePicker(".toml", "Plan to upload", async (file) => {
+    add(file.name, await file.text());
+  });
+
+  const download = (path = session.path) => {
+    if (path === null) return;
+    const text = session.workspace.read(path);
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const link = window.document.createElement("a");
+    link.href = url;
+    link.download = nameOf(path);
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const plans = useMemo(() => examples(), []);
+  const actions = {
+    examples: plans,
+    add,
+    write: (name: string, text: string, onWritten: () => void) => {
+      writing(name, () => {
+        session.write(name, text);
+        onWritten();
+      });
+    },
+    upload: picker.open,
+    download,
+    manage: () => {
+      setManaging(true);
+    },
+    saveAs: () => {
+      setNaming(session.path === null ? "" : nameOf(session.path));
+    },
+  };
+
+  return (
+    <FileActionsContext value={actions}>
+      {children}
+      {picker.element}
+      <ManagePlans
+        isOpen={isManaging}
+        setOpen={setManaging}
+        download={download}
+      />
+      <AlertDialog
+        open={replacing !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setReplacing(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace {replacing?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your workspace already has a plan with this name. Replacing it
+              cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep the one I have</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                replacing?.replace();
+              }}
+            >
+              Replace it
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <NameDialog
+        name={naming}
+        setName={setNaming}
+        title="Save as"
+        description="The plan is written to a file of this name in your workspace, and stays open as that file."
+        verb="Save"
+        named={(name) => {
+          setNaming(null);
+          saveUnder(planName(name));
+        }}
+      />
+    </FileActionsContext>
+  );
+}
+
+export function useFileActions(): FileActions {
+  const actions = use(FileActionsContext);
+  if (!actions) throw new Error("useFileActions outside a FileActionsProvider");
+  return actions;
+}

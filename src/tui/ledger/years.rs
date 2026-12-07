@@ -1,0 +1,356 @@
+//! The year table: every year under the column set it is turned to - the
+//! year, the ages reached, what marks it, its figures and the net worth it
+//! ends on - over the cursor year or as the whole page, its headers held
+//! above the years as they scroll. The table's cursor is the year cursor
+//! either way.
+
+use crate::client::ledger::{Marks, Table, TableRow};
+use crate::engine::plan::Dollars;
+use bevy_app::{App, Update};
+use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::prelude::{
+    Commands, Component, Entity, IntoScheduleConfigs, Local, Query, Res, With,
+};
+use bevy_ecs::system::SystemParam;
+use plurimus::ratatui_core::layout::Constraint;
+use plurimus::ratatui_core::style::Style;
+use plurimus::ratatui_core::text::{Line, Span};
+use plurimus::terminal::TerminalSize;
+use plurimus::ui::style::UiStyle;
+use plurimus::widgets::ActiveDescendant;
+
+use super::arrange::Part;
+use super::{Columns, LedgerSystems, MILESTONE, TableSaid, WARNING};
+use crate::tui::grid::{self, Grid};
+use crate::tui::hints::CommandHints;
+use crate::tui::layout;
+use crate::tui::nav::{self, FocusStop, Page};
+use crate::tui::pane::{self, Framed, Pane};
+use crate::tui::present::{self, MoneyForm};
+use crate::tui::session::{RowYear, Shown, track_cursor};
+use crate::tui::theme::Theme;
+
+pub(super) fn plugin(app: &mut App) {
+    let on_ledger = nav::shows(Page::Ledger);
+    app.add_systems(
+        Update,
+        (
+            title_years,
+            rebuild_rows.run_if(on_ledger.clone()),
+            follow_cursor.run_if(on_ledger),
+            track_cursor::<LedgerTable>,
+        )
+            .chain()
+            .in_set(LedgerSystems::Draw),
+    );
+}
+
+/// The table of years.
+#[derive(Component)]
+pub struct LedgerTable;
+
+/// The pane the years are tabled in.
+#[derive(Component)]
+pub(super) struct YearsPane;
+
+const TITLE: &str = "Ledger";
+
+pub(super) fn spawn_pane(commands: &mut Commands, ledger: Entity) {
+    let pane = Pane::new(TITLE).spawn(commands, ledger);
+    let parts = (YearsPane, Part::Table, CommandHints(&[]));
+    commands.entity(pane).insert(parts);
+    let table = grid::spawn(commands, pane);
+    commands.entity(table).insert((LedgerTable, FocusStop));
+}
+
+/// Titles the pane by the run it shows, the dollars and the column set.
+fn title_years(
+    (shown, columns): (Shown, Res<Columns>),
+    mut panes: Query<&mut Framed, With<YearsPane>>,
+) {
+    if !shown.run.is_changed() && !shown.basis.is_changed() && !columns.is_changed() {
+        return;
+    }
+    let mut parts = vec![TITLE.to_owned()];
+    parts.extend(shown.run.0.iter().map(|(label, _)| label.clone()));
+    parts.push(present::basis_name(shown.basis.nominal).to_owned());
+    parts.push(columns.0.title().to_owned());
+    let title = parts.join(" · ");
+    for mut pane in &mut panes {
+        Framed::retitle(&mut pane, &title);
+    }
+}
+
+/// What the rows are built from, and what makes them stale.
+#[derive(SystemParam)]
+struct RowInputs<'w, 's> {
+    said: Res<'w, TableSaid>,
+    shown: Shown<'w>,
+    theme: Res<'w, Theme>,
+    size: Res<'w, TerminalSize>,
+    /// How the rows on screen were fitted, so a resize that fits the same
+    /// way rebuilds nothing.
+    fitted: Local<'s, Option<Fit>>,
+}
+
+impl RowInputs<'_, '_> {
+    /// Whether what the rows say or how they fit has moved since they were
+    /// built. It is asked only while the Ledger is on show, and what moved
+    /// while it was not reads as moved on its return, when the table has
+    /// the width its columns fit to.
+    fn is_stale(&self) -> bool {
+        let is_refitted = self.size.is_changed() && *self.fitted != self.fit();
+        self.said.is_changed() || self.theme.is_changed() || is_refitted
+    }
+
+    fn fit(&self) -> Option<Fit> {
+        let table = self.said.0.as_ref()?;
+        Some(Fit::of(self.size.cols, table))
+    }
+}
+
+/// Respawns the header and year rows whenever what they say or the fit
+/// changes, carrying the cursor across by year.
+fn rebuild_rows(
+    mut inputs: RowInputs,
+    tables: Query<&Grid, With<LedgerTable>>,
+    mut commands: Commands,
+) {
+    if !inputs.is_stale() {
+        return;
+    }
+    let Ok(grid) = tables.single() else {
+        return;
+    };
+    let (Some(table), Some(fit)) = (inputs.said.0.as_ref(), inputs.fit()) else {
+        return;
+    };
+    *inputs.fitted = Some(fit);
+    let figures = fit.figures(table.figure_headers.len());
+    let columns = constraints(figures.len());
+    let header = header_cells(table, &figures, fit.given);
+    let rows = table.rows.iter();
+    let cells = rows.map(|row| year_cells(row, &figures, fit.form, &inputs.theme));
+    let spawned = grid::refill_lines(&mut commands, grid, columns, header, cells);
+    let cursor_year = inputs.shown.year();
+    let mut cursor_row = None;
+    for (row, spawned) in table.rows.iter().zip(spawned) {
+        let mut spawned_row = commands.entity(spawned);
+        spawned_row.insert(RowYear(row.year));
+        if row.is_exceeded {
+            spawned_row.insert(UiStyle(inputs.theme.exceeded()));
+        }
+        if cursor_year == row.year {
+            cursor_row = Some(spawned);
+        }
+    }
+    commands
+        .entity(grid.root)
+        .insert(ActiveDescendant(cursor_row));
+}
+
+/// Points the table at a year set elsewhere, which, like the rows, waits
+/// for the Ledger to be shown.
+fn follow_cursor(
+    shown: Shown,
+    tables: Query<(Entity, &Grid, &ActiveDescendant), With<LedgerTable>>,
+    rows: Query<(Entity, &RowYear, &ChildOf)>,
+    mut commands: Commands,
+) {
+    if !shown.is_changed() {
+        return;
+    }
+    let Ok((table, grid, active)) = tables.single() else {
+        return;
+    };
+    let year = shown.year();
+    let row = rows
+        .iter()
+        .find(|(_, row_year, parent)| parent.parent() == grid.body && row_year.0 == year);
+    if let Some((row, ..)) = row
+        && active.0 != Some(row)
+    {
+        commands.entity(table).insert(ActiveDescendant(Some(row)));
+    }
+}
+
+const YEAR_COLS: u16 = 5;
+const AGE_COLS: u16 = 6;
+const MARK_COLS: u16 = 2;
+/// The year, the ages and the marks, which lead every row.
+const LEADING: [u16; 3] = [YEAR_COLS, AGE_COLS, MARK_COLS];
+/// The cells the leading columns take, each with the one after it.
+const LEADING_COLS: u16 = YEAR_COLS + AGE_COLS + MARK_COLS + LEADING.len() as u16;
+/// Columns of the pane the figures never get.
+const LEDGER_CHROME: u16 =
+    pane::BORDERS + layout::CURSOR_COLS + layout::SCROLL_BAR_COLS + LEADING_COLS;
+/// The cells a figure written short takes: `-$1.23M`.
+const COMPACT_COLS: usize = 7;
+
+/// How the years fit the width they have: how many figures are drawn
+/// ahead of the net worth, the cells each gets, and whether they are
+/// written in full.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Fit {
+    /// The figures drawn ahead of the net worth, from the first.
+    before_net_worth: usize,
+    form: MoneyForm,
+    /// The cells each figure's column gets.
+    given: usize,
+}
+
+impl Fit {
+    /// The table across `cols`. Figures are shortened before the set's own
+    /// columns go, since the set is what the table was turned to, and they
+    /// go before the figures every set leads with are shortened.
+    fn of(cols: u16, table: &Table) -> Self {
+        let figures = table.figure_headers.len();
+        let widest = widest_figure(table);
+        let room = usize::from(cols.saturating_sub(LEDGER_CHROME));
+        let per_column = |columns: usize| (room / columns.max(1)).saturating_sub(1);
+        let has_set = per_column(figures) >= widest.min(COMPACT_COLS);
+        let drawn = if has_set {
+            figures
+        } else {
+            figures.min(Table::LEADING + 1)
+        };
+        let given = per_column(drawn);
+        Self {
+            before_net_worth: drawn.saturating_sub(1),
+            form: if given < widest {
+                MoneyForm::Compact
+            } else {
+                MoneyForm::Full
+            },
+            given,
+        }
+    }
+
+    /// Which of a row's `count` figures are drawn, by their place.
+    fn figures(self, count: usize) -> Vec<usize> {
+        let last = count.saturating_sub(1);
+        let before = 0..self.before_net_worth.min(last);
+        before.chain([last]).collect()
+    }
+}
+
+/// The cells the widest figure takes written in full, or the header of
+/// one every set shows that is longer.
+fn widest_figure(table: &Table) -> usize {
+    let largest = table.rows.iter().flat_map(|row| &row.figures);
+    let largest = largest.map(|figure| figure.abs()).max();
+    let leading = table.figure_headers.iter().take(Table::LEADING);
+    let headers = leading.chain(table.figure_headers.last());
+    let header = headers.map(|header| header.chars().count()).max();
+    present::money(largest.unwrap_or(0))
+        .len()
+        .max(header.unwrap_or(0))
+}
+
+fn constraints(figures: usize) -> Vec<Constraint> {
+    let mut constraints: Vec<Constraint> = LEADING.into_iter().map(Constraint::Length).collect();
+    constraints.extend(std::iter::repeat_n(Constraint::Fill(1), figures));
+    constraints
+}
+
+/// The year, the ages and nothing over the marks on the left, the figures
+/// on the right; one too long for the `given` cells of its column stands
+/// on the left, clipped at its end rather than its start.
+fn header_cells(table: &Table, figures: &[usize], given: usize) -> Vec<Line<'static>> {
+    let text = table.text_headers.into_iter().map(Line::from);
+    let figures = figures.iter().map(|&at| {
+        let cell = Line::from(table.figure_headers[at].clone());
+        if cell.width() > given {
+            cell
+        } else {
+            cell.right_aligned()
+        }
+    });
+    text.chain([Line::default()]).chain(figures).collect()
+}
+
+fn marks(marks: Marks, theme: &Theme) -> Line<'static> {
+    let mut spans = Vec::new();
+    if marks.is_milestone {
+        spans.push(Span::styled(MILESTONE, theme.accented()));
+    }
+    if marks.has_warning {
+        spans.push(Span::styled(WARNING, Style::new().fg(theme.caution)));
+    }
+    Line::from(spans)
+}
+
+fn year_cells(
+    row: &TableRow,
+    figures: &[usize],
+    form: MoneyForm,
+    theme: &Theme,
+) -> Vec<Line<'static>> {
+    let money = |amount: Dollars| Line::from(form.money(amount)).right_aligned();
+    let mut cells = vec![
+        Line::from(row.year.to_string()),
+        Line::from(row.ages.clone()),
+        marks(row.marks, theme),
+    ];
+    cells.extend(figures.iter().map(|&at| money(row.figures[at])));
+    cells
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A table of `figures` figures a year, the largest `largest`.
+    fn table_of(figures: usize, largest: Dollars) -> Table {
+        let row = TableRow {
+            year: 2026,
+            ages: "51".to_owned(),
+            marks: Marks::default(),
+            figures: vec![largest; figures],
+            is_exceeded: false,
+        };
+        Table {
+            text_headers: ["Year", "Age"],
+            figure_headers: vec!["Figure".to_owned(); figures],
+            rows: vec![row],
+        }
+    }
+
+    const SEVEN_FIGURES: Dollars = 1_074_850;
+
+    #[test]
+    fn the_table_shortens_its_figures_before_it_drops_the_set_s_columns() {
+        let roomy = Fit::of(200, &table_of(9, SEVEN_FIGURES));
+        assert_eq!((roomy.before_net_worth, roomy.form), (8, MoneyForm::Full));
+        let by_account = Fit::of(128, &table_of(12, SEVEN_FIGURES));
+        assert_eq!(by_account.before_net_worth, 11, "{by_account:?}");
+        assert_eq!(by_account.form, MoneyForm::Compact, "{by_account:?}");
+        let cramped = Fit::of(128, &table_of(25, SEVEN_FIGURES));
+        assert_eq!(cramped.before_net_worth, Table::LEADING, "{cramped:?}");
+        assert_eq!(cramped.form, MoneyForm::Full, "what leads has the room");
+        let vast = Fit::of(128, &table_of(25, 1_234_567_890_123_456));
+        assert_eq!(vast.form, MoneyForm::Compact, "{vast:?}");
+    }
+
+    #[test]
+    fn a_fit_draws_what_leads_the_set_s_own_and_always_the_net_worth() {
+        let all = Fit::of(200, &table_of(9, SEVEN_FIGURES));
+        assert_eq!(all.figures(9), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+        let cramped = Fit::of(128, &table_of(25, SEVEN_FIGURES));
+        assert_eq!(cramped.figures(25), [0, 1, 2, 3, 24]);
+        assert_eq!(constraints(3).len(), LEADING.len() + 3);
+    }
+
+    #[test]
+    fn the_widest_figure_is_a_header_where_every_figure_is_shorter() {
+        let mut table = table_of(6, 5);
+        table.figure_headers[3] = "Withdrawn".to_owned();
+        table.figure_headers[4] = "A set's own long header".to_owned();
+        assert_eq!(
+            widest_figure(&table),
+            "Withdrawn".len(),
+            "a set's own may clip"
+        );
+    }
+}

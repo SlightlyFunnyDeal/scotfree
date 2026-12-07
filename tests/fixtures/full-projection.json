@@ -1,0 +1,4111 @@
+{
+  "years": [
+    {
+      "year": 2026,
+      "ages": {
+        "alex": 47,
+        "jordan": 51
+      },
+      "deflator": 1.0,
+      "income": {
+        "salary": 150000
+      },
+      "total_income": 150000,
+      "pretax": 0,
+      "covered": {
+        "jordan": 150000
+      },
+      "expenses": 90000,
+      "spending": {
+        "living": 90000
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 90000,
+      "medicare": 0,
+      "contributions_employee": 32000,
+      "contributions_employer": 8000,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1161
+      },
+      "growth": {
+        "brokerage": 15000,
+        "fid-401k": 27000,
+        "hsa": 1250,
+        "pension-dc": 3000,
+        "roth-ira": 5400
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 24000,
+          "employer": 8000,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 8000,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1161
+        }
+      ],
+      "taxes": {
+        "ordinary": 9800,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7886,
+        "payroll": 11475,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 85800,
+        "gains": 0,
+        "magi": 118000,
+        "total": 29161
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 315000,
+        "cash": 38839,
+        "fid-401k": 509000,
+        "hsa": 34250,
+        "pension-dc": 63000,
+        "rollover-ira": 0,
+        "roth-ira": 95400
+      },
+      "class_totals": {
+        "taxable": 353839,
+        "deferred": 572000,
+        "roth": 95400,
+        "hsa": 34250
+      },
+      "net_worth": 1055489
+    },
+    {
+      "year": 2027,
+      "ages": {
+        "alex": 48,
+        "jordan": 52
+      },
+      "deflator": 1.025,
+      "income": {
+        "salary": 153750
+      },
+      "total_income": 153750,
+      "pretax": 0,
+      "covered": {
+        "jordan": 153750
+      },
+      "expenses": 92250,
+      "spending": {
+        "living": 92250
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 92250,
+      "medicare": 0,
+      "contributions_employee": 32800,
+      "contributions_employer": 8200,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1162
+      },
+      "growth": {
+        "brokerage": 15750,
+        "fid-401k": 30540,
+        "hsa": 1713,
+        "pension-dc": 3150,
+        "roth-ira": 5724
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 24600,
+          "employer": 8200,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 8200,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1162
+        }
+      ],
+      "taxes": {
+        "ordinary": 10018,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8082,
+        "payroll": 11762,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 87750,
+        "gains": 0,
+        "magi": 120950,
+        "total": 29862
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 330750,
+        "cash": 37677,
+        "fid-401k": 572340,
+        "hsa": 44163,
+        "pension-dc": 66150,
+        "rollover-ira": 0,
+        "roth-ira": 101124
+      },
+      "class_totals": {
+        "taxable": 368427,
+        "deferred": 638490,
+        "roth": 101124,
+        "hsa": 44163
+      },
+      "net_worth": 1152204
+    },
+    {
+      "year": 2028,
+      "ages": {
+        "alex": 49,
+        "jordan": 53
+      },
+      "deflator": 1.050625,
+      "income": {
+        "salary": 157594
+      },
+      "total_income": 157594,
+      "pretax": 0,
+      "covered": {
+        "jordan": 157594
+      },
+      "expenses": 94556,
+      "spending": {
+        "living": 94556
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 94556,
+      "medicare": 0,
+      "contributions_employee": 33620,
+      "contributions_employer": 8405,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1192
+      },
+      "growth": {
+        "brokerage": 16538,
+        "fid-401k": 34340,
+        "hsa": 2208,
+        "pension-dc": 3308,
+        "roth-ira": 6067
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 25215,
+          "employer": 8405,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 8405,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1192
+        }
+      ],
+      "taxes": {
+        "ordinary": 10268,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8286,
+        "payroll": 12056,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 89944,
+        "gains": 0,
+        "magi": 123974,
+        "total": 30610
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 347288,
+        "cash": 36485,
+        "fid-401k": 640300,
+        "hsa": 54776,
+        "pension-dc": 69458,
+        "rollover-ira": 0,
+        "roth-ira": 107191
+      },
+      "class_totals": {
+        "taxable": 383773,
+        "deferred": 709758,
+        "roth": 107191,
+        "hsa": 54776
+      },
+      "net_worth": 1255498
+    },
+    {
+      "year": 2029,
+      "ages": {
+        "alex": 50,
+        "jordan": 54
+      },
+      "deflator": 1.0768906249999999,
+      "income": {
+        "salary": 161534
+      },
+      "total_income": 161534,
+      "pretax": 0,
+      "covered": {
+        "jordan": 161534
+      },
+      "expenses": 96920,
+      "spending": {
+        "living": 96920
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 96920,
+      "medicare": 0,
+      "contributions_employee": 34460,
+      "contributions_employer": 8615,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1221
+      },
+      "growth": {
+        "brokerage": 17364,
+        "fid-401k": 38418,
+        "hsa": 2739,
+        "pension-dc": 3473,
+        "roth-ira": 6431
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 25845,
+          "employer": 8615,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 8615,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1221
+        }
+      ],
+      "taxes": {
+        "ordinary": 10525,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8493,
+        "payroll": 12357,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 92193,
+        "gains": 0,
+        "magi": 127074,
+        "total": 31375
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 364652,
+        "cash": 35264,
+        "fid-401k": 713178,
+        "hsa": 66130,
+        "pension-dc": 72931,
+        "rollover-ira": 0,
+        "roth-ira": 113622
+      },
+      "class_totals": {
+        "taxable": 399916,
+        "deferred": 786109,
+        "roth": 113622,
+        "hsa": 66130
+      },
+      "net_worth": 1365777
+    },
+    {
+      "year": 2030,
+      "ages": {
+        "alex": 51,
+        "jordan": 55
+      },
+      "deflator": 1.1038128906249998,
+      "income": {
+        "salary": 165572
+      },
+      "total_income": 165572,
+      "pretax": 0,
+      "covered": {
+        "jordan": 165572
+      },
+      "expenses": 99343,
+      "spending": {
+        "living": 99343
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 99343,
+      "medicare": 0,
+      "contributions_employee": 35323,
+      "contributions_employer": 8831,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1253
+      },
+      "growth": {
+        "brokerage": 18233,
+        "fid-401k": 42791,
+        "hsa": 3307,
+        "pension-dc": 3647,
+        "roth-ira": 6817
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 26492,
+          "employer": 8831,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 8831,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1253
+        }
+      ],
+      "taxes": {
+        "ordinary": 10788,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8705,
+        "payroll": 12666,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 94496,
+        "gains": 0,
+        "magi": 130249,
+        "total": 32159
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 382885,
+        "cash": 34011,
+        "fid-401k": 791292,
+        "hsa": 78268,
+        "pension-dc": 76578,
+        "rollover-ira": 0,
+        "roth-ira": 120439
+      },
+      "class_totals": {
+        "taxable": 416896,
+        "deferred": 867870,
+        "roth": 120439,
+        "hsa": 78268
+      },
+      "net_worth": 1483473
+    },
+    {
+      "year": 2031,
+      "ages": {
+        "alex": 52,
+        "jordan": 56
+      },
+      "deflator": 1.1314082128906247,
+      "income": {
+        "salary": 169711
+      },
+      "total_income": 169711,
+      "pretax": 0,
+      "covered": {
+        "jordan": 169711
+      },
+      "expenses": 101827,
+      "spending": {
+        "living": 101827
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 101827,
+      "medicare": 0,
+      "contributions_employee": 36205,
+      "contributions_employer": 9051,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1283
+      },
+      "growth": {
+        "brokerage": 19144,
+        "fid-401k": 47478,
+        "hsa": 3913,
+        "pension-dc": 3829,
+        "roth-ira": 7226
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 27154,
+          "employer": 9051,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 9051,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1283
+        }
+      ],
+      "taxes": {
+        "ordinary": 11058,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8921,
+        "payroll": 12983,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 96859,
+        "gains": 0,
+        "magi": 133506,
+        "total": 32962
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 402029,
+        "cash": 32728,
+        "fid-401k": 874975,
+        "hsa": 91232,
+        "pension-dc": 80407,
+        "rollover-ira": 0,
+        "roth-ira": 127665
+      },
+      "class_totals": {
+        "taxable": 434757,
+        "deferred": 955382,
+        "roth": 127665,
+        "hsa": 91232
+      },
+      "net_worth": 1609036
+    },
+    {
+      "year": 2032,
+      "ages": {
+        "alex": 53,
+        "jordan": 57
+      },
+      "deflator": 1.1596934182128902,
+      "income": {
+        "inheritance": 115969,
+        "salary": 173954
+      },
+      "total_income": 289923,
+      "pretax": 0,
+      "covered": {
+        "jordan": 173954
+      },
+      "expenses": 104372,
+      "spending": {
+        "living": 104372
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 104372,
+      "medicare": 0,
+      "contributions_employee": 37111,
+      "contributions_employer": 9278,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {},
+      "growth": {
+        "brokerage": 20101,
+        "fid-401k": 52499,
+        "hsa": 4562,
+        "pension-dc": 4020,
+        "roth-ira": 7660
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 27833,
+          "employer": 9278,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 9278,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "surplus",
+          "account": "cash",
+          "amount": 114654
+        }
+      ],
+      "taxes": {
+        "ordinary": 11334,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9145,
+        "payroll": 13307,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 99280,
+        "gains": 0,
+        "magi": 136843,
+        "total": 33786
+      },
+      "surplus": 114654,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 422130,
+        "cash": 147382,
+        "fid-401k": 964585,
+        "hsa": 105072,
+        "pension-dc": 84427,
+        "rollover-ira": 0,
+        "roth-ira": 135325
+      },
+      "class_totals": {
+        "taxable": 569512,
+        "deferred": 1049012,
+        "roth": 135325,
+        "hsa": 105072
+      },
+      "net_worth": 1858921
+    },
+    {
+      "year": 2033,
+      "ages": {
+        "alex": 54,
+        "jordan": 58
+      },
+      "deflator": 1.1886857536682125,
+      "income": {
+        "salary": 178303
+      },
+      "total_income": 178303,
+      "pretax": 0,
+      "covered": {
+        "jordan": 178303
+      },
+      "expenses": 106982,
+      "spending": {
+        "living": 106982
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 106982,
+      "medicare": 0,
+      "contributions_employee": 38037,
+      "contributions_employer": 9509,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1347
+      },
+      "growth": {
+        "brokerage": 21107,
+        "fid-401k": 57875,
+        "hsa": 5254,
+        "pension-dc": 4221,
+        "roth-ira": 8120
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 28528,
+          "employer": 9509,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 9509,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1347
+        }
+      ],
+      "taxes": {
+        "ordinary": 11618,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9373,
+        "payroll": 13640,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 101764,
+        "gains": 0,
+        "magi": 140266,
+        "total": 34631
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 443237,
+        "cash": 146035,
+        "fid-401k": 1060497,
+        "hsa": 119835,
+        "pension-dc": 88648,
+        "rollover-ira": 0,
+        "roth-ira": 143445
+      },
+      "class_totals": {
+        "taxable": 589272,
+        "deferred": 1149145,
+        "roth": 143445,
+        "hsa": 119835
+      },
+      "net_worth": 2001697
+    },
+    {
+      "year": 2034,
+      "ages": {
+        "alex": 55,
+        "jordan": 59
+      },
+      "deflator": 1.2184028975099177,
+      "income": {
+        "salary": 182760
+      },
+      "total_income": 182760,
+      "pretax": 0,
+      "covered": {
+        "jordan": 182760
+      },
+      "expenses": 109656,
+      "spending": {
+        "living": 109656
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 109656,
+      "medicare": 0,
+      "contributions_employee": 38989,
+      "contributions_employer": 9747,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1383
+      },
+      "growth": {
+        "brokerage": 22162,
+        "fid-401k": 63630,
+        "hsa": 5992,
+        "pension-dc": 4432,
+        "roth-ira": 8607
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 29242,
+          "employer": 9747,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 9747,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1383
+        }
+      ],
+      "taxes": {
+        "ordinary": 11908,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9609,
+        "payroll": 13981,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 104307,
+        "gains": 0,
+        "magi": 143771,
+        "total": 35498
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 465399,
+        "cash": 144652,
+        "fid-401k": 1163116,
+        "hsa": 135574,
+        "pension-dc": 93080,
+        "rollover-ira": 0,
+        "roth-ira": 152052
+      },
+      "class_totals": {
+        "taxable": 610051,
+        "deferred": 1256196,
+        "roth": 152052,
+        "hsa": 135574
+      },
+      "net_worth": 2153873
+    },
+    {
+      "year": 2035,
+      "ages": {
+        "alex": 56,
+        "jordan": 60
+      },
+      "deflator": 1.2488629699476654,
+      "income": {
+        "salary": 187329
+      },
+      "total_income": 187329,
+      "pretax": 0,
+      "covered": {
+        "jordan": 187329
+      },
+      "expenses": 112398,
+      "spending": {
+        "living": 112398
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 112398,
+      "medicare": 0,
+      "contributions_employee": 39964,
+      "contributions_employer": 9991,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1420
+      },
+      "growth": {
+        "brokerage": 23270,
+        "fid-401k": 69787,
+        "hsa": 6779,
+        "pension-dc": 4654,
+        "roth-ira": 9123
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 29973,
+          "employer": 9991,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 9991,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1420
+        }
+      ],
+      "taxes": {
+        "ordinary": 12206,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9850,
+        "payroll": 14331,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 106914,
+        "gains": 0,
+        "magi": 147365,
+        "total": 36387
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 488669,
+        "cash": 143232,
+        "fid-401k": 1272867,
+        "hsa": 152344,
+        "pension-dc": 97734,
+        "rollover-ira": 0,
+        "roth-ira": 161175
+      },
+      "class_totals": {
+        "taxable": 631901,
+        "deferred": 1370601,
+        "roth": 161175,
+        "hsa": 152344
+      },
+      "net_worth": 2316021
+    },
+    {
+      "year": 2036,
+      "ages": {
+        "alex": 57,
+        "jordan": 61
+      },
+      "deflator": 1.280084544196357,
+      "income": {
+        "salary": 192013
+      },
+      "total_income": 192013,
+      "pretax": 0,
+      "covered": {
+        "jordan": 192013
+      },
+      "expenses": 115208,
+      "spending": {
+        "living": 115208
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 115208,
+      "medicare": 0,
+      "contributions_employee": 40963,
+      "contributions_employer": 10241,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "cash": 1452
+      },
+      "growth": {
+        "brokerage": 24433,
+        "fid-401k": 76372,
+        "hsa": 7617,
+        "pension-dc": 4887,
+        "roth-ira": 9671
+      },
+      "actions": [
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 30722,
+          "employer": 10241,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 10241,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 1452
+        }
+      ],
+      "taxes": {
+        "ordinary": 12511,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 10094,
+        "payroll": 14689,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 109588,
+        "gains": 0,
+        "magi": 151050,
+        "total": 37294
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 513102,
+        "cash": 141780,
+        "fid-401k": 1390202,
+        "hsa": 170202,
+        "pension-dc": 102621,
+        "rollover-ira": 0,
+        "roth-ira": 170846
+      },
+      "class_totals": {
+        "taxable": 654882,
+        "deferred": 1492823,
+        "roth": 170846,
+        "hsa": 170202
+      },
+      "net_worth": 2488753
+    },
+    {
+      "year": 2037,
+      "ages": {
+        "alex": 58,
+        "jordan": 62
+      },
+      "deflator": 1.312086657801266,
+      "income": {
+        "db-pension": 30000
+      },
+      "total_income": 30000,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 118088,
+      "spending": {
+        "living": 118088
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 118088,
+      "medicare": 0,
+      "contributions_employee": 41987,
+      "contributions_employer": 10497,
+      "rmds": 0,
+      "conversions": 39363,
+      "withdrawals": {
+        "cash": 130479
+      },
+      "growth": {
+        "brokerage": 25655,
+        "fid-401k": 83412,
+        "hsa": 8510,
+        "pension-dc": 5131,
+        "roth-ira": 10251
+      },
+      "actions": [
+        {
+          "kind": "transfer",
+          "from": "pension-dc",
+          "to": "rollover-ira",
+          "amount": 107752
+        },
+        {
+          "kind": "contribution",
+          "account": "fid-401k",
+          "employee": 31490,
+          "employer": 10497,
+          "notes": []
+        },
+        {
+          "kind": "contribution",
+          "account": "hsa",
+          "employee": 10497,
+          "employer": 0,
+          "notes": []
+        },
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 39363
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 130479
+        }
+      ],
+      "taxes": {
+        "ordinary": 0,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 404,
+        "payroll": 0,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 0,
+        "gains": 0,
+        "magi": 27376,
+        "total": 404
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 538757,
+        "cash": 11301,
+        "fid-401k": 1476238,
+        "hsa": 189209,
+        "pension-dc": 0,
+        "rollover-ira": 107752,
+        "roth-ira": 220460
+      },
+      "class_totals": {
+        "taxable": 550058,
+        "deferred": 1583990,
+        "roth": 220460,
+        "hsa": 189209
+      },
+      "net_worth": 2543717
+    },
+    {
+      "year": 2038,
+      "ages": {
+        "alex": 59,
+        "jordan": 63
+      },
+      "deflator": 1.3448888242462975,
+      "income": {
+        "db-pension": 30000
+      },
+      "total_income": 30000,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 141213,
+      "spending": {
+        "living": 121040,
+        "travel": 20173
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 141213,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 40347,
+      "withdrawals": {
+        "brokerage": 112264,
+        "cash": 11301
+      },
+      "growth": {
+        "brokerage": 26938,
+        "fid-401k": 88574,
+        "hsa": 9460,
+        "rollover-ira": 5388,
+        "roth-ira": 13228
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 40347
+        },
+        {
+          "kind": "withdrawal",
+          "account": "cash",
+          "amount": 11301
+        },
+        {
+          "kind": "withdrawal",
+          "account": "brokerage",
+          "amount": 112264
+        }
+      ],
+      "taxes": {
+        "ordinary": 2679,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9673,
+        "payroll": 0,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 26786,
+        "gains": 68605,
+        "magi": 138952,
+        "total": 12352
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 453431,
+        "cash": 0,
+        "fid-401k": 1524465,
+        "hsa": 198669,
+        "pension-dc": 0,
+        "rollover-ira": 113140,
+        "roth-ira": 274035
+      },
+      "class_totals": {
+        "taxable": 453431,
+        "deferred": 1637605,
+        "roth": 274035,
+        "hsa": 198669
+      },
+      "net_worth": 2563740
+    },
+    {
+      "year": 2039,
+      "ages": {
+        "alex": 60,
+        "jordan": 64
+      },
+      "deflator": 1.378511044852455,
+      "income": {
+        "db-pension": 30000
+      },
+      "total_income": 30000,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 144744,
+      "spending": {
+        "living": 124066,
+        "travel": 20678
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 144744,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 41355,
+      "withdrawals": {
+        "brokerage": 128179
+      },
+      "growth": {
+        "brokerage": 22672,
+        "fid-401k": 91468,
+        "hsa": 9933,
+        "rollover-ira": 5657,
+        "roth-ira": 16442
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 41355
+        },
+        {
+          "kind": "withdrawal",
+          "account": "brokerage",
+          "amount": 128179
+        }
+      ],
+      "taxes": {
+        "ordinary": 2671,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 10764,
+        "payroll": 0,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 26705,
+        "gains": 80703,
+        "magi": 152058,
+        "total": 13435
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 347924,
+        "cash": 0,
+        "fid-401k": 1574578,
+        "hsa": 208602,
+        "pension-dc": 0,
+        "rollover-ira": 118797,
+        "roth-ira": 331832
+      },
+      "class_totals": {
+        "taxable": 347924,
+        "deferred": 1693375,
+        "roth": 331832,
+        "hsa": 208602
+      },
+      "net_worth": 2581733
+    },
+    {
+      "year": 2040,
+      "ages": {
+        "alex": 61,
+        "jordan": 65
+      },
+      "deflator": 1.4129738209737661,
+      "income": {
+        "db-pension": 30000
+      },
+      "total_income": 30000,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 148363,
+      "spending": {
+        "living": 127168,
+        "travel": 21195
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 148363,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 42389,
+      "withdrawals": {
+        "brokerage": 132158
+      },
+      "growth": {
+        "brokerage": 17396,
+        "fid-401k": 94475,
+        "hsa": 10430,
+        "rollover-ira": 5940,
+        "roth-ira": 19910
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 42389
+        },
+        {
+          "kind": "withdrawal",
+          "account": "brokerage",
+          "amount": 132158
+        }
+      ],
+      "taxes": {
+        "ordinary": 2662,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 11133,
+        "payroll": 0,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 26622,
+        "gains": 85541,
+        "magi": 157930,
+        "total": 13795
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 233162,
+        "cash": 0,
+        "fid-401k": 1626664,
+        "hsa": 219032,
+        "pension-dc": 0,
+        "rollover-ira": 124737,
+        "roth-ira": 394131
+      },
+      "class_totals": {
+        "taxable": 233162,
+        "deferred": 1751401,
+        "roth": 394131,
+        "hsa": 219032
+      },
+      "net_worth": 2597726
+    },
+    {
+      "year": 2041,
+      "ages": {
+        "alex": 62,
+        "jordan": 66
+      },
+      "deflator": 1.4482981664981105,
+      "income": {
+        "db-pension": 30000
+      },
+      "total_income": 30000,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 152071,
+      "spending": {
+        "living": 130347,
+        "travel": 21724
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 152071,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 43449,
+      "withdrawals": {
+        "brokerage": 136330
+      },
+      "growth": {
+        "brokerage": 11658,
+        "fid-401k": 97600,
+        "hsa": 10952,
+        "rollover-ira": 6237,
+        "roth-ira": 23648
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 43449
+        },
+        {
+          "kind": "withdrawal",
+          "account": "brokerage",
+          "amount": 136330
+        }
+      ],
+      "taxes": {
+        "ordinary": 2654,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 11605,
+        "payroll": 0,
+        "taxable_social_security": 0,
+        "ordinary_taxable": 26538,
+        "gains": 90530,
+        "magi": 163979,
+        "total": 14259
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 108490,
+        "cash": 0,
+        "fid-401k": 1680815,
+        "hsa": 229984,
+        "pension-dc": 0,
+        "rollover-ira": 130974,
+        "roth-ira": 461228
+      },
+      "class_totals": {
+        "taxable": 108490,
+        "deferred": 1811789,
+        "roth": 461228,
+        "hsa": 229984
+      },
+      "net_worth": 2611491
+    },
+    {
+      "year": 2042,
+      "ages": {
+        "alex": 63,
+        "jordan": 67
+      },
+      "deflator": 1.4845056206605631,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 34638
+      },
+      "total_income": 64638,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 155874,
+      "spending": {
+        "living": 133606,
+        "travel": 22268
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 155874,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 44535,
+      "withdrawals": {
+        "brokerage": 106998
+      },
+      "growth": {
+        "brokerage": 5425,
+        "fid-401k": 100849,
+        "hsa": 11499,
+        "rollover-ira": 6549,
+        "roth-ira": 27674
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 44535
+        },
+        {
+          "kind": "withdrawal",
+          "account": "brokerage",
+          "amount": 106998
+        }
+      ],
+      "taxes": {
+        "ordinary": 5966,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9796,
+        "payroll": 0,
+        "taxable_social_security": 29442,
+        "ordinary_taxable": 55894,
+        "gains": 72763,
+        "magi": 176740,
+        "total": 15762
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 6917,
+        "cash": 0,
+        "fid-401k": 1737129,
+        "hsa": 241483,
+        "pension-dc": 0,
+        "rollover-ira": 137523,
+        "roth-ira": 533437
+      },
+      "class_totals": {
+        "taxable": 6917,
+        "deferred": 1874652,
+        "roth": 533437,
+        "hsa": 241483
+      },
+      "net_worth": 2656489
+    },
+    {
+      "year": 2043,
+      "ages": {
+        "alex": 64,
+        "jordan": 68
+      },
+      "deflator": 1.521618261177077,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 60865
+      },
+      "total_income": 90865,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 159770,
+      "spending": {
+        "living": 136946,
+        "travel": 22824
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 159770,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 45649,
+      "withdrawals": {
+        "brokerage": 7263,
+        "fid-401k": 97383
+      },
+      "growth": {
+        "brokerage": 346,
+        "fid-401k": 104228,
+        "hsa": 12074,
+        "rollover-ira": 6876,
+        "roth-ira": 32006
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 45649
+        },
+        {
+          "kind": "withdrawal",
+          "account": "brokerage",
+          "amount": 7263
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 97383
+        }
+      ],
+      "taxes": {
+        "ordinary": 22399,
+        "ltcg": 758,
+        "penalty": 0,
+        "state": 12584,
+        "payroll": 0,
+        "taxable_social_security": 51735,
+        "ordinary_taxable": 175481,
+        "gains": 5050,
+        "magi": 229817,
+        "total": 35741
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1698325,
+        "hsa": 253557,
+        "pension-dc": 0,
+        "rollover-ira": 144399,
+        "roth-ira": 611092
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1842724,
+        "roth": 611092,
+        "hsa": 253557
+      },
+      "net_worth": 2707373
+    },
+    {
+      "year": 2044,
+      "ages": {
+        "alex": 65,
+        "jordan": 69
+      },
+      "deflator": 1.559658717706504,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 62386
+      },
+      "total_income": 92386,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 163764,
+      "spending": {
+        "living": 140369,
+        "travel": 23395
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 163764,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 46790,
+      "withdrawals": {
+        "fid-401k": 109420
+      },
+      "growth": {
+        "fid-401k": 101900,
+        "hsa": 12678,
+        "rollover-ira": 7220,
+        "roth-ira": 36666
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 46790
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 109420
+        }
+      ],
+      "taxes": {
+        "ordinary": 24907,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 13135,
+        "payroll": 0,
+        "taxable_social_security": 53028,
+        "ordinary_taxable": 188720,
+        "gains": 0,
+        "magi": 239238,
+        "total": 38042
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1644015,
+        "hsa": 266235,
+        "pension-dc": 0,
+        "rollover-ira": 151619,
+        "roth-ira": 694548
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1795634,
+        "roth": 694548,
+        "hsa": 266235
+      },
+      "net_worth": 2756417
+    },
+    {
+      "year": 2045,
+      "ages": {
+        "alex": 66,
+        "jordan": 70
+      },
+      "deflator": 1.5986501856491666,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 63946
+      },
+      "total_income": 93946,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 167859,
+      "spending": {
+        "living": 143879,
+        "travel": 23980
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 167859,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 47960,
+      "withdrawals": {
+        "fid-401k": 112912
+      },
+      "growth": {
+        "fid-401k": 98641,
+        "hsa": 13312,
+        "rollover-ira": 7581,
+        "roth-ira": 41673
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 47960
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 112912
+        }
+      ],
+      "taxes": {
+        "ordinary": 25531,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 13468,
+        "payroll": 0,
+        "taxable_social_security": 54354,
+        "ordinary_taxable": 193445,
+        "gains": 0,
+        "magi": 245226,
+        "total": 38999
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1581784,
+        "hsa": 279547,
+        "pension-dc": 0,
+        "rollover-ira": 159200,
+        "roth-ira": 784181
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1740984,
+        "roth": 784181,
+        "hsa": 279547
+      },
+      "net_worth": 2804712
+    },
+    {
+      "year": 2046,
+      "ages": {
+        "alex": 67,
+        "jordan": 71
+      },
+      "deflator": 1.6386164402903955,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 65545
+      },
+      "total_income": 95545,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 172054,
+      "spending": {
+        "living": 147475,
+        "travel": 24579
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 172054,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 49158,
+      "withdrawals": {
+        "fid-401k": 116851
+      },
+      "growth": {
+        "fid-401k": 94907,
+        "hsa": 13977,
+        "rollover-ira": 7960,
+        "roth-ira": 47051
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 49158
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 116851
+        }
+      ],
+      "taxes": {
+        "ordinary": 26250,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 14092,
+        "payroll": 0,
+        "taxable_social_security": 55713,
+        "ordinary_taxable": 198647,
+        "gains": 0,
+        "magi": 251722,
+        "total": 40342
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1510682,
+        "hsa": 293524,
+        "pension-dc": 0,
+        "rollover-ira": 167160,
+        "roth-ira": 880390
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1677842,
+        "roth": 880390,
+        "hsa": 293524
+      },
+      "net_worth": 2851756
+    },
+    {
+      "year": 2047,
+      "ages": {
+        "alex": 68,
+        "jordan": 72
+      },
+      "deflator": 1.6795818512976552,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 67183
+      },
+      "total_income": 97183,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 176356,
+      "spending": {
+        "living": 151162,
+        "travel": 25194
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 176356,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 50387,
+      "withdrawals": {
+        "fid-401k": 120531
+      },
+      "growth": {
+        "fid-401k": 90641,
+        "hsa": 14676,
+        "rollover-ira": 8358,
+        "roth-ira": 52823
+      },
+      "actions": [
+        {
+          "kind": "conversion",
+          "from": "fid-401k",
+          "to": "roth-ira",
+          "amount": 50387
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 120531
+        }
+      ],
+      "taxes": {
+        "ordinary": 26908,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 14450,
+        "payroll": 0,
+        "taxable_social_security": 57106,
+        "ordinary_taxable": 203622,
+        "gains": 0,
+        "magi": 258024,
+        "total": 41358
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1430405,
+        "hsa": 308200,
+        "pension-dc": 0,
+        "rollover-ira": 175518,
+        "roth-ira": 983600
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1605923,
+        "roth": 983600,
+        "hsa": 308200
+      },
+      "net_worth": 2897723
+    },
+    {
+      "year": 2048,
+      "ages": {
+        "alex": 69,
+        "jordan": 73
+      },
+      "deflator": 1.7215713975800966,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 68863
+      },
+      "total_income": 98863,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 180765,
+      "spending": {
+        "living": 154941,
+        "travel": 25824
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 180765,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 105017
+      },
+      "growth": {
+        "fid-401k": 85824,
+        "hsa": 15410,
+        "rollover-ira": 8776,
+        "roth-ira": 59016
+      },
+      "actions": [
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 105017
+        }
+      ],
+      "taxes": {
+        "ordinary": 15675,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7440,
+        "payroll": 0,
+        "taxable_social_security": 58534,
+        "ordinary_taxable": 137789,
+        "gains": 0,
+        "magi": 193551,
+        "total": 23115
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1411212,
+        "hsa": 323610,
+        "pension-dc": 0,
+        "rollover-ira": 184294,
+        "roth-ira": 1042616
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1595506,
+        "roth": 1042616,
+        "hsa": 323610
+      },
+      "net_worth": 2961732
+    },
+    {
+      "year": 2049,
+      "ages": {
+        "alex": 70,
+        "jordan": 74
+      },
+      "deflator": 1.764610682519599,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 70584
+      },
+      "total_income": 100584,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 185284,
+      "spending": {
+        "living": 158815,
+        "travel": 26469
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 185284,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 0,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 108398
+      },
+      "growth": {
+        "fid-401k": 84673,
+        "hsa": 16181,
+        "rollover-ira": 9215,
+        "roth-ira": 62557
+      },
+      "actions": [
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 108398
+        }
+      ],
+      "taxes": {
+        "ordinary": 16067,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7631,
+        "payroll": 0,
+        "taxable_social_security": 59996,
+        "ordinary_taxable": 141238,
+        "gains": 0,
+        "magi": 198394,
+        "total": 23698
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1387487,
+        "hsa": 339791,
+        "pension-dc": 0,
+        "rollover-ira": 193509,
+        "roth-ira": 1105173
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1580996,
+        "roth": 1105173,
+        "hsa": 339791
+      },
+      "net_worth": 3025960
+    },
+    {
+      "year": 2050,
+      "ages": {
+        "alex": 71,
+        "jordan": 75
+      },
+      "deflator": 1.808725949582589,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 72349
+      },
+      "total_income": 102349,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 189916,
+      "spending": {
+        "living": 162785,
+        "travel": 27131
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 189916,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 64268,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 105198,
+        "rollover-ira": 7866
+      },
+      "growth": {
+        "fid-401k": 83249,
+        "hsa": 16990,
+        "rollover-ira": 9675,
+        "roth-ira": 66310
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 56402
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 7866
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 48796
+        }
+      ],
+      "taxes": {
+        "ordinary": 16614,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8883,
+        "payroll": 0,
+        "taxable_social_security": 61497,
+        "ordinary_taxable": 145976,
+        "gains": 0,
+        "magi": 204561,
+        "total": 25497
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1365538,
+        "hsa": 356781,
+        "pension-dc": 0,
+        "rollover-ira": 195318,
+        "roth-ira": 1171483
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1560856,
+        "roth": 1171483,
+        "hsa": 356781
+      },
+      "net_worth": 3089120
+    },
+    {
+      "year": 2051,
+      "ages": {
+        "alex": 72,
+        "jordan": 76
+      },
+      "deflator": 1.8539440983221533,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 74158
+      },
+      "total_income": 104158,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 194664,
+      "spending": {
+        "living": 166855,
+        "travel": 27809
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 194664,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 65859,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 108404,
+        "rollover-ira": 8241
+      },
+      "growth": {
+        "fid-401k": 81932,
+        "hsa": 17839,
+        "rollover-ira": 9766,
+        "roth-ira": 70289
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 57618
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 8241
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 50786
+        }
+      ],
+      "taxes": {
+        "ordinary": 17029,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9110,
+        "payroll": 0,
+        "taxable_social_security": 63034,
+        "ordinary_taxable": 149629,
+        "gains": 0,
+        "magi": 209679,
+        "total": 26139
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1339066,
+        "hsa": 374620,
+        "pension-dc": 0,
+        "rollover-ira": 196843,
+        "roth-ira": 1241772
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1535909,
+        "roth": 1241772,
+        "hsa": 374620
+      },
+      "net_worth": 3152301
+    },
+    {
+      "year": 2052,
+      "ages": {
+        "alex": 73,
+        "jordan": 77
+      },
+      "deflator": 1.900292700780207,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 76012
+      },
+      "total_income": 106012,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 199530,
+      "spending": {
+        "living": 171026,
+        "travel": 28504
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 199530,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 67070,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 111721,
+        "rollover-ira": 8596
+      },
+      "growth": {
+        "fid-401k": 80344,
+        "hsa": 18731,
+        "rollover-ira": 9842,
+        "roth-ira": 74506
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 58474
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 8596
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 53247
+        }
+      ],
+      "taxes": {
+        "ordinary": 17456,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9343,
+        "payroll": 0,
+        "taxable_social_security": 64610,
+        "ordinary_taxable": 153376,
+        "gains": 0,
+        "magi": 214927,
+        "total": 26799
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1307689,
+        "hsa": 393351,
+        "pension-dc": 0,
+        "rollover-ira": 198089,
+        "roth-ira": 1316278
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1505778,
+        "roth": 1316278,
+        "hsa": 393351
+      },
+      "net_worth": 3215407
+    },
+    {
+      "year": 2053,
+      "ages": {
+        "alex": 74,
+        "jordan": 78
+      },
+      "deflator": 1.9478000182997122,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 77912
+      },
+      "total_income": 107912,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 204519,
+      "spending": {
+        "living": 175302,
+        "travel": 29217
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 204519,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 68444,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 115077,
+        "rollover-ira": 9004
+      },
+      "growth": {
+        "fid-401k": 78461,
+        "hsa": 19668,
+        "rollover-ira": 9904,
+        "roth-ira": 78977
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 59440
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 9004
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 55637
+        }
+      ],
+      "taxes": {
+        "ordinary": 17893,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9581,
+        "payroll": 0,
+        "taxable_social_security": 66225,
+        "ordinary_taxable": 157216,
+        "gains": 0,
+        "magi": 220306,
+        "total": 27474
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1271073,
+        "hsa": 413019,
+        "pension-dc": 0,
+        "rollover-ira": 198989,
+        "roth-ira": 1395255
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1470062,
+        "roth": 1395255,
+        "hsa": 413019
+      },
+      "net_worth": 3278336
+    },
+    {
+      "year": 2054,
+      "ages": {
+        "alex": 75,
+        "jordan": 79
+      },
+      "deflator": 1.9964950187572048,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 79860
+      },
+      "total_income": 109860,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 209632,
+      "spending": {
+        "living": 179685,
+        "travel": 29947
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 209632,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 69671,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 118508,
+        "rollover-ira": 9431
+      },
+      "growth": {
+        "fid-401k": 76264,
+        "hsa": 20651,
+        "rollover-ira": 9949,
+        "roth-ira": 83715
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 60240
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 9431
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 58268
+        }
+      ],
+      "taxes": {
+        "ordinary": 18341,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9826,
+        "payroll": 0,
+        "taxable_social_security": 67881,
+        "ordinary_taxable": 161153,
+        "gains": 0,
+        "magi": 225820,
+        "total": 28167
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1228829,
+        "hsa": 433670,
+        "pension-dc": 0,
+        "rollover-ira": 199507,
+        "roth-ira": 1478970
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1428336,
+        "roth": 1478970,
+        "hsa": 433670
+      },
+      "net_worth": 3340976
+    },
+    {
+      "year": 2055,
+      "ages": {
+        "alex": 76,
+        "jordan": 80
+      },
+      "deflator": 2.046407394226135,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 81856
+      },
+      "total_income": 111856,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 214873,
+      "spending": {
+        "living": 184177,
+        "travel": 30696
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 214873,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 70710,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 122016,
+        "rollover-ira": 9877
+      },
+      "growth": {
+        "fid-401k": 73730,
+        "hsa": 21684,
+        "rollover-ira": 9975,
+        "roth-ira": 88738
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 60833
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 9877
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 61183
+        }
+      ],
+      "taxes": {
+        "ordinary": 18800,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 10076,
+        "payroll": 0,
+        "taxable_social_security": 69578,
+        "ordinary_taxable": 165187,
+        "gains": 0,
+        "magi": 231471,
+        "total": 28876
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1180543,
+        "hsa": 455354,
+        "pension-dc": 0,
+        "rollover-ira": 199605,
+        "roth-ira": 1567708
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1380148,
+        "roth": 1567708,
+        "hsa": 455354
+      },
+      "net_worth": 3403210
+    },
+    {
+      "year": 2056,
+      "ages": {
+        "alex": 77,
+        "jordan": 81
+      },
+      "deflator": 2.097567579081788,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 83903
+      },
+      "total_income": 113903,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 188781,
+      "spending": {
+        "living": 188781
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 188781,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 71142,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 84999,
+        "rollover-ira": 10289
+      },
+      "growth": {
+        "fid-401k": 70833,
+        "hsa": 22768,
+        "rollover-ira": 9980,
+        "roth-ira": 94062
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 60853
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 10289
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 24146
+        }
+      ],
+      "taxes": {
+        "ordinary": 14392,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 6018,
+        "payroll": 0,
+        "taxable_social_security": 71318,
+        "ordinary_taxable": 128665,
+        "gains": 0,
+        "magi": 196606,
+        "total": 20410
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1166377,
+        "hsa": 478122,
+        "pension-dc": 0,
+        "rollover-ira": 199296,
+        "roth-ira": 1661770
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1365673,
+        "roth": 1661770,
+        "hsa": 478122
+      },
+      "net_worth": 3505565
+    },
+    {
+      "year": 2057,
+      "ages": {
+        "alex": 78,
+        "jordan": 82
+      },
+      "deflator": 2.1500067685588333,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 86000
+      },
+      "total_income": 116000,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 193501,
+      "spending": {
+        "living": 193501
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 193501,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 73820,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 89063,
+        "rollover-ira": 10773
+      },
+      "growth": {
+        "fid-401k": 69983,
+        "hsa": 23906,
+        "rollover-ira": 9965,
+        "roth-ira": 99706
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 63047
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 10773
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 26016
+        }
+      ],
+      "taxes": {
+        "ordinary": 14922,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7413,
+        "payroll": 0,
+        "taxable_social_security": 73100,
+        "ordinary_taxable": 133297,
+        "gains": 0,
+        "magi": 202936,
+        "total": 22335
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1147297,
+        "hsa": 502028,
+        "pension-dc": 0,
+        "rollover-ira": 198488,
+        "roth-ira": 1761476
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1345785,
+        "roth": 1761476,
+        "hsa": 502028
+      },
+      "net_worth": 3609289
+    },
+    {
+      "year": 2058,
+      "ages": {
+        "alex": 79,
+        "jordan": 83
+      },
+      "deflator": 2.2037569377728037,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 88150
+      },
+      "total_income": 118150,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 198338,
+      "spending": {
+        "living": 198338
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 198338,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 76033,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 91872,
+        "rollover-ira": 11214
+      },
+      "growth": {
+        "fid-401k": 68838,
+        "hsa": 25101,
+        "rollover-ira": 9924,
+        "roth-ira": 105689
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 64819
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 11214
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 27053
+        }
+      ],
+      "taxes": {
+        "ordinary": 15295,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7603,
+        "payroll": 0,
+        "taxable_social_security": 74928,
+        "ordinary_taxable": 136634,
+        "gains": 0,
+        "magi": 208014,
+        "total": 22898
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1124263,
+        "hsa": 527129,
+        "pension-dc": 0,
+        "rollover-ira": 197198,
+        "roth-ira": 1867165
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1321461,
+        "roth": 1867165,
+        "hsa": 527129
+      },
+      "net_worth": 3715755
+    },
+    {
+      "year": 2059,
+      "ages": {
+        "alex": 80,
+        "jordan": 84
+      },
+      "deflator": 2.2588508612171236,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 90354
+      },
+      "total_income": 120354,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 203297,
+      "spending": {
+        "living": 203297
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 203297,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 78658,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 94681,
+        "rollover-ira": 11738
+      },
+      "growth": {
+        "fid-401k": 67456,
+        "hsa": 26356,
+        "rollover-ira": 9860,
+        "roth-ira": 112030
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 66920
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 11738
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 27761
+        }
+      ],
+      "taxes": {
+        "ordinary": 15678,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7798,
+        "payroll": 0,
+        "taxable_social_security": 76801,
+        "ordinary_taxable": 140055,
+        "gains": 0,
+        "magi": 213220,
+        "total": 23476
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1097038,
+        "hsa": 553485,
+        "pension-dc": 0,
+        "rollover-ira": 195320,
+        "roth-ira": 1979195
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1292358,
+        "roth": 1979195,
+        "hsa": 553485
+      },
+      "net_worth": 3825038
+    },
+    {
+      "year": 2060,
+      "ages": {
+        "alex": 81,
+        "jordan": 85
+      },
+      "deflator": 2.3153221327475517,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 92613
+      },
+      "total_income": 122613,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 208379,
+      "spending": {
+        "living": 208379
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 208379,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 80773,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 97627,
+        "rollover-ira": 12208
+      },
+      "growth": {
+        "fid-401k": 65822,
+        "hsa": 27674,
+        "rollover-ira": 9766,
+        "roth-ira": 118752
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 68565
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 12208
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 29062
+        }
+      ],
+      "taxes": {
+        "ordinary": 16071,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7998,
+        "payroll": 0,
+        "taxable_social_security": 78721,
+        "ordinary_taxable": 143562,
+        "gains": 0,
+        "magi": 218556,
+        "total": 24069
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1065233,
+        "hsa": 581159,
+        "pension-dc": 0,
+        "rollover-ira": 192878,
+        "roth-ira": 2097947
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1258111,
+        "roth": 2097947,
+        "hsa": 581159
+      },
+      "net_worth": 3937217
+    },
+    {
+      "year": 2061,
+      "ages": {
+        "alex": 82,
+        "jordan": 86
+      },
+      "deflator": 2.37320518606624,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 94928
+      },
+      "total_income": 124928,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 213588,
+      "spending": {
+        "living": 213588
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 213588,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 82770,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 100647,
+        "rollover-ira": 12689
+      },
+      "growth": {
+        "fid-401k": 63914,
+        "hsa": 29058,
+        "rollover-ira": 9644,
+        "roth-ira": 125877
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 70081
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 12689
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 30566
+        }
+      ],
+      "taxes": {
+        "ordinary": 16473,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8203,
+        "payroll": 0,
+        "taxable_social_security": 80689,
+        "ordinary_taxable": 147156,
+        "gains": 0,
+        "magi": 224025,
+        "total": 24676
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 1028500,
+        "hsa": 610217,
+        "pension-dc": 0,
+        "rollover-ira": 189833,
+        "roth-ira": 2223824
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1218333,
+        "roth": 2223824,
+        "hsa": 610217
+      },
+      "net_worth": 4052374
+    },
+    {
+      "year": 2062,
+      "ages": {
+        "alex": 83,
+        "jordan": 87
+      },
+      "deflator": 2.4325353157178964,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 97301
+      },
+      "total_income": 127301,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 218928,
+      "spending": {
+        "living": 218928
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 218928,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 84607,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 103743,
+        "rollover-ira": 13183
+      },
+      "growth": {
+        "fid-401k": 61710,
+        "hsa": 30511,
+        "rollover-ira": 9492,
+        "roth-ira": 133429
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 71424
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 13183
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 32319
+        }
+      ],
+      "taxes": {
+        "ordinary": 16886,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8413,
+        "payroll": 0,
+        "taxable_social_security": 82706,
+        "ordinary_taxable": 150842,
+        "gains": 0,
+        "magi": 229632,
+        "total": 25299
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 986467,
+        "hsa": 640728,
+        "pension-dc": 0,
+        "rollover-ira": 186142,
+        "roth-ira": 2357253
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1172609,
+        "roth": 2357253,
+        "hsa": 640728
+      },
+      "net_worth": 4170590
+    },
+    {
+      "year": 2063,
+      "ages": {
+        "alex": 84,
+        "jordan": 88
+      },
+      "deflator": 2.4933486986108435,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 99734
+      },
+      "total_income": 129734,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 224401,
+      "spending": {
+        "living": 224401
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 224401,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 85592,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 107017,
+        "rollover-ira": 13587
+      },
+      "growth": {
+        "fid-401k": 59188,
+        "hsa": 32036,
+        "rollover-ira": 9307,
+        "roth-ira": 141435
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 72005
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 13587
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 35012
+        }
+      ],
+      "taxes": {
+        "ordinary": 17309,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8628,
+        "payroll": 0,
+        "taxable_social_security": 84774,
+        "ordinary_taxable": 154618,
+        "gains": 0,
+        "magi": 235378,
+        "total": 25937
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 938638,
+        "hsa": 672764,
+        "pension-dc": 0,
+        "rollover-ira": 181862,
+        "roth-ira": 2498688
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1120500,
+        "roth": 2498688,
+        "hsa": 672764
+      },
+      "net_worth": 4291952
+    },
+    {
+      "year": 2064,
+      "ages": {
+        "alex": 85,
+        "jordan": 89
+      },
+      "deflator": 2.555682416076114,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 102227
+      },
+      "total_income": 132227,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 230011,
+      "spending": {
+        "living": 230011
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 230011,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 86861,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 110276,
+        "rollover-ira": 14098
+      },
+      "growth": {
+        "fid-401k": 56318,
+        "hsa": 33638,
+        "rollover-ira": 9093,
+        "roth-ira": 149921
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 72763
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 14098
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 37513
+        }
+      ],
+      "taxes": {
+        "ordinary": 17742,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 8848,
+        "payroll": 0,
+        "taxable_social_security": 86893,
+        "ordinary_taxable": 158488,
+        "gains": 0,
+        "magi": 241267,
+        "total": 26590
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 884680,
+        "hsa": 706402,
+        "pension-dc": 0,
+        "rollover-ira": 176857,
+        "roth-ira": 2648609
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 1061537,
+        "roth": 2648609,
+        "hsa": 706402
+      },
+      "net_worth": 4416548
+    },
+    {
+      "year": 2065,
+      "ages": {
+        "alex": 86,
+        "jordan": 90
+      },
+      "deflator": 2.619574476478017,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 104783
+      },
+      "total_income": 134783,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 235762,
+      "spending": {
+        "living": 235762
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 235762,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 87011,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 113743,
+        "rollover-ira": 14496
+      },
+      "growth": {
+        "fid-401k": 53081,
+        "hsa": 35320,
+        "rollover-ira": 8843,
+        "roth-ira": 158917
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 72515
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 14496
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 41228
+        }
+      ],
+      "taxes": {
+        "ordinary": 18186,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9074,
+        "payroll": 0,
+        "taxable_social_security": 89066,
+        "ordinary_taxable": 162456,
+        "gains": 0,
+        "magi": 247305,
+        "total": 27260
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 824018,
+        "hsa": 741722,
+        "pension-dc": 0,
+        "rollover-ira": 171204,
+        "roth-ira": 2807526
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 995222,
+        "roth": 2807526,
+        "hsa": 741722
+      },
+      "net_worth": 4544470
+    },
+    {
+      "year": 2066,
+      "ages": {
+        "alex": 87,
+        "jordan": 91
+      },
+      "deflator": 2.685063838389967,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 107403
+      },
+      "total_income": 137403,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 241656,
+      "spending": {
+        "living": 241656
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 241656,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 86541,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 117314,
+        "rollover-ira": 14887
+      },
+      "growth": {
+        "fid-401k": 49441,
+        "hsa": 37086,
+        "rollover-ira": 8560,
+        "roth-ira": 168452
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 71654
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 14887
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 45660
+        }
+      ],
+      "taxes": {
+        "ordinary": 18642,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9306,
+        "payroll": 0,
+        "taxable_social_security": 91293,
+        "ordinary_taxable": 166524,
+        "gains": 0,
+        "magi": 253494,
+        "total": 27948
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 756145,
+        "hsa": 778808,
+        "pension-dc": 0,
+        "rollover-ira": 164877,
+        "roth-ira": 2975978
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 921022,
+        "roth": 2975978,
+        "hsa": 778808
+      },
+      "net_worth": 4675808
+    },
+    {
+      "year": 2067,
+      "ages": {
+        "alex": 88,
+        "jordan": 92
+      },
+      "deflator": 2.7521904343497163,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 110088
+      },
+      "total_income": 140088,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 247697,
+      "spending": {
+        "living": 247697
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 247697,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 85279,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 120994,
+        "rollover-ira": 15266
+      },
+      "growth": {
+        "fid-401k": 45369,
+        "hsa": 38940,
+        "rollover-ira": 8244,
+        "roth-ira": 178559
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 70013
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15266
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 50981
+        }
+      ],
+      "taxes": {
+        "ordinary": 19108,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 9543,
+        "payroll": 0,
+        "taxable_social_security": 93575,
+        "ordinary_taxable": 170691,
+        "gains": 0,
+        "magi": 259835,
+        "total": 28651
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 680520,
+        "hsa": 817748,
+        "pension-dc": 0,
+        "rollover-ira": 157855,
+        "roth-ira": 3154537
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 838375,
+        "roth": 3154537,
+        "hsa": 817748
+      },
+      "net_worth": 4810660
+    },
+    {
+      "year": 2068,
+      "ages": {
+        "alex": 89,
+        "jordan": 93
+      },
+      "deflator": 2.820995195208459,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 112840
+      },
+      "total_income": 142840,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 253890,
+      "spending": {
+        "living": 253890
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 253890,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 83007,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 125322,
+        "rollover-ira": 15629
+      },
+      "growth": {
+        "fid-401k": 40831,
+        "hsa": 40887,
+        "rollover-ira": 7893,
+        "roth-ira": 189272
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 67378
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15629
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 57944
+        }
+      ],
+      "taxes": {
+        "ordinary": 19650,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 10251,
+        "payroll": 0,
+        "taxable_social_security": 95914,
+        "ordinary_taxable": 175492,
+        "gains": 0,
+        "magi": 266865,
+        "total": 29901
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 596029,
+        "hsa": 858635,
+        "pension-dc": 0,
+        "rollover-ira": 150119,
+        "roth-ira": 3343809
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 746148,
+        "roth": 3343809,
+        "hsa": 858635
+      },
+      "net_worth": 4948592
+    },
+    {
+      "year": 2069,
+      "ages": {
+        "alex": 90,
+        "jordan": 94
+      },
+      "deflator": 2.8915200750886707,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 115661
+      },
+      "total_income": 145661,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 260237,
+      "spending": {
+        "living": 260237
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 260237,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 78542,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 129987,
+        "rollover-ira": 15802
+      },
+      "growth": {
+        "fid-401k": 35762,
+        "hsa": 42932,
+        "rollover-ira": 7506,
+        "roth-ira": 200629
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 62740
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15802
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 67247
+        }
+      ],
+      "taxes": {
+        "ordinary": 20209,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 11004,
+        "payroll": 0,
+        "taxable_social_security": 98312,
+        "ordinary_taxable": 180444,
+        "gains": 0,
+        "magi": 274101,
+        "total": 31213
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 501804,
+        "hsa": 901567,
+        "pension-dc": 0,
+        "rollover-ira": 141823,
+        "roth-ira": 3544438
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 643627,
+        "roth": 3544438,
+        "hsa": 901567
+      },
+      "net_worth": 5089632
+    },
+    {
+      "year": 2070,
+      "ages": {
+        "alex": 91,
+        "jordan": 95
+      },
+      "deflator": 2.9638080769658868,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 118552
+      },
+      "total_income": 148552,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 266743,
+      "spending": {
+        "living": 266743
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 266743,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 72317,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 134828,
+        "rollover-ira": 15935
+      },
+      "growth": {
+        "fid-401k": 30108,
+        "hsa": 45078,
+        "rollover-ira": 7091,
+        "roth-ira": 212666
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 56382
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15935
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 78446
+        }
+      ],
+      "taxes": {
+        "ordinary": 20784,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 11788,
+        "payroll": 0,
+        "taxable_social_security": 100769,
+        "ordinary_taxable": 185534,
+        "gains": 0,
+        "magi": 281532,
+        "total": 32572
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 397084,
+        "hsa": 946645,
+        "pension-dc": 0,
+        "rollover-ira": 132979,
+        "roth-ira": 3757104
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 530063,
+        "roth": 3757104,
+        "hsa": 946645
+      },
+      "net_worth": 5233812
+    },
+    {
+      "year": 2071,
+      "ages": {
+        "alex": 92,
+        "jordan": 96
+      },
+      "deflator": 3.037903278890034,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 121516
+      },
+      "total_income": 151516,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 273411,
+      "spending": {
+        "living": 273411
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 273411,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 63103,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 139455,
+        "rollover-ira": 15831
+      },
+      "growth": {
+        "fid-401k": 23825,
+        "hsa": 47332,
+        "rollover-ira": 6649,
+        "roth-ira": 225426
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 47272
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15831
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 92183
+        }
+      ],
+      "taxes": {
+        "ordinary": 21304,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 12087,
+        "payroll": 0,
+        "taxable_social_security": 103289,
+        "ordinary_taxable": 190177,
+        "gains": 0,
+        "magi": 288575,
+        "total": 33391
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 281454,
+        "hsa": 993977,
+        "pension-dc": 0,
+        "rollover-ira": 123797,
+        "roth-ira": 3982530
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 405251,
+        "roth": 3982530,
+        "hsa": 993977
+      },
+      "net_worth": 5381758
+    },
+    {
+      "year": 2072,
+      "ages": {
+        "alex": 93,
+        "jordan": 97
+      },
+      "deflator": 3.1138508608622844,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 124554
+      },
+      "total_income": 154554,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 280247,
+      "spending": {
+        "living": 280247
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 280247,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 51955,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 144655,
+        "rollover-ira": 15871
+      },
+      "growth": {
+        "fid-401k": 16887,
+        "hsa": 49699,
+        "rollover-ira": 6190,
+        "roth-ira": 238952
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 36084
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15871
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 108571
+        }
+      ],
+      "taxes": {
+        "ordinary": 21909,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 12924,
+        "payroll": 0,
+        "taxable_social_security": 105871,
+        "ordinary_taxable": 195539,
+        "gains": 0,
+        "magi": 296397,
+        "total": 34833
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 153686,
+        "hsa": 1043676,
+        "pension-dc": 0,
+        "rollover-ira": 114116,
+        "roth-ira": 4221482
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 267802,
+        "roth": 4221482,
+        "hsa": 1043676
+      },
+      "net_worth": 5532960
+    },
+    {
+      "year": 2073,
+      "ages": {
+        "alex": 94,
+        "jordan": 98
+      },
+      "deflator": 3.191697132383842,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 127668
+      },
+      "total_income": 157668,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 287253,
+      "spending": {
+        "living": 287253
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 287253,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 36685,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 149661,
+        "rollover-ira": 15632
+      },
+      "growth": {
+        "fid-401k": 9221,
+        "hsa": 52184,
+        "rollover-ira": 5706,
+        "roth-ira": 253289
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 21053
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15632
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 128608
+        }
+      ],
+      "taxes": {
+        "ordinary": 22457,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 13251,
+        "payroll": 0,
+        "taxable_social_security": 108518,
+        "ordinary_taxable": 200431,
+        "gains": 0,
+        "magi": 303811,
+        "total": 35708
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 13246,
+        "hsa": 1095860,
+        "pension-dc": 0,
+        "rollover-ira": 104190,
+        "roth-ira": 4474771
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 117436,
+        "roth": 4474771,
+        "hsa": 1095860
+      },
+      "net_worth": 5688067
+    },
+    {
+      "year": 2074,
+      "ages": {
+        "alex": 95,
+        "jordan": 99
+      },
+      "deflator": 3.2714895606934378,
+      "income": {
+        "db-pension": 30000,
+        "ss-jordan": 130860
+      },
+      "total_income": 160860,
+      "pretax": 0,
+      "covered": {},
+      "expenses": 294434,
+      "spending": {
+        "living": 294434
+      },
+      "expenses_essential": 0,
+      "expenses_flexible": 294434,
+      "medicare": 0,
+      "contributions_employee": 0,
+      "contributions_employer": 0,
+      "rmds": 17270,
+      "conversions": 0,
+      "withdrawals": {
+        "fid-401k": 14041,
+        "rollover-ira": 109400,
+        "roth-ira": 35539
+      },
+      "growth": {
+        "fid-401k": 795,
+        "hsa": 54793,
+        "rollover-ira": 5210,
+        "roth-ira": 268486
+      },
+      "actions": [
+        {
+          "kind": "rmd",
+          "account": "fid-401k",
+          "amount": 1948
+        },
+        {
+          "kind": "rmd",
+          "account": "rollover-ira",
+          "amount": 15322
+        },
+        {
+          "kind": "withdrawal",
+          "account": "fid-401k",
+          "amount": 12093
+        },
+        {
+          "kind": "withdrawal",
+          "account": "rollover-ira",
+          "amount": 94078
+        },
+        {
+          "kind": "withdrawal",
+          "account": "roth-ira",
+          "amount": 35539
+        }
+      ],
+      "taxes": {
+        "ordinary": 17411,
+        "ltcg": 0,
+        "penalty": 0,
+        "state": 7995,
+        "payroll": 0,
+        "taxable_social_security": 111231,
+        "ordinary_taxable": 158708,
+        "gains": 0,
+        "magi": 264672,
+        "total": 25406
+      },
+      "surplus": 0,
+      "unfunded": 0,
+      "balances": {
+        "brokerage": 0,
+        "cash": 0,
+        "fid-401k": 0,
+        "hsa": 1150653,
+        "pension-dc": 0,
+        "rollover-ira": 0,
+        "roth-ira": 4707718
+      },
+      "class_totals": {
+        "taxable": 0,
+        "deferred": 0,
+        "roth": 4707718,
+        "hsa": 1150653
+      },
+      "net_worth": 5858371
+    }
+  ]
+}

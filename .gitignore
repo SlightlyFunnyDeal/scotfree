@@ -1,0 +1,10 @@
+target
+debug
+.agents
+.claude
+/web/wasm/pkg
+/web/node_modules
+/web/dist
+/web/*.tsbuildinfo
+/web/test-results
+/web/playwright-report

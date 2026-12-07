@@ -1,0 +1,457 @@
+//! A plan file opened through whatever reads the page's files: its resolved
+//! plan, the files it came from, its issues, and, where it has none, its
+//! projection.
+
+use std::cell::{OnceCell, RefCell};
+use std::path::{Path, PathBuf};
+
+use crate::client::actions::collect_warnings;
+use crate::client::draft::{Draft, draft_text};
+use crate::client::files::resolve_with_files;
+use crate::client::forms::{DomainId, Form, ToolAnswers};
+use crate::client::issues::{issue_field, issue_listing, issue_place, issue_words};
+use crate::client::replies::{ActionsReply, year_row};
+use crate::client::searches::ladders::aim_at;
+use crate::client::session::{Projected, Today, YearCursor, span};
+use crate::client::statement::{self, recorded};
+use crate::client::store::normal;
+use crate::engine::market::RunName;
+use crate::engine::optimize::benefit_estimates;
+use crate::engine::plan::resolve::ResolveError;
+use crate::engine::plan::{Dollars, Plan};
+use crate::engine::project::{Projection, Summary, YearRow};
+use serde::Serialize;
+
+use crate::client::forms::edit::{Entry, still_known};
+use crate::js::markets::{market_named, replayed};
+use crate::js::tables;
+use crate::js::vocabulary::{form_at, slug_of};
+
+/// A resolved plan and what the gate made of it.
+#[derive(Debug)]
+pub(crate) struct Document {
+    draft: Draft,
+    files: Vec<PathBuf>,
+    /// The last valid draft's plan and projection, held while it has
+    /// issues.
+    projected: Option<Projected>,
+    /// Each person's benefit estimated at 62, full retirement age and 70
+    /// from the projected plan, by id, once asked for.
+    estimates: OnceCell<Vec<(String, Estimate)>>,
+    /// The last market a view was shown in, replayed from the projected
+    /// plan.
+    replayed: RefCell<Option<(RunName, Projected)>>,
+}
+
+/// A person's monthly benefit at 62, full retirement age and 70.
+pub(crate) type Estimate = [Option<Dollars>; 3];
+
+/// An issue beside where it is in the plan, in the forms' words.
+#[derive(Serialize, PartialEq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PlacedIssue {
+    /// The plan path it is about, such as `accounts[2].locked_until`.
+    pub path: String,
+    /// What is wrong, as the engine says it.
+    pub message: String,
+    /// The domain, the item by its display name and the field's label,
+    /// then the message; the engine's own words where no domain holds it.
+    pub words: String,
+    /// Where a form edits what it is about; `null` where none does.
+    pub place: Option<Place>,
+}
+
+/// Where in the plan's pages an issue is.
+#[derive(Serialize, PartialEq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct Place {
+    /// The domain's page address.
+    pub domain: String,
+    /// The item, where the domain holds many.
+    pub index: Option<usize>,
+    /// The key of the field, where a form has one for it.
+    pub field: Option<&'static str>,
+}
+
+fn place_of(path: &str) -> Option<Place> {
+    let (domain, index) = issue_place(path)?;
+    Some(Place {
+        domain: slug_of(domain),
+        index,
+        field: issue_field(path),
+    })
+}
+
+impl Document {
+    /// Opens `path`, following a scenario's base chain through `read`; a
+    /// base is found beside the file that names it.
+    ///
+    /// # Errors
+    ///
+    /// Where a file cannot be read, or a document does not parse or resolve.
+    pub fn open(
+        path: &str,
+        read: &mut dyn FnMut(&Path) -> Result<String, String>,
+    ) -> Result<Self, ResolveError> {
+        let mut files = Vec::new();
+        let canonical = |path: &Path| Ok(normal(path));
+        let plan = resolve_with_files(normal(Path::new(path)), read, &canonical, &mut files)?;
+        let draft = Draft::validated(plan, tables(), files.len() > 1);
+        let is_valid = draft.issues().is_empty();
+        let projected = is_valid.then(|| Projected::new(draft.plan.clone(), tables()));
+        Ok(Self {
+            draft,
+            files,
+            projected,
+            estimates: OnceCell::new(),
+            replayed: RefCell::default(),
+        })
+    }
+
+    /// Whether it is a scenario, which cannot be written back as it stands.
+    #[must_use]
+    pub const fn is_read_only(&self) -> bool {
+        self.draft.is_read_only()
+    }
+
+    /// The draft every edit lands in.
+    #[must_use]
+    pub const fn draft(&self) -> &Draft {
+        &self.draft
+    }
+
+    /// Every file the resolution read, the document's own first.
+    #[must_use]
+    pub fn files(&self) -> &[PathBuf] {
+        &self.files
+    }
+
+    /// What the full gate found wrong, each where it is.
+    #[must_use]
+    pub fn issues(&self) -> Vec<PlacedIssue> {
+        let issues = self.draft.issues().iter();
+        issues
+            .map(|issue| PlacedIssue {
+                path: issue.path.clone(),
+                message: issue.message.clone(),
+                words: issue_words(issue, &self.draft),
+                place: place_of(&issue.path),
+            })
+            .collect()
+    }
+
+    /// Stores the item `editor` holds into the draft as one step of its
+    /// history, answering where it now sits, or `None` where it held no
+    /// edits to store.
+    ///
+    /// # Errors
+    ///
+    /// Why nothing was stored, in the form's words.
+    pub fn apply(&mut self, editor: &mut Entry) -> Result<Option<usize>, String> {
+        let stored = editor.edit_mut().apply(&mut self.draft, None)?;
+        if stored.is_some() {
+            self.commit();
+        }
+        Ok(stored)
+    }
+
+    /// Removes item `index` of `form`'s domain as one step of history,
+    /// where it is still the item called `name`.
+    ///
+    /// # Errors
+    ///
+    /// Where the draft is read-only, the domain is a single item, or the
+    /// item at `index` is no longer the one known as `known`.
+    pub fn remove(&mut self, form: &Form, index: usize, known: &str) -> Result<(), String> {
+        let list = still_known(form, &self.draft, index, known)?;
+        self.step(|plan| {
+            (list.remove)(plan, index);
+            Ok(())
+        })
+    }
+
+    /// Records the statement `xml` on the person at `index`, where they are
+    /// still the one known as `known`, as one step of history, answering
+    /// what was recorded.
+    ///
+    /// # Errors
+    ///
+    /// Where the draft is read-only, the person there is no longer them, or
+    /// the statement does not parse or is not theirs.
+    pub fn import_earnings(
+        &mut self,
+        index: usize,
+        known: &str,
+        xml: &str,
+    ) -> Result<String, String> {
+        self.person_step(index, known, |plan, person| {
+            let statement = statement::record(plan, person, xml)?;
+            Ok(recorded(plan.person_name(person), &statement))
+        })
+    }
+
+    /// Makes `change` to the person at `index`, where they are still the
+    /// one known as `known`, as one step of history, answering what it
+    /// answers.
+    ///
+    /// # Errors
+    ///
+    /// Where the draft is read-only, the person there is no longer them, or
+    /// `change` fails.
+    pub(crate) fn person_step(
+        &mut self,
+        index: usize,
+        known: &str,
+        change: impl FnOnce(&mut Plan, &str) -> Result<String, String>,
+    ) -> Result<String, String> {
+        still_known(
+            form_at(&slug_of(DomainId::People))?,
+            &self.draft,
+            index,
+            known,
+        )?;
+        let person = self.draft.plan.household.people[index].id.clone();
+        self.step(|plan| change(plan, &person))
+    }
+
+    /// Changes the plan by `change` as one step of history, answering what
+    /// it answers; a change that fails is no step.
+    ///
+    /// # Errors
+    ///
+    /// Where the draft is read-only, or `change` fails.
+    pub(crate) fn step<T>(
+        &mut self,
+        change: impl FnOnce(&mut Plan) -> Result<T, String>,
+    ) -> Result<T, String> {
+        if let Some(reason) = self.draft.refuse_if_read_only() {
+            return Err(reason);
+        }
+        let answer = change(&mut self.draft.plan)?;
+        self.commit();
+        Ok(answer)
+    }
+
+    /// Holds `answers` as tool `T`'s, beside the plan and outside its
+    /// history.
+    pub(crate) fn hold_answers<T: ToolAnswers>(&mut self, answers: toml::Table) {
+        self.draft.set_answers::<T>(answers);
+    }
+
+    /// Holds `answers` as `form`'s, as opening it does, through the form's
+    /// own store.
+    ///
+    /// # Errors
+    ///
+    /// The schema's complaint about a value.
+    pub(crate) fn hold_form(&mut self, form: &Form, answers: toml::Table) -> Result<(), String> {
+        (form.store)(&mut self.draft, 0, answers)
+    }
+
+    /// Stores what the tool form `editor` holds as that tool's answers,
+    /// outside the plan's history.
+    ///
+    /// # Errors
+    ///
+    /// Why they were not stored, in the form's words.
+    pub(crate) fn hold(&mut self, editor: &mut Entry) -> Result<(), String> {
+        editor.edit_mut().apply(&mut self.draft, None).map(drop)
+    }
+
+    fn commit(&mut self) {
+        self.draft.record();
+        self.revalidate();
+    }
+
+    /// A valid draft is projected at once; an invalid one keeps the last
+    /// good projection.
+    fn revalidate(&mut self) {
+        if self.draft.revalidate(tables()) {
+            self.projected = Some(Projected::new(self.draft.plan.clone(), tables()));
+            self.estimates = OnceCell::new();
+            self.replayed = RefCell::default();
+        }
+    }
+
+    /// The person `id`'s estimates from the last plan without issues, made
+    /// once for every person the first time any is asked for.
+    pub(crate) fn estimate(&self, id: &str) -> Estimate {
+        let Some(projected) = &self.projected else {
+            return [None; 3];
+        };
+        let estimates = self.estimates.get_or_init(|| {
+            let people = projected.plan.household.people.iter();
+            people
+                .map(|person| {
+                    let estimate = benefit_estimates(&projected.plan, tables(), &person.id);
+                    (person.id.clone(), estimate)
+                })
+                .collect()
+        });
+        let found = estimates.iter().find(|(each, _)| each == id);
+        found.map_or([None; 3], |(_, estimate)| *estimate)
+    }
+
+    /// Aims the conversion constraints at `destination`, beside the plan
+    /// and outside its history.
+    pub(crate) fn aim_at(&mut self, destination: &str) {
+        aim_at(&mut self.draft, destination);
+    }
+
+    /// Steps back over the last edit, answering whether there was one.
+    pub fn undo(&mut self) -> bool {
+        let is_undone = self.draft.undo();
+        if is_undone {
+            self.revalidate();
+        }
+        is_undone
+    }
+
+    /// Steps forward over the last undone edit, answering whether there
+    /// was one.
+    pub fn redo(&mut self) -> bool {
+        let is_redone = self.draft.redo();
+        if is_redone {
+            self.revalidate();
+        }
+        is_redone
+    }
+
+    /// Writes the draft back where it came from through `write`.
+    ///
+    /// # Errors
+    ///
+    /// Where the draft is read-only, has issues, or `write` fails.
+    pub fn save(
+        &mut self,
+        write: &mut dyn FnMut(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        if let Some(reason) = self.draft.refuse_if_read_only() {
+            return Err(reason);
+        }
+        self.write_through(write)?;
+        self.draft.saved();
+        Ok(())
+    }
+
+    /// Writes the draft as a plan of its own at `path` through `write`,
+    /// which it then is.
+    ///
+    /// # Errors
+    ///
+    /// Where the draft has issues, `path` is the scenario it was resolved
+    /// from, which the plan would replace, or `write` fails.
+    pub fn save_as(
+        &mut self,
+        path: &str,
+        write: &mut dyn FnMut(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let path = normal(Path::new(path));
+        if let Some(refusal) = self
+            .draft
+            .refuse_over_scenario(self.files.first() == Some(&path))
+        {
+            return Err(refusal);
+        }
+        self.write_through(write)?;
+        self.draft.saved_as();
+        self.files = vec![path];
+        Ok(())
+    }
+
+    /// Takes `to` wherever `from` is among the files the document was
+    /// resolved from, nothing read again or written: the file was renamed,
+    /// and holds what it held.
+    pub fn relocate(&mut self, from: &str, to: &str) {
+        let from = normal(Path::new(from));
+        for file in &mut self.files {
+            if *file == from {
+                *file = normal(Path::new(to));
+            }
+        }
+    }
+
+    fn write_through(
+        &self,
+        write: &mut dyn FnMut(&str) -> Result<(), String>,
+    ) -> Result<(), String> {
+        write(&draft_text(&self.draft)?)
+    }
+
+    /// The projection, where the plan passed the gate.
+    #[must_use]
+    pub fn projection(&self) -> Option<&Projection> {
+        Some(&self.projected.as_ref()?.projection)
+    }
+
+    /// The plan of the last valid draft beside its projection.
+    pub(crate) fn projected(&self) -> Result<&Projected, String> {
+        self.projected
+            .as_ref()
+            .ok_or_else(|| issue_listing(self.draft.issues()))
+    }
+
+    /// What `read` makes of the projected plan in `market`, the one it
+    /// states where that is `None`; a market is replayed once, then kept
+    /// until another is asked for or the draft changes.
+    pub(crate) fn in_market<T>(
+        &self,
+        market: Option<&str>,
+        read: impl FnOnce(&Projected) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let own = self.projected()?;
+        let Some(market) = market else {
+            return read(own);
+        };
+        let name = market_named(market)?;
+        let mut kept = self.replayed.borrow_mut();
+        if kept.as_ref().is_none_or(|(held, _)| *held != name) {
+            *kept = Some((name, replayed(own, name)?));
+        }
+        let (_, projected) = kept.as_ref().expect("replayed above");
+        read(projected)
+    }
+
+    /// The headline figures, in today's dollars where `deflated`.
+    #[must_use]
+    pub fn summary(&self, deflated: bool) -> Option<Summary> {
+        Some(self.projection()?.summary(deflated))
+    }
+
+    /// The year a view shows: `requested`, or `today` where none, held
+    /// within the plan's years; `None` while the plan has issues.
+    #[must_use]
+    pub fn year_at(&self, requested: Option<i16>, today: i16) -> Option<i16> {
+        let years = span(&self.projection()?.years);
+        Some(YearCursor(requested).resolve(Today(today), years, years))
+    }
+
+    /// `year`'s recorded actions and warnings.
+    ///
+    /// # Errors
+    ///
+    /// Where the plan has issues, or `year` is outside its projection.
+    pub fn actions(&self, year: i16) -> Result<ActionsReply, String> {
+        let row = self.row(year)?;
+        let plan = &self.projected()?.plan;
+        let warnings = collect_warnings(plan, tables(), row, None);
+        Ok(ActionsReply::new(row, warnings))
+    }
+
+    fn row(&self, year: i16) -> Result<&YearRow, String> {
+        year_row(&self.projected()?.projection, year)
+    }
+
+    /// The resolved plan as canonical TOML.
+    ///
+    /// # Errors
+    ///
+    /// Where the plan does not serialize.
+    pub fn plan_text(&self) -> Result<String, String> {
+        let plan = &self.draft.plan;
+        plan.to_toml_string().map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests;

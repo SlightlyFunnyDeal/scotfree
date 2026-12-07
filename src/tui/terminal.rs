@@ -1,0 +1,134 @@
+//! The planner in a terminal: the `tui` command's arguments and the
+//! launch it makes of them, and the `theme` command over the themes such
+//! a session can wear.
+
+use std::path::Path;
+use std::time::Duration;
+
+use crate::client::environment::{config_dir, state_dir};
+use crate::client::store::DiskStore;
+use crate::client::table::align;
+use anyhow::bail;
+use bevy_app::{App, AppExit, ScheduleRunnerPlugin};
+use clap::{Args, Subcommand};
+use plurimus::backend::crossterm::CrosstermPlugin;
+
+use crate::tui::theme::document::{Variant, terminal_variant};
+use crate::tui::theme::library::{DIRECTORY, EMBEDDED, Listed, Origin, SUFFIX, Themes, UNREAD};
+
+pub use crate::tui::TuiArgs;
+
+const FRAME_INTERVAL: Duration = Duration::from_millis(16);
+const LOG_FILE: &str = "tui.log";
+
+/// Runs the planner in the terminal until it is quit.
+///
+/// # Errors
+///
+/// Where the tables, the history or the log cannot be set up, the session
+/// cannot open, or the app exits with an error.
+pub fn run(args: &TuiArgs) -> anyhow::Result<()> {
+    let launch = crate::tui::native_launch(args, crate::tui::terminal_is_light())?;
+    let mut app = App::new();
+    app.add_plugins(ScheduleRunnerPlugin::run_loop(FRAME_INTERVAL));
+    // The terminal is taken by adding its plugin, so a refused plan comes first.
+    crate::tui::build(&mut app, launch).map_err(anyhow::Error::msg)?;
+    app.add_plugins(CrosstermPlugin::default().clipboard(true));
+    crate::tui::install_log(&app, state_dir().map(|dir| dir.join(LOG_FILE)))?;
+    match app.run() {
+        AppExit::Success => Ok(()),
+        AppExit::Error(code) => bail!("tui exited with error code {code}"),
+    }
+}
+
+/// Arguments of the `theme` subcommand.
+#[derive(Args, Debug)]
+pub struct ThemeArgs {
+    /// What to do with the themes.
+    #[command(subcommand)]
+    pub command: ThemeCommand,
+}
+
+/// What the `theme` subcommand does.
+#[derive(Subcommand, Debug)]
+pub enum ThemeCommand {
+    /// List every theme the planner can wear: the built-in ones, and those
+    /// in the `themes` directory beside `config.toml`.
+    List,
+    /// Print a theme's file, to start one of your own from.
+    Dump {
+        /// A theme, or a family of themes, as `[tui.theme] name` takes it.
+        name: String,
+    },
+}
+
+const LIST_HEADER: [&str; 4] = ["theme", "variant", "family", "from"];
+
+/// Lists the themes a terminal session can wear, or prints one's file.
+///
+/// # Errors
+///
+/// Where the theme to print is not one, or its file cannot be read.
+#[expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "`scotfree theme` answers on the command line, before any terminal is taken"
+)]
+pub fn run_theme(args: &ThemeArgs) -> anyhow::Result<()> {
+    // With no home there is no directory, and a path that lists nothing
+    // stands in for it.
+    let directory = config_dir(DIRECTORY).unwrap_or_default();
+    let (themes, complaints) = Themes::load(&DiskStore, &directory);
+    match &args.command {
+        ThemeCommand::List => {
+            for complaint in &complaints {
+                eprintln!("{complaint}");
+            }
+            print!("{}", listing(&themes));
+        }
+        ThemeCommand::Dump { name } => {
+            let text = dumped(&themes, &directory, name, terminal_variant());
+            print!("{}", text.map_err(anyhow::Error::msg)?);
+        }
+    }
+    Ok(())
+}
+
+fn listing(themes: &Themes) -> String {
+    let listed = themes.listed().map(|listed| {
+        let [variant, family, from] = about(listed);
+        [&*listed.slug, variant, family, from]
+    });
+    let rows: Vec<Vec<String>> = listed.map(|row| row.map(str::to_owned).into()).collect();
+    align(&LIST_HEADER.map(str::to_owned), &rows, &[0, 1, 2, 3])
+}
+
+/// A theme's variant, its family, and where it comes from.
+fn about(listed: &Listed) -> [&str; 3] {
+    let Some(painted) = &listed.read else {
+        return ["", "", UNREAD];
+    };
+    let from = match listed.origin {
+        Origin::Embedded => "built in",
+        Origin::User => "user",
+        Origin::UserOverEmbedded => "user, over built in",
+    };
+    [painted.variant.name(), &painted.family, from]
+}
+
+/// The file of the theme `name` names as a session wanting `wanted` would
+/// take it: an embedded document, or the user's in `directory`.
+fn dumped(
+    themes: &Themes,
+    directory: &Path,
+    name: &str,
+    wanted: Variant,
+) -> Result<String, String> {
+    let listed = themes.find(name, wanted)?;
+    let embedded = EMBEDDED.iter().find(|(slug, _)| *slug == listed.slug);
+    if let (Origin::Embedded, Some((_, text))) = (listed.origin, embedded) {
+        return Ok((*text).to_owned());
+    }
+    let file = directory.join(format!("{}{SUFFIX}", listed.slug));
+    std::fs::read_to_string(&file).map_err(|error| format!("{}: {error}", file.display()))
+}

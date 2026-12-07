@@ -1,0 +1,142 @@
+//! The Roth Conversions page's panes: the constraints beside the ladder
+//! options, over the highlighted option's conversions year by year.
+
+use crate::engine::optimize::SweptBracket;
+use crate::engine::plan::Plan;
+use bevy_app::{App, Update};
+use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::prelude::{
+    Commands, Component, Entity, IntoScheduleConfigs, Local, Query, Res, With,
+};
+use bevy_ui::{FlexDirection, Node, Val};
+
+use super::super::options::{self, spawn_table};
+use super::{CONVERSION_COLUMNS, CONVERTS_NOTHING, Ladders, OPS, Swept, taxed_in};
+use crate::tui::edit::{self, Draft};
+use crate::tui::grid::{self, Grid};
+use crate::tui::hints::Hints;
+use crate::tui::layout;
+use crate::tui::nav::FocusStop;
+use crate::tui::pane::Pane;
+use crate::tui::present::{account_name, compact_money};
+use crate::tui::session::Basis;
+use crate::tui::table::basis_amount;
+use crate::tui::tabulate;
+use crate::tui::theme::Repainted;
+
+pub fn plugin(app: &mut App) {
+    app.add_systems(
+        Update,
+        refresh_conversions
+            .before(Repainted)
+            .after(options::follow_cursor::<Swept>),
+    );
+}
+
+const OPTIONS_TITLE: &str = "Ladder Options";
+const CONVERSIONS_TITLE: &str = "Conversions";
+/// Borders, the header, the plan's own row and six brackets: every one a
+/// filing status has below the top.
+const OPTIONS_ROWS: f32 = 10.0;
+/// The form's share of the row against the options': theirs has the more
+/// columns to show, and at the narrowest frame needs a fifth more.
+const FORM_SHARE: f32 = 1.0;
+const OPTIONS_SHARE: f32 = 1.2;
+/// The cells between columns, past the one the table leaves.
+const GAP: u16 = 1;
+const NOT_SEARCHED: &str = "The highlighted option's conversions, year by year.";
+
+/// The table the highlighted option's conversions are rows of.
+#[derive(Component)]
+pub(super) struct ConversionsTable;
+
+/// The constraints, beside the options over the conversions.
+pub fn spawn_panes(commands: &mut Commands, row: Entity) {
+    let form = Pane::new(OPS.title)
+        .sharing(FORM_SHARE)
+        .spawn(commands, row);
+    edit::spawn_details(commands, form, OPS);
+    let column = Node {
+        flex_direction: FlexDirection::Column,
+        flex_grow: OPTIONS_SHARE,
+        flex_basis: Val::ZERO,
+        height: Val::Percent(100.0),
+        ..Node::default()
+    };
+    let column = commands.spawn((column, ChildOf(row))).id();
+    let framed = Pane::new(OPTIONS_TITLE)
+        .tall(OPTIONS_ROWS)
+        .spawn(commands, column);
+    let hints = Hints(&[("↑↓", "option"), ("⏎", "take")]);
+    let table = spawn_table::<Swept>(commands, framed, "take-ladder", hints);
+    commands.entity(table).insert(FocusStop);
+    let framed = Pane::new(CONVERSIONS_TITLE)
+        .sharing(1.0)
+        .spawn(commands, column);
+    let table = grid::spawn(commands, framed);
+    commands.entity(table).insert((
+        ConversionsTable,
+        FocusStop,
+        Hints(&[("↑↓", "year")]),
+        layout::Rests,
+    ));
+}
+
+/// Respawns the conversions of the option the cursor rests on, whenever
+/// it moves or what they were drawn from changes. A search under way
+/// leaves the last in view.
+fn refresh_conversions(
+    state: (Res<Ladders>, Res<Basis>, Res<Draft>),
+    mut drawn: Local<Option<usize>>,
+    tables: Query<&Grid, With<ConversionsTable>>,
+    mut commands: Commands,
+) {
+    let (ladders, basis, draft) = state;
+    let is_moved = ladders.is_changed() || basis.is_changed() || draft.is_changed();
+    if (!is_moved && *drawn == Some(ladders.highlighted))
+        || (ladders.found().is_none() && ladders.is_running())
+    {
+        return;
+    }
+    *drawn = Some(ladders.highlighted);
+    for grid in &tables {
+        let bracket = ladders.highlighted_bracket();
+        let said = match bracket {
+            None => NOT_SEARCHED,
+            Some(bracket) if bracket.steps.is_empty() => CONVERTS_NOTHING,
+            Some(bracket) => {
+                let rows = conversion_rows(bracket, &draft.plan, basis.nominal);
+                let header = CONVERSION_COLUMNS.map(str::to_owned);
+                grid::refill(
+                    &mut commands,
+                    grid,
+                    tabulate::columns((&header, &rows), GAP),
+                    (&header, &rows),
+                    &[0],
+                );
+                continue;
+            }
+        };
+        grid::say_instead(&mut commands, grid, said.to_owned());
+    }
+}
+
+/// A row per conversion: its year, the account it draws from, what it
+/// converts and the ordinary income taxed that year.
+fn conversion_rows(bracket: &SweptBracket, plan: &Plan, is_nominal: bool) -> Vec<Vec<String>> {
+    bracket
+        .steps
+        .iter()
+        .map(|step| {
+            let (taxable, deflator) = taxed_in(bracket, step.year);
+            let shown = |amount| compact_money(basis_amount(amount, deflator, is_nominal));
+            vec![
+                step.year.to_string(),
+                account_name(plan, &step.source).to_owned(),
+                shown(step.amount),
+                shown(taxable),
+            ]
+        })
+        .collect()
+}

@@ -1,0 +1,356 @@
+//! What a page draws of the item being edited: each field on show, what
+//! it holds in the words it is entered in, what it offers, and what is
+//! wrong with it.
+
+use crate::client::codec::{get_path, share_left, to_text};
+use crate::client::draft::Draft;
+use crate::client::forms::cells::field_text;
+use crate::client::forms::edit::{Entry, place_of};
+use crate::client::forms::offers::{
+    Offer, PickOffers, RefSource, candidates, held_word, offered, operand_offers, trigger_bases,
+};
+use crate::client::forms::trigger::{Piece, SENTENCE, help_of, shows};
+use crate::client::forms::{FieldKind, FieldSpec};
+use crate::client::issues::{LocatedIssue, field_issue, located_issues};
+use crate::client::present;
+use serde::Serialize;
+use toml::Value;
+
+/// How a field is entered.
+#[derive(Serialize, Clone, Copy, PartialEq, Eq, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "lowercase")]
+pub enum Control {
+    /// Typed: a name, an id, a date, or anything else the file's syntax says.
+    Text,
+    /// Typed dollars.
+    Money,
+    /// A typed whole number.
+    Whole,
+    /// Ticked.
+    Flag,
+    /// Picked from its offers.
+    Choice,
+    /// A typed rate, or one set on a slider.
+    Rate,
+    /// A typed share, or one set on a slider up to the whole.
+    Share,
+    /// Typed: `Inflation`, `Fixed`, or a rate.
+    Growth,
+    /// A kind picked, then its operands.
+    Trigger,
+    /// Ticked, its table's rows shown while it is.
+    Presence,
+    /// One row of a list, typed.
+    Listed,
+    /// One place of an order, picked from its offers.
+    Order,
+    /// Shown, never entered.
+    Remainder,
+}
+
+/// One field on show.
+#[derive(Serialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct FieldView {
+    /// The key it is set by.
+    pub key: &'static str,
+    /// Its place in the list at its key, where it is one row of several.
+    pub place: Option<usize>,
+    /// What the form calls it.
+    pub label: &'static str,
+    /// What it means.
+    pub help: &'static str,
+    /// How it is entered.
+    pub control: Control,
+    /// What it shows while the keyboard is elsewhere; a pick's value.
+    pub text: String,
+    /// What it shows while typed into: money as plain digits.
+    pub typed: String,
+    /// What it shows while entered empty: `Blank is 65`; none where it
+    /// may not be left empty.
+    pub placeholder: Option<String>,
+    /// What it reads as once left empty: `65, the default`.
+    pub unstated: String,
+    /// The heading it is gathered under with its neighbours, where it is.
+    pub group: Option<&'static str>,
+    /// A rate's or a share's number, for its slider.
+    pub number: Option<f64>,
+    /// Whether a flag or a tick is set.
+    pub is_ticked: bool,
+    /// Whether a remainder is less than none or more than the whole.
+    pub is_exceeded: bool,
+    /// What a pick offers, a blank first where it may be emptied.
+    pub offers: Vec<Offer>,
+    /// A trigger's kind and operands.
+    pub trigger: Option<TriggerView>,
+    /// What the draft's gate finds wrong with it.
+    pub issue: Option<String>,
+    /// Why what is entered in it does not yet make a value.
+    pub complaint: Option<&'static str>,
+}
+
+/// A trigger as its sentence reads.
+#[derive(Serialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct TriggerView {
+    /// The kind chosen, as the file spells it; blank where none is.
+    pub basis: String,
+    /// Every kind, a blank first.
+    pub bases: Vec<Offer>,
+    /// The operands the kind has a use for, in the sentence's order.
+    pub operands: Vec<OperandView>,
+}
+
+/// One operand of a trigger's sentence.
+#[derive(Serialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct OperandView {
+    /// The part it is set by.
+    pub key: &'static str,
+    /// The words before it.
+    pub before: &'static str,
+    /// The words after it.
+    pub after: &'static str,
+    /// What it means.
+    pub help: &'static str,
+    /// What it holds; a pick's value.
+    pub text: String,
+    /// What it offers, where it is picked from the plan's ids.
+    pub offers: Option<Vec<Offer>>,
+}
+
+const fn control_of(kind: FieldKind) -> Control {
+    match kind {
+        FieldKind::Text => Control::Text,
+        FieldKind::Money => Control::Money,
+        FieldKind::Whole => Control::Whole,
+        FieldKind::Flag => Control::Flag,
+        FieldKind::Choice(_) | FieldKind::Ref(_) => Control::Choice,
+        FieldKind::Rate => Control::Rate,
+        FieldKind::Share => Control::Share,
+        FieldKind::Growth => Control::Growth,
+        FieldKind::Trigger => Control::Trigger,
+        FieldKind::Presence(_) => Control::Presence,
+        FieldKind::Listed(_) => Control::Listed,
+        FieldKind::Order(..) => Control::Order,
+        FieldKind::Remainder => Control::Remainder,
+    }
+}
+
+/// What a pick shows it holds: the word the file spells, or none.
+fn picked(value: Option<&Value>) -> String {
+    held_word(value).unwrap_or_default()
+}
+
+/// What a select lists: a pick's offers, after its blank where it has one.
+fn listed(picks: PickOffers) -> Vec<Offer> {
+    match picks.blank {
+        Some(word) => blank_first(picks.offers, word),
+        None => picks.offers,
+    }
+}
+
+/// `offers` after a blank, which reads as `word`.
+fn blank_first(mut offers: Vec<Offer>, word: &str) -> Vec<Offer> {
+    let blank = Offer {
+        value: String::new(),
+        label: word.to_owned(),
+    };
+    offers.insert(0, blank);
+    offers
+}
+
+/// Every field of `entry` on show, `focused` the one being typed into: a
+/// stale field cleared and left is no longer shown.
+pub fn view(entry: &mut Entry, draft: &Draft, focused: Option<&str>) -> Vec<FieldView> {
+    entry.edit_mut().hide_cleared(focused);
+    let located = located_issues(draft);
+    let mut complained = Vec::new();
+    let fields = entry.form().fields.iter();
+    let shown = fields.filter(|spec| entry.edit().is_on_show(spec.key));
+    let mut views: Vec<FieldView> = shown
+        .map(|spec| field(entry, spec, draft, &located))
+        .collect();
+    for view in &mut views {
+        if complained.contains(&view.key) {
+            view.complaint = None;
+        } else if view.complaint.is_some() {
+            complained.push(view.key);
+        }
+    }
+    views
+}
+
+fn field(
+    entry: &Entry,
+    spec: &'static FieldSpec,
+    draft: &Draft,
+    located: &[LocatedIssue],
+) -> FieldView {
+    let snapshot = entry.edit().snapshot();
+    let place = place_of(spec.kind);
+    let value = match place {
+        Some(place) => entry.list_part(spec.key, place),
+        None => get_path(snapshot, spec.key),
+    };
+    let left = matches!(spec.kind, FieldKind::Remainder)
+        .then(|| share_left(snapshot, spec.key))
+        .flatten();
+    let (text, typed) = match spec.kind {
+        FieldKind::Choice(_) | FieldKind::Ref(_) | FieldKind::Order(..) => {
+            (picked(value), picked(value))
+        }
+        FieldKind::Remainder => {
+            let left = left.map(present::rate).unwrap_or_default();
+            (left.clone(), left)
+        }
+        kind => (
+            field_text(kind, value, false),
+            field_text(kind, value, true),
+        ),
+    };
+    let offers = offers(entry, spec, draft, &text);
+    FieldView {
+        key: spec.key,
+        place,
+        label: spec.label,
+        help: spec.help,
+        control: control_of(spec.kind),
+        text,
+        typed,
+        placeholder: spec.placeholder(),
+        unstated: spec.unstated(),
+        group: spec.group,
+        number: value.and_then(Value::as_float),
+        is_ticked: match spec.kind {
+            FieldKind::Presence(_) => value.is_some_and(Value::is_table),
+            _ => value.and_then(Value::as_bool) == Some(true),
+        },
+        is_exceeded: left.is_some_and(|left| !(0.0..=1.0).contains(&left)),
+        offers,
+        trigger: (spec.kind == FieldKind::Trigger).then(|| trigger(entry, spec, draft)),
+        issue: issue(entry, spec, located).map(str::to_owned),
+        complaint: entry.edit().complaint_at(spec.key),
+    }
+}
+
+fn issue<'a>(entry: &Entry, spec: &FieldSpec, located: &[LocatedIssue<'a>]) -> Option<&'a str> {
+    // A new item is in no issue's path; the one item of a domain is at none.
+    let index = match entry.form().list {
+        Some(_) => entry.edit().index().map(Some),
+        None => Some(None),
+    };
+    let snapshot = Some(entry.edit().snapshot());
+    index.and_then(|index| field_issue(located, (entry.form(), index), spec, snapshot))
+}
+
+fn offers(entry: &Entry, spec: &FieldSpec, draft: &Draft, held: &str) -> Vec<Offer> {
+    let candidates = match spec.kind {
+        FieldKind::Order(vocabulary, place) => entry.unused(spec.key, vocabulary, place),
+        FieldKind::Choice(_) | FieldKind::Ref(_) => candidates(spec.kind, &draft.plan),
+        _ => return Vec::new(),
+    };
+    listed(offered(spec, candidates, Some(held)))
+}
+
+fn trigger(entry: &Entry, spec: &FieldSpec, draft: &Draft) -> TriggerView {
+    let (kind, parts) = entry.trigger_parts(spec.key).cloned().unwrap_or_default();
+    let held = |operand| {
+        let part = parts.iter().find(|(each, _)| *each == operand);
+        part.and_then(|(_, value)| value.as_ref())
+    };
+    let shown = SENTENCE.iter().filter(|piece| shows(kind, piece.operand()));
+    let operands = shown.map(|piece| {
+        let operand = piece.operand();
+        let (words, source): ([&str; 2], Option<RefSource>) = match *piece {
+            Piece::Text(_, words) => (words, None),
+            Piece::Pick(_, source) => (["", ""], Some(source)),
+        };
+        let text = match source {
+            Some(_) => picked(held(operand)),
+            None => held(operand).map(to_text).unwrap_or_default(),
+        };
+        let offers = source.map(|source| listed(operand_offers(&draft.plan, source, Some(&text))));
+        OperandView {
+            key: operand.key(),
+            before: words[0],
+            after: words[1],
+            help: help_of(operand),
+            text,
+            offers,
+        }
+    });
+    TriggerView {
+        basis: kind
+            .map(|kind| kind.as_str().to_owned())
+            .unwrap_or_default(),
+        bases: listed(trigger_bases(spec)),
+        operands: operands.collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::client::setup::EXAMPLES;
+    use crate::engine::plan::Plan;
+
+    use crate::client::forms::trigger::BASIS;
+
+    use super::*;
+    use crate::js::vocabulary::form_at;
+
+    fn draft() -> Draft {
+        Draft::new(Plan::from_toml_str(EXAMPLES[0].2).expect("parses"), false)
+    }
+
+    #[test]
+    fn a_view_shows_each_field_in_the_words_it_is_entered_in() {
+        let draft = draft();
+        let mut entry = Entry::open(*form_at("accounts").expect("a domain"), &draft, Some(0));
+        let views = view(&mut entry, &draft, None);
+        let kind = views
+            .iter()
+            .find(|view| view.key == "kind")
+            .expect("a kind");
+        assert_eq!(kind.control, Control::Choice);
+        assert!(kind.offers.iter().any(|offer| offer.value == kind.text));
+        let balance = views.iter().find(|view| view.control == Control::Money);
+        let balance = balance.expect("a balance");
+        assert!(balance.text.starts_with('$'), "{}", balance.text);
+        assert!(!balance.typed.contains(','), "{}", balance.typed);
+    }
+
+    #[test]
+    fn a_trigger_view_shows_the_operands_its_kind_needs() {
+        let draft = draft();
+        let mut entry = Entry::open(*form_at("events").expect("a domain"), &draft, None);
+        entry.set_trigger("trigger", BASIS, "age").expect("a kind");
+        let views = view(&mut entry, &draft, None);
+        let trigger = views
+            .iter()
+            .find(|view| view.key == "trigger")
+            .expect("a trigger");
+        let sentence = trigger.trigger.as_ref().expect("a sentence");
+        assert_eq!(sentence.basis, "age");
+        let keys: Vec<&str> = sentence
+            .operands
+            .iter()
+            .map(|operand| operand.key)
+            .collect();
+        assert_eq!(keys.len(), 2, "{keys:?}");
+        assert!(trigger.complaint.is_some());
+    }
+
+    #[test]
+    fn a_trigger_kind_left_blank_reads_as_what_its_field_says_blank_means() {
+        let draft = draft();
+        let mut entry = Entry::open(*form_at("accounts").expect("a domain"), &draft, Some(0));
+        entry.edit_mut().set("locked_until", None, None);
+        let views = view(&mut entry, &draft, None);
+        let locked = views.iter().find(|view| view.key == "locked_until");
+        let sentence = locked.and_then(|view| view.trigger.as_ref());
+        let blank = sentence.and_then(|sentence| sentence.bases.first());
+        assert_eq!(blank.map(|offer| offer.label.as_str()), Some("Never"));
+    }
+}

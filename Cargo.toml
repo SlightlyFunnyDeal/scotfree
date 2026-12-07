@@ -1,0 +1,148 @@
+[package]
+name = "scotfree"
+description = "Retirement planning application for the terminal."
+version = "1.0.0"
+authors = ["SlightlyFunnyDeal"]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SlightlyFunnyDeal/scotfree"
+readme = "README.md"
+keywords = ["retirement", "finance", "tax", "tui", "planner"]
+categories = ["command-line-utilities", "finance"]
+rust-version = "1.97.1"
+default-run = "scotfree"
+include = [
+    "/src/**",
+    "!/src/**/snapshots/**",
+    "!/src/engine/tests/**",
+    "/data/**",
+    "/examples/*.toml",
+    "/build.rs",
+    "/assets/icon.ico",
+    "/README.md",
+    "/LICENSE-*",
+    "/CHANGELOG.md",
+]
+
+[[bin]]
+name = "scotfree"
+path = "src/main.rs"
+test = false
+
+[[bin]]
+name = "scotfree-desktop"
+path = "src/bin/desktop.rs"
+test = false
+
+[features]
+# Types what crosses to the web app in TypeScript, which a test writes out.
+ts = ["dep:ts-rs"]
+
+[dependencies]
+anyhow = "1.0.105"
+jiff = "1.1.0"
+js-sys = "0.3.107"
+regex-lite = "0.1.9"
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde-wasm-bindgen = "0.6.5"
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+toml = "1.2.3"
+toml_edit = "0.25.21"
+ts-rs = { version = "12.0.1", optional = true }
+wasm-bindgen = "0.2.130"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+jiff = { version = "1.1.0", features = ["js"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy_a11y = "0.20.1"
+bevy_app = "0.20.1"
+bevy_asset = "0.20.1"
+bevy_camera = "0.20.1"
+# The system clipboard, X11's and Wayland's among them, behind the window's
+# fields; without these features it is a buffer inside the window.
+bevy_clipboard = { version = "0.20.1", features = ["system_clipboard", "wayland"] }
+bevy_color = "0.20.1"
+bevy_core_pipeline = "0.20.1"
+bevy_diagnostic = "0.20.1"
+bevy_ecs = "0.20.1"
+bevy_image = "0.20.1"
+bevy_input = { version = "0.20.1", default-features = false, features = ["std"] }
+bevy_input_focus = { version = "0.20.1", default-features = false, features = ["std", "keyboard"] }
+bevy_math = { version = "0.20.1", default-features = false }
+bevy_mesh = "0.20.1"
+bevy_reflect = "0.20.1"
+bevy_render = "0.20.1"
+bevy_shader = "0.20.1"
+bevy_sprite_render = "0.20.1"
+bevy_text = { version = "0.20.1", default-features = false }
+bevy_time = "0.20.1"
+bevy_transform = "0.20.1"
+bevy_ui = { version = "0.20.1", default-features = false }
+bevy_ui_render = "0.20.1"
+bevy_window = { version = "0.20.1", default-features = false, features = ["std"] }
+bevy_winit = { version = "0.20.1", features = ["x11", "wayland"] }
+clap = { version = "4.6.10", features = ["derive"] }
+# Named for bevy's `ShaderType` derive, which reaches it by this name: bevy's
+# macros look for `bevy_render` only outside a target table.
+encase = "0.12.1"
+etcetera = "0.11.0"
+nucleo-matcher = "0.3.1"
+plurimus = { version = "1.0.0", default-features = false, features = ["ui", "crossterm"] }
+rmcp = { version = "3.12.1", features = ["server", "macros", "transport-io", "schemars"] }
+tachyonfx = { version = "0.25.3", default-features = false, features = ["std", "std-duration", "sendable"] }
+tokio = { version = "1.54.1", features = ["rt"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+# Only for its switch: libwayland is opened at run time, not linked, so a
+# build needs no Wayland development files and a desktop without Wayland
+# falls back to X11.
+winit = { version = "0.30.13", default-features = false, features = ["wayland-dlopen"] }
+
+[dev-dependencies]
+insta = "1.49.0"
+naga = { version = "30.0.2", features = ["wgsl-in"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+plurimus = { version = "1.0.0", default-features = false, features = ["test-util"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1.34"
+
+# No `use` names them; their own comments say why each is a dependency.
+[package.metadata.cargo-shear]
+ignored = ["encase", "winit"]
+
+[lints.rust]
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Only the command line writes to the terminal unasked, so a print elsewhere
+# is a bug; and a hash type iterates in no fixed order, which a frame, a ledger
+# or a snapshot must never rest on.
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "warn"
+iter_over_hash_type = "warn"
+redundant_clone = "warn"
+
+cast_lossless = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+needless_pass_by_value = "allow"
+type_complexity = "allow"
+
+# A debug window, and the engine's tests, run their dependencies optimised.
+[profile.dev.package."*"]
+opt-level = 3

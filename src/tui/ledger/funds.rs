@@ -1,0 +1,248 @@
+//! The year's three money panes: what the cursor year lived on, where that
+//! went, and its tax - each a label beside its amount, what the kinds of
+//! them come to dimmed beneath, the amounts whole where a narrow pane
+//! clips. They share a row's width alike, and a column's height by how
+//! many lines each has.
+
+use crate::client::ledger::{DetailLine, Funds, MONEY_IN, MONEY_OUT, TAX, Year};
+use bevy_app::{App, Update};
+use bevy_ecs::change_detection::DetectChanges;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::prelude::{Commands, Component, Entity, IntoScheduleConfigs, Query, Res};
+use bevy_ui::{Node, Val};
+use plurimus::ratatui_core::layout::Constraint;
+use plurimus::ratatui_core::style::Style;
+use plurimus::ui::style::UiStyle;
+
+use super::arrange::{DetailStop, Part, Shape};
+use super::{Detail, LedgerSystems, shows_the_year};
+use crate::tui::grid::{self, Grid};
+use crate::tui::hints::Hints;
+use crate::tui::layout;
+use crate::tui::nav::Page;
+use crate::tui::pane::{FrameRows, Pane};
+use crate::tui::theme::Theme;
+use crate::tui::tools::{EnterRuns, handle_enter};
+
+pub(super) fn plugin(app: &mut App) {
+    let drawn = refresh.run_if(shows_the_year);
+    app.add_systems(Update, drawn.in_set(LedgerSystems::Draw));
+}
+
+/// Where a row's amount is among its cells.
+const AMOUNT: usize = 1;
+
+/// One of the three panes, by what it says of the year.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
+enum Said {
+    MoneyIn,
+    MoneyOut,
+    Tax,
+}
+
+const PANES: [(Said, &str); 3] = [
+    (Said::MoneyIn, MONEY_IN),
+    (Said::MoneyOut, MONEY_OUT),
+    (Said::Tax, TAX),
+];
+
+pub(super) const MONEY_PANES: u16 = PANES.len() as u16;
+
+/// The rows the three panes keep, borders included, however many
+/// accounts the year touches.
+const FUNDS_LEAST: f32 = 7.0;
+
+pub(super) fn spawn_panes(commands: &mut Commands, year: Entity) {
+    let money = Node {
+        flex_grow: 1.0,
+        flex_basis: Val::ZERO,
+        min_width: Val::ZERO,
+        min_height: Val::Rem(FUNDS_LEAST),
+        ..Node::default()
+    };
+    let money = commands.spawn((money, Part::Money, ChildOf(year))).id();
+    for (said, title) in PANES {
+        let pane = Pane::new(title).sharing(1.0).spawn(commands, money);
+        let root = grid::spawn(commands, pane);
+        let mut table = commands.entity(root);
+        table.insert((said, DetailStop, Hints(&[("↑↓", "line")]), layout::Rests));
+        if said == Said::Tax {
+            let tables = Page::TaxTables.label();
+            table
+                .insert((
+                    EnterRuns(tables),
+                    Hints(&[("↑↓", "line"), ("⏎", "tax tables")]),
+                ))
+                .observe(handle_enter);
+        }
+    }
+}
+
+/// A row of a pane: an amount, an amount said dimmed beneath the rest as
+/// their summary, or the gap between two parts.
+#[derive(Clone, PartialEq, Eq, Debug)]
+enum Row {
+    Line(DetailLine),
+    Sum(DetailLine),
+    Gap,
+}
+
+impl Row {
+    fn line(&self) -> Option<&DetailLine> {
+        match self {
+            Self::Line(line) | Self::Sum(line) => Some(line),
+            Self::Gap => None,
+        }
+    }
+
+    /// What the row is drawn in past the table's own: a gap and a sum
+    /// stand on the plain ground, since a band would read as a bar across
+    /// the one and leave the other, dimmed, too faint to read.
+    fn ink(&self, theme: &Theme) -> Option<Style> {
+        match self {
+            Self::Line(_) => None,
+            Self::Gap => Some(theme.unbanded()),
+            Self::Sum(_) => Some(theme.unbanded().patch(theme.dimmed())),
+        }
+    }
+}
+
+/// A side's amounts in one list, then what each kind comes to, dimmed, and
+/// all of it.
+fn funds_rows(funds: &Funds) -> Vec<Row> {
+    let lines = funds.lines.iter().cloned().map(Row::Line);
+    let sums = funds.sums.iter().cloned().map(Row::Sum);
+    let total = Row::Line(funds.total.clone());
+    lines.chain([Row::Gap]).chain(sums).chain([total]).collect()
+}
+
+/// What was paid, then what the tax was worked out from.
+fn tax_rows(year: &Year) -> Vec<Row> {
+    let paid = year.tax.iter().cloned().map(Row::Line);
+    let worked = year.worked_from.iter().cloned().map(Row::Line);
+    paid.chain([Row::Gap]).chain(worked).collect()
+}
+
+impl Said {
+    fn rows(self, year: &Year) -> Vec<Row> {
+        match self {
+            Self::MoneyIn => funds_rows(&year.money_in),
+            Self::MoneyOut => funds_rows(&year.money_out),
+            Self::Tax => tax_rows(year),
+        }
+    }
+}
+
+/// Rewrites each pane whenever the year said or the page's shape moves.
+/// The label gives way to the amount, which is as wide as the widest of
+/// them.
+fn refresh(
+    (detail, shape, frame): (Detail, Res<Shape>, Res<FrameRows>),
+    tables: Query<(&Said, &ChildOf, &Grid)>,
+    mut panes: Query<&mut Node>,
+    mut commands: Commands,
+) {
+    let Some((year, theme)) = detail.due(shape.is_changed()) else {
+        return;
+    };
+    for (said, pane, grid) in &tables {
+        let rows = said.rows(year);
+        let basis = shape.money_basis(rows.len(), *frame);
+        if let Ok(mut node) = panes.get_mut(pane.parent())
+            && node.flex_basis != basis
+        {
+            node.flex_basis = basis;
+        }
+        let cells = |row: &Row| {
+            let line = row.line();
+            line.map_or_else(Vec::new, |line| {
+                vec![line.label.clone(), line.amount.clone()]
+            })
+        };
+        let cells: Vec<Vec<String>> = rows.iter().map(cells).collect();
+        let amounts = cells.iter().filter_map(|row| row.get(AMOUNT));
+        let widest = amounts.map(|amount| amount.chars().count()).max();
+        let widest = u16::try_from(widest.unwrap_or(0)).unwrap_or(u16::MAX);
+        let columns = vec![Constraint::Fill(1), Constraint::Length(widest)];
+        let spawned = grid::refill(&mut commands, grid, columns, (&[], &cells), &[0]);
+        for (row, entity) in rows.iter().zip(spawned) {
+            if let Some(ink) = row.ink(theme) {
+                commands.entity(entity).insert(UiStyle(ink));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::client::ledger::Asked;
+    use crate::engine::params::TaxTables;
+
+    use plurimus::ratatui_core::style::Color;
+
+    use super::*;
+    use crate::tui::support::projected_from;
+
+    const FULL: &str = include_str!("../../../tests/fixtures/full.toml");
+
+    fn labels(rows: &[Row]) -> Vec<&str> {
+        let label = |row| Row::line(row).map_or("", |line| line.label.as_str());
+        rows.iter().map(label).collect()
+    }
+
+    #[test]
+    fn each_pane_is_one_list_over_what_its_kinds_come_to_and_all_of_it() {
+        let projected = projected_from(FULL);
+        let asked = Asked {
+            year: 2043,
+            is_nominal: true,
+            run: None,
+        };
+        let year = Year::new(&projected, &TaxTables::embedded(), asked).unwrap();
+        let money_in = Said::MoneyIn.rows(&year);
+        assert_eq!(
+            labels(&money_in),
+            [
+                "db-pension",
+                "ss-jordan",
+                "From brokerage",
+                "From fid-401k",
+                "",
+                "Income",
+                "Withdrawn",
+                "Total"
+            ]
+        );
+        let dimmed = |rows: &[Row]| rows.iter().filter(|row| matches!(row, Row::Sum(_))).count();
+        assert_eq!(dimmed(&money_in), 2, "what each kind comes to is a summary");
+        let money_out = Said::MoneyOut.rows(&year);
+        assert_eq!(
+            labels(&money_out),
+            ["living", "travel", "Tax", "", "Spending", "Total"]
+        );
+        assert_eq!(dimmed(&money_out), 1);
+        assert_eq!(money_in.last(), money_out.last(), "the sides agree");
+        let tax = labels(&Said::Tax.rows(&year)).join("|");
+        assert!(
+            tax.starts_with("Ordinary|State|Capital gains|Total||To top of "),
+            "{tax}"
+        );
+        assert!(tax.ends_with("|Tax over MAGI"), "{tax}");
+    }
+
+    #[test]
+    fn a_gap_and_a_sum_stand_on_the_plain_ground_and_a_line_is_banded() {
+        let line = DetailLine {
+            label: "Spending".to_owned(),
+            amount: "$1".to_owned(),
+        };
+        let mut striped = Theme::default();
+        striped.bg = Color::Rgb(1, 2, 3);
+        striped.stripe = Some(Color::Rgb(9, 9, 9));
+        assert_eq!(Row::Line(line.clone()).ink(&striped), None);
+        let ground = Row::Gap.ink(&striped).expect("a gap is unbanded");
+        assert_eq!(ground.bg, Some(striped.bg), "the theme's own ground");
+        let sum = Row::Sum(line).ink(&striped).expect("a sum is unbanded");
+        assert_eq!((sum.bg, sum.fg), (ground.bg, striped.dimmed().fg));
+    }
+}

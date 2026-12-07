@@ -1,0 +1,49 @@
+//! The engine driven through what it offers the interfaces: plans projected,
+//! searched and run through markets, each file one behaviour.
+
+mod common;
+
+mod actions;
+mod allocation;
+mod benefits;
+mod claims;
+mod contributions;
+mod coverage;
+mod diff;
+mod escalation;
+mod estimate;
+mod estimate_records;
+mod golden;
+mod hsa;
+mod ledger;
+mod locks;
+mod market;
+mod medicare;
+mod optimize;
+mod optimize_gains;
+mod order;
+mod overlay;
+mod payroll;
+mod penalties;
+mod phases;
+mod residence;
+mod retirement;
+mod roth;
+mod roundtrip;
+mod runs;
+mod scenario;
+mod spending;
+mod spending_estimate;
+mod ssa_cases;
+mod state_adjust;
+mod state_rule;
+mod state_sources;
+mod statement;
+mod states;
+mod states_adjusted;
+mod summary;
+mod tax;
+mod taxes;
+mod timeline;
+mod validate;
+mod vocabulary;

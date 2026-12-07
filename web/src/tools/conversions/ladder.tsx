@@ -1,0 +1,51 @@
+import { type LadderOption, type LadderYear, money } from "@wasm/scotfree.js";
+import { useMemo } from "react";
+
+import { gridColumns } from "@/components/columns";
+import { DataTable } from "@/components/data-table";
+import type { Basis } from "@/overview/words";
+
+function cellsOf(year: LadderYear, basis: Basis): string[] {
+  const isToday = basis === "today";
+  return [
+    String(year.year),
+    year.from,
+    money(isToday ? year.amount_today : year.amount),
+    money(isToday ? year.taxable_today : year.taxable),
+  ];
+}
+
+/** The highlighted ladder's conversions, year by year. */
+export function Conversions({
+  option,
+  headers,
+  basis,
+  nothing,
+}: {
+  option: LadderOption;
+  headers: string[];
+  basis: Basis;
+  /** What is said in place of a ladder that converts nothing. */
+  nothing: string;
+}) {
+  const rows = useMemo(
+    () => option.steps.map((year) => cellsOf(year, basis)),
+    [option, basis],
+  );
+  const columns = useMemo(
+    () => gridColumns(headers, (at) => at >= 2),
+    [headers],
+  );
+  if (option.steps.length === 0) {
+    return <p className="text-muted-foreground text-sm">{nothing}</p>;
+  }
+  return (
+    <DataTable
+      label={`${option.label} conversions`}
+      columns={columns}
+      rows={rows}
+      rowKey={(_cells, at) => String(at)}
+      className="max-h-[28rem]"
+    />
+  );
+}
