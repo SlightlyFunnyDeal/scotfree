@@ -56,6 +56,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       PACKAGE: scotfree-${{ matrix.target }}
+      APP_ID: io.github.slightlyfunnydeal.scotfree
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,22 +68,28 @@ jobs:
         with:
           cache: false
 
+      - name: Read the version
+        if: runner.os != 'Windows'
+        run: |
+          version=$(cargo metadata --format-version 1 --no-deps \
+            | jq -er '.packages[] | select(.name == "scotfree") | .version')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
       - name: Build
         if: runner.os != 'macOS'
-        run: cargo build --release --locked --bin scotfree --bin scotfree-desktop
+        run: cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop
 
       - name: Build for both chips
         if: runner.os == 'macOS'
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          for target in x86_64-apple-darwin aarch64-apple-darwin; do
-            cargo build --release --locked --bin scotfree --bin scotfree-desktop --target "$target"
-          done
-          mkdir -p target/release
+          cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop \
+            --target x86_64-apple-darwin --target aarch64-apple-darwin
+          mkdir -p target/dist
           for binary in scotfree scotfree-desktop; do
-            lipo -create -output "target/release/$binary" \
-              "target/x86_64-apple-darwin/release/$binary" \
-              "target/aarch64-apple-darwin/release/$binary"
+            lipo -create -output "target/dist/$binary" \
+              "target/x86_64-apple-darwin/dist/$binary" \
+              "target/aarch64-apple-darwin/dist/$binary"
           done
 
       - name: Check the C runtime is linked in
@@ -92,7 +99,7 @@ jobs:
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $dumpbin = @(& $vswhere -latest -products * -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe')[0]
           if (-not $dumpbin) { throw 'dumpbin.exe was not found' }
-          $imports = & $dumpbin /dependents target/release/scotfree.exe target/release/scotfree-desktop.exe
+          $imports = & $dumpbin /dependents target/dist/scotfree.exe target/dist/scotfree-desktop.exe
           if ($LASTEXITCODE) { throw "dumpbin exited with $LASTEXITCODE" }
           $runtime = @($imports) -match '^\s*(vcruntime|msvcp)'
           if ($runtime) { throw "the exes import the C runtime: $($runtime.Trim() -join ', ')" }
@@ -100,18 +107,44 @@ jobs:
       - name: Package
         if: runner.os == 'Linux'
         run: |
-          mkdir "$PACKAGE"
-          cp target/release/scotfree target/release/scotfree-desktop \
-            LICENSE-MIT LICENSE-APACHE README.md "$PACKAGE/"
+          mkdir -p "$PACKAGE/completions"
+          cp target/dist/scotfree target/dist/scotfree-desktop \
+            LICENSE-MIT LICENSE-APACHE README.md "assets/$APP_ID.desktop" "$PACKAGE/"
+          cp web/public/icon-512.png "$PACKAGE/$APP_ID.png"
+          cp web/public/icon.svg "$PACKAGE/$APP_ID.svg"
+          target/dist/scotfree completions bash > "$PACKAGE/completions/scotfree.bash"
+          target/dist/scotfree completions zsh > "$PACKAGE/completions/_scotfree"
+          target/dist/scotfree completions fish > "$PACKAGE/completions/scotfree.fish"
+          target/dist/scotfree man | gzip -n9 > "$PACKAGE/scotfree.1.gz"
           tar czf "$PACKAGE.tar.gz" "$PACKAGE"
           sha256sum "$PACKAGE.tar.gz" > "$PACKAGE.tar.gz.sha256"
+
+      - name: Build the .deb and .rpm
+        if: runner.os == 'Linux'
+        env:
+          NFPM: 2.49.0
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) nfpm_arch=x86_64 sum=2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7 ARCH=amd64 ;;
+            ARM64) nfpm_arch=arm64 sum=d4eee71839e92c68cbd3b101640bad32d2856fc551acae0635be9118e48c9d9c ARCH=arm64 ;;
+          esac
+          curl -fsSLo nfpm.tar.gz \
+            "https://github.com/goreleaser/nfpm/releases/download/v$NFPM/nfpm_${NFPM}_Linux_$nfpm_arch.tar.gz"
+          echo "$sum  nfpm.tar.gz" | sha256sum -c -
+          tar xzf nfpm.tar.gz nfpm
+          export ARCH
+          for packager in deb rpm; do
+            (cd "$PACKAGE" && ../nfpm package --config ../packaging/nfpm.yaml \
+              --packager "$packager" --target "../$PACKAGE.$packager")
+            sha256sum "$PACKAGE.$packager" > "$PACKAGE.$packager.sha256"
+          done
 
       - name: Package
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory $env:PACKAGE
-          Copy-Item target/release/scotfree.exe, target/release/scotfree-desktop.exe, `
+          Copy-Item target/dist/scotfree.exe, target/dist/scotfree-desktop.exe, `
             LICENSE-MIT, LICENSE-APACHE, README.md $env:PACKAGE
           Compress-Archive -Path "$env:PACKAGE/*" -DestinationPath "$env:PACKAGE.zip"
           "$((Get-FileHash "$env:PACKAGE.zip" -Algorithm SHA256).Hash.ToLower())  $env:PACKAGE.zip" `
@@ -121,10 +154,7 @@ jobs:
         if: runner.os == 'macOS'
         env:
           APP: ScotFree.app
-          BUNDLE_ID: io.github.slightlyfunnydeal.scotfree
         run: |
-          version=$(cargo metadata --format-version 1 --no-deps \
-            | jq -er '.packages[] | select(.name == "scotfree") | .version')
           mkdir icon.iconset
           for size in 16 32 128 256 512; do
             sips -z "$size" "$size" web/public/icon-512.png --out "icon.iconset/icon_${size}x${size}.png"
@@ -133,7 +163,7 @@ jobs:
           done
           iconutil -c icns icon.iconset -o icon.icns
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          cp target/release/scotfree-desktop "$APP/Contents/MacOS/"
+          cp target/dist/scotfree-desktop "$APP/Contents/MacOS/"
           cp icon.icns "$APP/Contents/Resources/"
           cat > "$APP/Contents/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -142,22 +172,22 @@ jobs:
           <dict>
             <key>CFBundleName</key><string>ScotFree</string>
             <key>CFBundleDisplayName</key><string>ScotFree</string>
-            <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+            <key>CFBundleIdentifier</key><string>$APP_ID</string>
             <key>CFBundleExecutable</key><string>scotfree-desktop</string>
             <key>CFBundleIconFile</key><string>icon</string>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>$version</string>
-            <key>CFBundleVersion</key><string>$version</string>
+            <key>CFBundleShortVersionString</key><string>$VERSION</string>
+            <key>CFBundleVersion</key><string>$VERSION</string>
             <key>LSMinimumSystemVersion</key><string>11.0</string>
             <key>NSHighResolutionCapable</key><true/>
           </dict>
           </plist>
           PLIST
           codesign --force --sign - "$APP"
-          codesign --force --sign - target/release/scotfree
+          codesign --force --sign - target/dist/scotfree
           mkdir "$PACKAGE"
           cp -R "$APP" "$PACKAGE/"
-          cp target/release/scotfree LICENSE-MIT LICENSE-APACHE README.md "$PACKAGE/"
+          cp target/dist/scotfree LICENSE-MIT LICENSE-APACHE README.md "$PACKAGE/"
           ditto -c -k --keepParent --sequesterRsrc "$PACKAGE" "$PACKAGE.zip"
           shasum -a 256 "$PACKAGE.zip" > "$PACKAGE.zip.sha256"
 
@@ -167,6 +197,8 @@ jobs:
           path: |
             ${{ env.PACKAGE }}.tar.gz*
             ${{ env.PACKAGE }}.zip*
+            ${{ env.PACKAGE }}.deb*
+            ${{ env.PACKAGE }}.rpm*
 
   release:
     needs: build
@@ -174,6 +206,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -188,7 +222,13 @@ jobs:
 
       # A build leg cancelled for want of a runner still lets this job run.
       - name: Check every target was built
-        run: test "$(find dist -name 'scotfree-*.tar.gz' -o -name 'scotfree-*.zip' | wc -l)" -eq 4
+        run: |
+          test "$(find dist -name 'scotfree-*.tar.gz' -o -name 'scotfree-*.zip' | wc -l)" -eq 4
+          test "$(find dist -name 'scotfree-*.deb' -o -name 'scotfree-*.rpm' | wc -l)" -eq 4
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
 
       - name: Publish
         run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md dist/*

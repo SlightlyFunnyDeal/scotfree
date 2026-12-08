@@ -1,6 +1,9 @@
 //! Retirement planning application for the terminal.
 
+use std::io;
+
 use clap::{CommandFactory as _, FromArgMatches as _, Parser, Subcommand};
+use clap_complete::Shell;
 use scotfree::{McpArgs, ThemeArgs, TuiArgs};
 
 #[derive(Parser)]
@@ -25,11 +28,18 @@ enum Command {
     Theme(ThemeArgs),
     /// Serve plans to AI agents over the Model Context Protocol on stdio.
     Mcp(McpArgs),
+    /// Print the command line's completions for a shell.
+    Completions {
+        /// The shell to complete in.
+        shell: Shell,
+    },
+    /// Print the command line's man page, in roff.
+    Man,
 }
 
 /// The order `--help` lists the commands in, which the modules they come
 /// from do not decide.
-const HELP_ORDER: [&str; 11] = [
+const HELP_ORDER: [&str; 13] = [
     "validate",
     "project",
     "actions",
@@ -41,6 +51,8 @@ const HELP_ORDER: [&str; 11] = [
     "historical",
     "import-earnings",
     "mcp",
+    "completions",
+    "man",
 ];
 
 fn command_line() -> clap::Command {
@@ -60,5 +72,11 @@ fn main() -> anyhow::Result<()> {
         Command::Tui(args) => scotfree::run_terminal(&args),
         Command::Theme(args) => scotfree::run_theme(&args),
         Command::Mcp(args) => scotfree::run_mcp(&args),
+        Command::Completions { shell } => {
+            let name = env!("CARGO_BIN_NAME");
+            clap_complete::generate(shell, &mut command_line(), name, &mut io::stdout());
+            Ok(())
+        }
+        Command::Man => Ok(clap_mangen::Man::new(command_line()).render(&mut io::stdout())?),
     }
 }

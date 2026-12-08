@@ -124,8 +124,9 @@ plan into the plan with the answer taken.
 
 `scotfree` is the command line: `validate`, `project`, `actions`, `compare`,
 `optimize`, `monte-carlo`, `historical`, `import-earnings` and `estimate`, plus
-`tui` for the planner in a terminal, `theme` for its themes, and `mcp` for the
-agent server. `scotfree-desktop` opens the same planner in a window.
+`tui` for the planner in a terminal, `theme` for its themes, `mcp` for the agent
+server, and `completions` and `man` for its shell completions and man page.
+`scotfree-desktop` opens the same planner in a window.
 
 The planner is a plurimus app. Its pages, forms and commands are shared, and a
 skin draws them as terminal cells or as window pixels. It has five tabs:

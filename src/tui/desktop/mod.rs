@@ -80,6 +80,9 @@ pub struct DesktopArgs {
 }
 
 const TITLE: &str = "ScotFree";
+/// The Wayland app id and X11 `WM_CLASS` a Linux launcher entry matches the
+/// window by; the same id as the macOS bundle.
+const APP_ID: &str = "io.github.slightlyfunnydeal.scotfree";
 const LOG_FILE: &str = "desktop.log";
 /// The face every glyph is drawn in, embedded so a window needs no font
 /// of the machine's; its licence is beside it.
@@ -134,6 +137,7 @@ fn add_window(app: &mut App) {
         WindowPlugin {
             primary_window: Some(Window {
                 title: TITLE.into(),
+                name: Some(APP_ID.into()),
                 resolution: floor.as_uvec2().into(),
                 resize_constraints: WindowResizeConstraints {
                     min_width: floor.x,

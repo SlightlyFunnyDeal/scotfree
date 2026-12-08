@@ -28,9 +28,38 @@ ledger, a Monte Carlo run, and an account opened for editing][Demo]
 
 ## Install
 
-```sh
-cargo install scotfree
-```
+- **Homebrew** (macOS):
+
+  ```sh
+  brew install SlightlyFunnyDeal/tap/scotfree
+  ```
+
+  `ScotFree.app` is in `$(brew --prefix)/opt/scotfree`; `brew info scotfree`
+  says how to put it in `~/Applications`.
+
+- **Scoop** (Windows):
+
+  ```sh
+  scoop bucket add slightlyfunnydeal https://github.com/SlightlyFunnyDeal/scoop-bucket
+  scoop install scotfree
+  ```
+
+- **Arch Linux**, from the AUR: `scotfree-bin`.
+
+- **Debian, Ubuntu, Fedora** and others: a `.deb` or `.rpm` from the
+  [releases page][Releases], for x86_64 or aarch64. Each needs glibc 2.35 or
+  newer and does not update itself; install a newer one over it.
+
+  ```sh
+  curl -LO https://github.com/SlightlyFunnyDeal/scotfree/releases/latest/download/scotfree-x86_64-unknown-linux-gnu.deb
+  sudo apt install ./scotfree-x86_64-unknown-linux-gnu.deb
+  ```
+
+- **Cargo**, which builds it:
+
+  ```sh
+  cargo install --locked scotfree
+  ```
 
 Or download a prebuilt archive from the [releases page][Releases]. Each holds
 the `scotfree` command and the `scotfree-desktop` window:
@@ -53,6 +82,10 @@ the `scotfree` command and the `scotfree-desktop` window:
   it and open `ScotFree.app`. The app is not notarized, so the first open is
   refused; open System Settings, Privacy & Security, and choose "Open Anyway"
   beside the refusal, then open the app again.
+
+Every file on a release carries a build attestation, which
+`gh attestation verify <file> -R SlightlyFunnyDeal/scotfree` checks against the
+workflow that built it.
 
 ## Usage
 
@@ -142,6 +175,8 @@ npm run dev
 | `tui`             | Open the interactive planner                                          |
 | `theme`           | List the planner's themes, or print one to copy                       |
 | `mcp`             | Serve plans to AI agents over stdio                                   |
+| `completions`     | Print the command line's completions for a shell                      |
+| `man`             | Print the command line's man page                                     |
 
 `scotfree <command> --help` lists each command's options. From a clone of the
 repository:
