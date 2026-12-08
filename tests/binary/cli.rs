@@ -20,6 +20,34 @@ fn validate_accepts_the_fixture_and_rejects_garbage() {
 }
 
 #[test]
+fn completions_name_every_command() {
+    let output = scotfree(&["completions", "bash"]);
+    assert!(output.status.success(), "{output:?}");
+    let script = String::from_utf8(output.stdout).unwrap();
+    for command in [
+        "validate",
+        "monte-carlo",
+        "tui",
+        "mcp",
+        "completions",
+        "man",
+    ] {
+        assert!(
+            script.contains(command),
+            "no `{command}` in the completions"
+        );
+    }
+}
+
+#[test]
+fn man_is_a_roff_page_for_scotfree() {
+    let output = scotfree(&["man"]);
+    assert!(output.status.success(), "{output:?}");
+    let page = String::from_utf8(output.stdout).unwrap();
+    assert!(page.contains(".TH scotfree 1"), "{page}");
+}
+
+#[test]
 fn project_renders_the_aggregate_table() {
     let output = scotfree(&["project", FULL_PLAN]);
     assert!(output.status.success(), "{output:?}");

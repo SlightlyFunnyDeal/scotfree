@@ -142,6 +142,8 @@ npm run dev
 | `tui`             | Open the interactive planner                                          |
 | `theme`           | List the planner's themes, or print one to copy                       |
 | `mcp`             | Serve plans to AI agents over stdio                                   |
+| `completions`     | Print the command line's completions for a shell                      |
+| `man`             | Print the command line's man page                                     |
 
 `scotfree <command> --help` lists each command's options. From a clone of the
 repository:
