@@ -26,8 +26,16 @@ fn completions_name_every_command() {
     let script = String::from_utf8(output.stdout).unwrap();
     for command in [
         "validate",
-        "monte-carlo",
+        "project",
+        "actions",
+        "compare",
         "tui",
+        "theme",
+        "optimize",
+        "monte-carlo",
+        "estimate",
+        "historical",
+        "import-earnings",
         "mcp",
         "completions",
         "man",
