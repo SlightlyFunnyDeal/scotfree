@@ -2,8 +2,8 @@
 
 A release publishes the package to crates.io, attaches the binaries for Linux,
 Windows and macOS and the `.deb` and `.rpm` packages to a GitHub Release, and
-deploys the site to GitHub Pages: the web app. The Scoop bucket, the Homebrew
-tap and the AUR package follow it. A breaking change bumps the major version.
+deploys the site to GitHub Pages: the web app. The Scoop bucket and the Homebrew
+tap follow it. A breaking change bumps the major version.
 
 1. **Release branch.** On `chore/release-x.y.z`, rename `## [Unreleased]` in
    `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, open a new empty
@@ -52,13 +52,4 @@ tap and the AUR package follow it. A breaking change bumps the major version.
    gh workflow run excavator.yml -R SlightlyFunnyDeal/scoop-bucket
    gh workflow enable update.yml -R SlightlyFunnyDeal/homebrew-tap
    gh workflow run update.yml -R SlightlyFunnyDeal/homebrew-tap
-   ```
-
-   The AUR's `scotfree-bin` is updated by hand, in its clone:
-
-   ```sh
-   sed -i 's/^pkgver=.*/pkgver=x.y.z/; s/^pkgrel=.*/pkgrel=1/' PKGBUILD
-   updpkgsums
-   makepkg --printsrcinfo > .SRCINFO
-   git commit -am "x.y.z" && git push
    ```
