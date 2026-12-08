@@ -15,4 +15,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `scotfree completions <shell>` and `scotfree man`, which the packages install.
 - A build attestation on every release file.
 
+### Changed
+
+- The binaries in the Linux and macOS release files carry no symbol table, so
+  they are about a third smaller (`scotfree` 72.5 MB to 48.9 MB on Linux). A
+  panic in them prints addresses in its backtrace instead of function names.
+
 ## [1.0.0] - 2026-12-07
