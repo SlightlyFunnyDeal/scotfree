@@ -56,6 +56,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       PACKAGE: scotfree-${{ matrix.target }}
+      APP_ID: io.github.slightlyfunnydeal.scotfree
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,6 +68,13 @@ jobs:
         with:
           cache: false
 
+      - name: Read the version
+        if: runner.os != 'Windows'
+        run: |
+          version=$(cargo metadata --format-version 1 --no-deps \
+            | jq -er '.packages[] | select(.name == "scotfree") | .version')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
       - name: Build
         if: runner.os != 'macOS'
         run: cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop
@@ -75,9 +83,8 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          for target in x86_64-apple-darwin aarch64-apple-darwin; do
-            cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop --target "$target"
-          done
+          cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop \
+            --target x86_64-apple-darwin --target aarch64-apple-darwin
           mkdir -p target/dist
           for binary in scotfree scotfree-desktop; do
             lipo -create -output "target/dist/$binary" \
@@ -99,8 +106,6 @@ jobs:
 
       - name: Package
         if: runner.os == 'Linux'
-        env:
-          APP_ID: io.github.slightlyfunnydeal.scotfree
         run: |
           mkdir -p "$PACKAGE/completions"
           cp target/dist/scotfree target/dist/scotfree-desktop \
@@ -127,14 +132,11 @@ jobs:
             "https://github.com/goreleaser/nfpm/releases/download/v$NFPM/nfpm_${NFPM}_Linux_$nfpm_arch.tar.gz"
           echo "$sum  nfpm.tar.gz" | sha256sum -c -
           tar xzf nfpm.tar.gz nfpm
-          VERSION=$(cargo metadata --format-version 1 --no-deps \
-            | jq -er '.packages[] | select(.name == "scotfree") | .version')
-          export ARCH VERSION
-          cd "$PACKAGE"
+          export ARCH
           for packager in deb rpm; do
-            ../nfpm package --config ../packaging/nfpm.yaml --packager "$packager" \
-              --target "../$PACKAGE.$packager"
-            (cd .. && sha256sum "$PACKAGE.$packager" > "$PACKAGE.$packager.sha256")
+            (cd "$PACKAGE" && ../nfpm package --config ../packaging/nfpm.yaml \
+              --packager "$packager" --target "../$PACKAGE.$packager")
+            sha256sum "$PACKAGE.$packager" > "$PACKAGE.$packager.sha256"
           done
 
       - name: Package
@@ -152,10 +154,7 @@ jobs:
         if: runner.os == 'macOS'
         env:
           APP: ScotFree.app
-          BUNDLE_ID: io.github.slightlyfunnydeal.scotfree
         run: |
-          version=$(cargo metadata --format-version 1 --no-deps \
-            | jq -er '.packages[] | select(.name == "scotfree") | .version')
           mkdir icon.iconset
           for size in 16 32 128 256 512; do
             sips -z "$size" "$size" web/public/icon-512.png --out "icon.iconset/icon_${size}x${size}.png"
@@ -173,12 +172,12 @@ jobs:
           <dict>
             <key>CFBundleName</key><string>ScotFree</string>
             <key>CFBundleDisplayName</key><string>ScotFree</string>
-            <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+            <key>CFBundleIdentifier</key><string>$APP_ID</string>
             <key>CFBundleExecutable</key><string>scotfree-desktop</string>
             <key>CFBundleIconFile</key><string>icon</string>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>$version</string>
-            <key>CFBundleVersion</key><string>$version</string>
+            <key>CFBundleShortVersionString</key><string>$VERSION</string>
+            <key>CFBundleVersion</key><string>$VERSION</string>
             <key>LSMinimumSystemVersion</key><string>11.0</string>
             <key>NSHighResolutionCapable</key><true/>
           </dict>

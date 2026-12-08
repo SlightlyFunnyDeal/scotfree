@@ -73,9 +73,8 @@ fn main() -> anyhow::Result<()> {
         Command::Theme(args) => scotfree::run_theme(&args),
         Command::Mcp(args) => scotfree::run_mcp(&args),
         Command::Completions { shell } => {
-            let mut command = command_line();
-            let name = command.get_name().to_owned();
-            clap_complete::generate(shell, &mut command, name, &mut io::stdout());
+            let name = env!("CARGO_BIN_NAME");
+            clap_complete::generate(shell, &mut command_line(), name, &mut io::stdout());
             Ok(())
         }
         Command::Man => Ok(clap_mangen::Man::new(command_line()).render(&mut io::stdout())?),
