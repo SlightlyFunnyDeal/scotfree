@@ -150,8 +150,10 @@ type_complexity = "allow"
 opt-level = 3
 
 # The release binaries: release.yml builds with it, and `cargo install` keeps
-# the faster-building release profile.
+# the faster-building release profile. Debian and Fedora reject binaries that
+# keep a symbol table, so a release build's backtrace shows addresses.
 [profile.dist]
 inherits = "release"
 lto = "thin"
 codegen-units = 1
+strip = "symbols"
