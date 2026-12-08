@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ScotFree
+Comment=Plan a retirement year by year, under U.S. tax law
+Exec=scotfree-desktop
+Icon=io.github.slightlyfunnydeal.scotfree
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=io.github.slightlyfunnydeal.scotfree
