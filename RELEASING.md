@@ -1,8 +1,9 @@
 # Releasing
 
-A release publishes the package to crates.io, attaches Linux binaries to a
-GitHub Release, and deploys the site to GitHub Pages: the web app. While the
-version is below 1.0, a breaking change bumps the minor version.
+A release publishes the package to crates.io, attaches the binaries for Linux,
+Windows and macOS and the `.deb` and `.rpm` packages to a GitHub Release, and
+deploys the site to GitHub Pages: the web app. The Scoop bucket, the Homebrew
+tap and the AUR package follow it. A breaking change bumps the major version.
 
 1. **Release branch.** On `chore/release-x.y.z`, rename `## [Unreleased]` in
    `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, open a new empty
@@ -24,17 +25,40 @@ version is below 1.0, a breaking change bumps the minor version.
 
    A published version cannot be replaced, and the checks the tag runs come
    after it. Make them by hand first: the package's version is `x.y.z`, and
-   `CHANGELOG.md` has a `## [x.y.z]` section that is not empty.
+   `CHANGELOG.md` has a `## [x.y.z]` section.
 
 4. **Tag and push:**
 
    ```sh
-   git tag vx.y.z
+   git tag -s vx.y.z -m vx.y.z
    git push origin vx.y.z
    ```
 
    The tag runs `.github/workflows/release.yml`, which refuses a tag that is not
    `v` and the package's version, cuts the release notes from the changelog's
-   section for it, builds the binaries and creates the GitHub Release. It also
-   runs `pages.yml`, which deploys the site again whatever CI or the release
-   says of the commit, so tag only the commit rehearsed.
+   section for it, builds the binaries and packages, attests each, and creates
+   the GitHub Release. It also runs `pages.yml`, which deploys the site again
+   whatever CI or the release says of the commit, so tag only the commit
+   rehearsed.
+
+5. **The package repos.** The bucket and the tap check for a release on a
+   schedule and update themselves within hours. A day later, check that
+   `SlightlyFunnyDeal/scoop-bucket` and `SlightlyFunnyDeal/homebrew-tap` each
+   have a commit for `x.y.z`. GitHub switches off a scheduled workflow after 60
+   days without activity, so for either that has none:
+
+   ```sh
+   gh workflow enable excavator.yml -R SlightlyFunnyDeal/scoop-bucket
+   gh workflow run excavator.yml -R SlightlyFunnyDeal/scoop-bucket
+   gh workflow enable update.yml -R SlightlyFunnyDeal/homebrew-tap
+   gh workflow run update.yml -R SlightlyFunnyDeal/homebrew-tap
+   ```
+
+   The AUR's `scotfree-bin` is updated by hand, in its clone:
+
+   ```sh
+   sed -i 's/^pkgver=.*/pkgver=x.y.z/; s/^pkgrel=.*/pkgrel=1/' PKGBUILD
+   updpkgsums
+   makepkg --printsrcinfo > .SRCINFO
+   git commit -am "x.y.z" && git push
+   ```
