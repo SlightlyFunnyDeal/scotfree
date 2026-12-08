@@ -55,6 +55,13 @@ ledger, a Monte Carlo run, and an account opened for editing][Demo]
   sudo apt install ./scotfree-x86_64-unknown-linux-gnu.deb
   ```
 
+- **cargo-binstall** (Linux and Windows), which fetches the release archive; on
+  macOS use Homebrew:
+
+  ```sh
+  cargo binstall scotfree
+  ```
+
 - **Cargo**, which builds it:
 
   ```sh
