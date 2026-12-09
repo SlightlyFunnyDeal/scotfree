@@ -10,7 +10,7 @@ pub const OPT_PLAN: &str = include_str!("../../fixtures/opt-plan.toml");
 pub const CLAIMS_PLAN: &str = include_str!("../../fixtures/claims-plan.toml");
 pub const STATEMENT: &str = "tests/fixtures/statement.xml";
 
-pub fn workspace_root() -> PathBuf {
+pub fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 

@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use common::workspace_root;
+use common::repo_root;
 
 /// How many examples ship, so a glob that finds nothing, or a deleted example,
 /// cannot pass.
@@ -19,7 +19,7 @@ const INTERACTIVE_COMMAND: &str = "tui";
 const WRITE_FLAG: &str = "--write";
 
 fn examples_dir() -> PathBuf {
-    workspace_root().join("examples")
+    repo_root().join("examples")
 }
 
 fn examples() -> Vec<String> {
@@ -37,10 +37,10 @@ fn read_example(name: &str) -> String {
     fs::read_to_string(examples_dir().join(name)).unwrap()
 }
 
-/// Runs the binary from the workspace root, as a reader of the examples would.
+/// Runs the binary from the repository's root, as a reader of the examples would.
 fn assert_runs(args: &[&str]) {
     let output = Command::new(env!("CARGO_BIN_EXE_scotfree"))
-        .current_dir(workspace_root())
+        .current_dir(repo_root())
         .args(args)
         .output()
         .unwrap();
