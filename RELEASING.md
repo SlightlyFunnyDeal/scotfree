@@ -27,8 +27,9 @@ the Homebrew tap follow it. A breaking change bumps the major version.
    The tag runs `.github/workflows/release.yml`. It goes on only if the tag is
    `v` and the package's version, is signed by the maintainer, and points at a
    commit on `main`, if the changelog has notes for the version, and if none of
-   its dependencies has a security advisory or has been yanked. It then builds
-   the binaries and packages, publishes the package to crates.io with a
+   its dependencies has been yanked or has a RustSec advisory that `deny.toml`
+   does not ignore: a vulnerability, or a crate unmaintained or unsound. It then
+   builds the binaries and packages, publishes the package to crates.io with a
    short-lived token from the `crates-io` environment, attests each file, and
    creates the GitHub Release with the changelog's section as its notes. Nothing
    is published until every target has built. The tag also runs `pages.yml`,
