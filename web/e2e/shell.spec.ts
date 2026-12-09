@@ -4,6 +4,7 @@ import {
   expectAccessible,
   isPhone,
   PHONE,
+  searchesDone,
   seed,
   test,
 } from "./support";
@@ -89,14 +90,20 @@ test("every page the sidebar lists opens", async ({ page }) => {
     { "/couple.toml": example("mid-career-couple.toml") },
     "/couple.toml",
   );
-  const links = page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link");
-  await expect(links.first()).toBeVisible();
-  const hashes = await links.evaluateAll((each) =>
-    each.map((link) => link.getAttribute("href") ?? ""),
-  );
-  expect(hashes.length, "the sidebar lists every page").toBeGreaterThan(15);
+  // The sidebar lists a group's pages while the group is open.
+  const hashes = new Set<string>();
+  for (const group of ["#/tools/roth-conversions", "#/plan/accounts"]) {
+    await page.goto(group);
+    const links = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link");
+    await expect(links.first()).toBeVisible();
+    for (const href of await links.evaluateAll((each) =>
+      each.map((link) => link.getAttribute("href") ?? ""),
+    ))
+      hashes.add(href);
+  }
+  expect(hashes.size, "the sidebar lists every page").toBeGreaterThan(15);
   for (const hash of hashes) {
     await page.goto(hash.startsWith("#") ? hash : `#${hash}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -170,6 +177,7 @@ test("number keys reach the tabs, outside a dialog or a field, and the skip link
   expect(page.url()).toMatch(/tax-tables/);
 
   await page.goto("#/overview");
+  await searchesDone(page);
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Overview", level: 1 }),

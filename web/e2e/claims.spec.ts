@@ -201,7 +201,7 @@ test("a monthly benefit and what a claim does against the plan are said in full"
   await expect(claims).not.toContainText(COMPACT_MONEY);
 });
 
-test("a record is estimated, cleared and removed, and each step undone", async ({
+test("a record is cleared, estimated and removed, and each step undone", async ({
   page,
 }) => {
   await seed(
@@ -218,15 +218,15 @@ test("a record is estimated, cleared and removed, and each step undone", async (
   const undo = page.getByRole("button", { name: "Undo" }).first();
   await expect(undo).toBeDisabled();
 
-  await act("Estimate from salary").click();
-  await expect(
-    people.getByText(/estimated \d+ years of earnings for Robin/),
-  ).toBeVisible();
   await act("Clear record…").click();
   await expect(asked.getByText("Clear Robin's earnings record?")).toBeVisible();
   await asked.getByRole("button", { name: "Clear" }).click();
   await expect(
     people.getByText("cleared Robin's earnings record"),
+  ).toBeVisible();
+  await act("Estimate from salary").click();
+  await expect(
+    people.getByText(/estimated \d+ years of earnings for Robin/),
   ).toBeVisible();
   await act("Remove Social Security…").click();
   await asked.getByRole("button", { name: "Remove" }).click();
