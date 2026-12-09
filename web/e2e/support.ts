@@ -72,7 +72,10 @@ export const COMPACT_MONEY = /\$\d+(\.\d+)?[kM]\b/;
 /** Tags a test a phone can break: the phone projects run these alone. */
 export const PHONE = { tag: "@phone" };
 
-/** Tags a test that waits on a tool's search: its answer is the WebAssembly engine's, the same in every browser, so Chromium alone runs these. */
+/**
+ * Tags a test that waits on a tool's search: Chromium alone runs these, the
+ * answer being the WebAssembly engine's, the same in every browser.
+ */
 export const SEARCHED = { tag: "@search" };
 
 export function isPhone(testInfo: TestInfo): boolean {
