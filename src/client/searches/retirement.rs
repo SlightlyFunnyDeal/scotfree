@@ -124,6 +124,20 @@ pub fn search(
 }
 
 impl Found {
+    /// The same ages held to `target`: no age depends on it, so nothing is
+    /// searched again.
+    ///
+    /// # Errors
+    ///
+    /// [`RunError::Refused`] for a target share outside 0 to 1.
+    pub fn retargeted(&self, target: f64) -> Result<Self, RunError> {
+        Measure::Success(target).check()?;
+        Ok(Self {
+            target,
+            ..self.clone()
+        })
+    }
+
     /// The youngest age lasting in the plan's own market.
     #[must_use]
     pub fn earliest_lasting(&self) -> Option<&RetirementAge> {
@@ -367,6 +381,16 @@ pub(crate) mod tests {
         .unwrap();
         assert_eq!(progress.done(), total(&plan, "priya"));
         assert_eq!(found.search.current, Some(62));
+    }
+
+    #[test]
+    fn a_new_target_reads_the_same_ages_again() {
+        let found = found(&[(58, false, 0.4), (60, true, 0.85), (62, true, 0.95)]);
+        assert_eq!(found.earliest_at_target().map(|it| it.age), Some(62));
+        let retargeted = found.retargeted(0.8).expect("a share");
+        assert_eq!(retargeted.search, found.search);
+        assert_eq!(retargeted.earliest_at_target().map(|it| it.age), Some(60));
+        assert!(found.retargeted(1.5).is_err());
     }
 
     #[test]

@@ -139,11 +139,7 @@ fn search_by_itself(
     let held = tool
         .found()
         .filter(|found| is_same_search && found.search.owner == person);
-    if let Some(found) = held {
-        let retargeted = Ages {
-            target,
-            ..found.clone()
-        };
+    if let Some(retargeted) = held.and_then(|found| found.retargeted(target).ok()) {
         tool.take(key, retargeted);
         return;
     }
