@@ -35,7 +35,9 @@ the Homebrew tap follow it. A breaking change bumps the major version.
    release says of the commit, so tag only the commit rehearsed.
 
    If the push started no run, or the run failed because CI had not finished,
-   run the workflow by hand from the tag ("Use workflow from" the tag).
+   run the workflow by hand from the tag ("Use workflow from" the tag). Once
+   `publish` has succeeded, rerun only the failed jobs: crates.io refuses the
+   same version twice.
 
 4. **The package repos.** The bucket and the tap check for a release on a
    schedule and update themselves within hours. A day later, check that
