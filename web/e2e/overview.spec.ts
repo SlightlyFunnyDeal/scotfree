@@ -212,3 +212,21 @@ test("a milestone leads to its year in the Ledger", async ({ page }) => {
   await milestones.getByRole("link", { name: /^2043 Priya retires/ }).click();
   await page.waitForURL(/#\/ledger\?.*year=2043/);
 });
+
+test("an amount too large to be likely needs attention, and is kept", async ({
+  page,
+}) => {
+  const rich = example("starter.toml").replace(
+    /balance = \d+/,
+    "balance = 2000000000",
+  );
+  await seed(page, { "/rich.toml": rich }, "/rich.toml");
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  const row = attention.getByRole("link", {
+    name: /^Checking: a balance of \$2\.00B - check the amount/,
+  });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("term")).toHaveCount(4);
+  await row.click();
+  await page.waitForURL(/#\/plan\/accounts/);
+});

@@ -168,3 +168,44 @@ test("a plan alone is offered one to compare with", async ({ page }) => {
     page.getByRole("region", { name: "By year", exact: true }),
   ).toBeVisible();
 });
+
+test("opening any plan but a compared one leaves nothing compared", async ({
+  page,
+}) => {
+  await seed(
+    page,
+    {
+      "/early.toml": example("early-retiree.toml"),
+      "/couple.toml": example("retired-couple.toml"),
+    },
+    "/early.toml",
+  );
+  const compare = async () => {
+    await page.goto("#/compare");
+    await compareWith(page, "couple.toml");
+  };
+  const dropped = () =>
+    page.waitForFunction(() => !location.hash.includes("with="));
+  const file = () => page.getByRole("button", { name: "File" }).click();
+
+  await compare();
+  await file();
+  await page.getByRole("menuitem", { name: "Add an example" }).click();
+  await page.getByRole("menuitem", { name: /^Starter/ }).click();
+  await expect(page.locator("header").getByText("starter.toml")).toBeVisible();
+  await dropped();
+
+  await compare();
+  await file();
+  await page.getByRole("menuitem", { name: "New plan…" }).click();
+  await page.waitForURL(/#\/new\/household/);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Your name").fill("Jordan");
+  await page.getByLabel("Birth year or date").fill("1975");
+  await page.getByLabel("Salary").fill("90000");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Create plan" }).click();
+  await page.waitForURL(/#\/overview/);
+  await expect(page.locator("header").getByText("Jordan.toml")).toBeVisible();
+  await dropped();
+});

@@ -3,6 +3,7 @@ import {
   example,
   expect,
   expectAccessible,
+  expectLeavingAsks,
   FULL_MONEY,
   isPhone,
   SEARCH,
@@ -104,4 +105,21 @@ test("ladders are searched, highlighted, taken and written as a scenario", async
   await expect(
     page.getByRole("button", { name: "Take this ladder" }),
   ).toHaveCount(0);
+});
+
+test("edits to the constraints not applied are asked about before they are left", async ({
+  page,
+}) => {
+  await seed(
+    page,
+    { "/early.toml": example("early-retiree.toml") },
+    "/early.toml",
+    "#/plan/accounts",
+  );
+  await expectLeavingAsks(
+    page,
+    "#/tools/roth-conversions",
+    "#/tools/roth-conversions?edit=constraints",
+    "Headroom",
+  );
 });

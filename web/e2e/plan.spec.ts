@@ -2,6 +2,7 @@ import {
   example,
   expect,
   expectAccessible,
+  expectLeavingAsks,
   isPhone,
   openPlan,
   PHONE,
@@ -62,27 +63,12 @@ test("edits not applied are asked about before they are left", async ({
     "/early.toml",
     "#/plan/accounts",
   );
-  for (const [base, address, field] of [
-    ["#/plan/settings", "#/plan/settings?edit=0", "Inflation"],
-    [
-      "#/tools/roth-conversions",
-      "#/tools/roth-conversions?edit=constraints",
-      "Headroom",
-    ],
-  ] as const) {
-    await page.goto(base);
-    await page.getByRole("heading", { level: 1 }).waitFor();
-    await page.goto(address);
-    const sheet = page.getByRole("dialog");
-    await sheet.getByLabel(field, { exact: true }).fill("7");
-    await expectAccessible(page);
-    await page.goBack();
-    await expect(
-      page.getByRole("alertdialog").getByText("Apply your edits first?"),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Discard edits" }).click();
-    await expect(sheet).toHaveCount(0);
-  }
+  await expectLeavingAsks(
+    page,
+    "#/plan/settings",
+    "#/plan/settings?edit=0",
+    "Inflation",
+  );
 });
 
 test("a statement's earnings are recorded on the person it names", async ({

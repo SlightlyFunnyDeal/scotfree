@@ -138,6 +138,27 @@ export async function compareWith(page: Page, name: string) {
   await page.waitForURL(/with=/);
 }
 
+/** Leaving a form at `address`, over `base`, with `field` edited asks first, and discards. */
+export async function expectLeavingAsks(
+  page: Page,
+  base: string,
+  address: string,
+  field: string,
+) {
+  await page.goto(base);
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.goto(address);
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel(field, { exact: true }).fill("7");
+  await expectAccessible(page);
+  await page.goBack();
+  await expect(
+    page.getByRole("alertdialog").getByText("Apply your edits first?"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Discard edits" }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
 /** The one engine axe runs in: it reads the DOM and computed styles, which the engines agree on. */
 const AXE_ENGINE = "chromium";
 
