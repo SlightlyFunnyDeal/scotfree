@@ -24,9 +24,9 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "chromium-phone", use: { ...devices["Pixel 7"] } },
+    { name: "chromium-phone", use: { ...devices["Pixel 7"] }, grep: /@phone/ },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
-    { name: "webkit-phone", use: { ...devices["iPhone 14"] } },
+    { name: "webkit-phone", use: { ...devices["iPhone 14"] }, grep: /@phone/ },
   ],
 });

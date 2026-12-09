@@ -69,6 +69,9 @@ export const SIGNED_MONEY = new RegExp(`[+-]${FULL_MONEY.source}`);
 /** A sum written compact: `$42k`, `$4.44M`. */
 export const COMPACT_MONEY = /\$\d+(\.\d+)?[kM]\b/;
 
+/** Tags a test a phone can break: the phone projects run these alone. */
+export const PHONE = { tag: "@phone" };
+
 export function isPhone(testInfo: TestInfo): boolean {
   return testInfo.project.name.endsWith("-phone");
 }

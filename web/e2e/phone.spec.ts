@@ -6,6 +6,7 @@ import {
   expectAccessible,
   managePlans,
   openPlan,
+  PHONE,
   searchesDone,
   seed,
   test,
@@ -36,7 +37,7 @@ async function pagesOf(
 
 test.skip(({ isMobile }) => !isMobile, "the widths it holds to are a phone's");
 
-test("the footer ends above the tab bar", async ({ page }) => {
+test("the footer ends above the tab bar", PHONE, async ({ page }) => {
   await page.goto("./");
   const footer = page.getByRole("contentinfo");
   await expect(footer).toContainText("Version");
@@ -52,7 +53,7 @@ test("the footer ends above the tab bar", async ({ page }) => {
   expect(end.y + end.height).toBeLessThanOrEqual(bar.y);
 });
 
-test("every page fits a phone's width", async ({ page }) => {
+test("every page fits a phone's width", PHONE, async ({ page }) => {
   test.setTimeout(300_000);
   await seed(
     page,
@@ -87,64 +88,68 @@ async function expectNameWhole(page: Page, name: string) {
   expect(isCut, `${name} is cut short`).toBe(false);
 }
 
-test("the header names the file with an issue or a scenario open", async ({
-  page,
-}) => {
-  await seed(
-    page,
-    {
-      "/short.toml": example("starter.toml").replace(
-        "balance = 5000",
-        "balance = -1",
-      ),
-      "/early.toml": example("early-retiree.toml"),
-      "/what-if.toml": 'schema = 1\nbase = "early.toml"\n',
-    },
-    "/short.toml",
-  );
-  await expect(
-    page.getByRole("button", { name: /^\d+ issues?$/ }),
-  ).toBeVisible();
-  await expectNameWhole(page, "short.toml");
-
-  await openPlan(page, "what-if.toml");
-  await expectNameWhole(page, "what-if.toml");
-  await page.getByRole("button", { name: /^File, what-if\.toml/ }).click();
-  await expect(
-    page.getByRole("menu").getByText("Scenario · read-only"),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-});
-
-test("the palette opens by touch, and a group's chips reach their page", async ({
-  page,
-}) => {
-  await seed(
-    page,
-    { "/couple.toml": example("mid-career-couple.toml") },
-    "/couple.toml",
-    "#/plan/market",
-  );
-  const chips = page.getByRole("navigation", { name: "Plan" });
-  const current = chips.getByRole("link", { name: "Market" });
-  await expect(current).toBeInViewport({ ratio: 0.95 });
-  const hit = await current.evaluate((chip) => {
-    const drawn = chip.getBoundingClientRect();
-    const above = document.elementFromPoint(
-      drawn.left + drawn.width / 2,
-      drawn.top - 6,
+test(
+  "the header names the file with an issue or a scenario open",
+  PHONE,
+  async ({ page }) => {
+    await seed(
+      page,
+      {
+        "/short.toml": example("starter.toml").replace(
+          "balance = 5000",
+          "balance = -1",
+        ),
+        "/early.toml": example("early-retiree.toml"),
+        "/what-if.toml": 'schema = 1\nbase = "early.toml"\n',
+      },
+      "/short.toml",
     );
-    return above?.textContent ?? "";
-  });
-  expect(hit, "a chip is touched above its drawn edge").toBe("Market");
+    await expect(
+      page.getByRole("button", { name: /^\d+ issues?$/ }),
+    ).toBeVisible();
+    await expectNameWhole(page, "short.toml");
 
-  await page
-    .getByRole("button", { name: "Find a page, a plan or an action" })
-    .tap();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expectFits(page, "the palette");
-  await expectAccessible(page);
-});
+    await openPlan(page, "what-if.toml");
+    await expectNameWhole(page, "what-if.toml");
+    await page.getByRole("button", { name: /^File, what-if\.toml/ }).click();
+    await expect(
+      page.getByRole("menu").getByText("Scenario · read-only"),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+  },
+);
+
+test(
+  "the palette opens by touch, and a group's chips reach their page",
+  PHONE,
+  async ({ page }) => {
+    await seed(
+      page,
+      { "/couple.toml": example("mid-career-couple.toml") },
+      "/couple.toml",
+      "#/plan/market",
+    );
+    const chips = page.getByRole("navigation", { name: "Plan" });
+    const current = chips.getByRole("link", { name: "Market" });
+    await expect(current).toBeInViewport({ ratio: 0.95 });
+    const hit = await current.evaluate((chip) => {
+      const drawn = chip.getBoundingClientRect();
+      const above = document.elementFromPoint(
+        drawn.left + drawn.width / 2,
+        drawn.top - 6,
+      );
+      return above?.textContent ?? "";
+    });
+    expect(hit, "a chip is touched above its drawn edge").toBe("Market");
+
+    await page
+      .getByRole("button", { name: "Find a page, a plan or an action" })
+      .tap();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expectFits(page, "the palette");
+    await expectAccessible(page);
+  },
+);
 
 /** Every one of `items` is centred on one line. */
 async function expectOneRow(items: Locator, what: string) {
@@ -158,21 +163,26 @@ async function expectOneRow(items: Locator, what: string) {
   expect(new Set(middles).size, `${what} wrap`).toBe(1);
 }
 
-test("a long name keeps its row's actions beside it", async ({ page }) => {
-  const long = "a-plan-named-at-length-for-the-early-retirement-scenario.toml";
-  await seed(
-    page,
-    {
-      "/couple.toml": example("mid-career-couple.toml"),
-      [`/${long}`]: example("starter.toml"),
-    },
-    "/couple.toml",
-  );
-  const row = (await managePlans(page))
-    .getByRole("listitem")
-    .filter({ hasText: long });
-  await expectOneRow(
-    row.getByRole("button").or(row.getByText(long, { exact: true })),
-    "a long name's actions",
-  );
-});
+test(
+  "a long name keeps its row's actions beside it",
+  PHONE,
+  async ({ page }) => {
+    const long =
+      "a-plan-named-at-length-for-the-early-retirement-scenario.toml";
+    await seed(
+      page,
+      {
+        "/couple.toml": example("mid-career-couple.toml"),
+        [`/${long}`]: example("starter.toml"),
+      },
+      "/couple.toml",
+    );
+    const row = (await managePlans(page))
+      .getByRole("listitem")
+      .filter({ hasText: long });
+    await expectOneRow(
+      row.getByRole("button").or(row.getByText(long, { exact: true })),
+      "a long name's actions",
+    );
+  },
+);

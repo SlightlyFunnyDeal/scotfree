@@ -4,6 +4,7 @@ import {
   expectAccessible,
   isPhone,
   openPlan,
+  PHONE,
   STATEMENT,
   scrollDown,
   seed,
@@ -13,42 +14,44 @@ import {
 /** A window too short for a domain's page, so that it scrolls. */
 const SHORT_WINDOW = 320;
 
-test("a domain's items are tabled in any column's order", async ({
-  page,
-}, testInfo) => {
-  await seed(
-    page,
-    { "/starter.toml": example("starter.toml") },
-    "/starter.toml",
-    "#/plan/accounts",
-  );
-  await expect(
-    page.getByRole("heading", { name: "Accounts", level: 1 }),
-  ).toBeVisible();
-  await expectAccessible(page);
-  if (!isPhone(testInfo))
-    await expect(
-      page
-        .getByRole("region", { name: "Checking" })
-        .getByText("Earns nothing", { exact: true }),
-    ).toHaveClass(/text-muted-foreground/);
-  if (isPhone(testInfo)) {
-    await page
-      .getByLabel("Sort by")
-      .selectOption({ label: "Balance, highest first" });
-    await expect(page.locator("main ul.divide-y li").first()).toContainText(
-      "401",
+test(
+  "a domain's items are tabled in any column's order",
+  PHONE,
+  async ({ page }, testInfo) => {
+    await seed(
+      page,
+      { "/starter.toml": example("starter.toml") },
+      "/starter.toml",
+      "#/plan/accounts",
     );
-    return;
-  }
-  const firstBalance = page.locator("tbody tr").first().locator("td").last();
-  await page.getByRole("button", { name: "Balance" }).click();
-  await expect(firstBalance).toHaveText("$3,000");
-  await page.getByRole("button", { name: "Balance" }).click();
-  await expect(firstBalance).toHaveText("$12,000");
-  await page.getByRole("button", { name: "Balance" }).click();
-  await expect(firstBalance).toHaveText("$5,000");
-});
+    await expect(
+      page.getByRole("heading", { name: "Accounts", level: 1 }),
+    ).toBeVisible();
+    await expectAccessible(page);
+    if (!isPhone(testInfo))
+      await expect(
+        page
+          .getByRole("region", { name: "Checking" })
+          .getByText("Earns nothing", { exact: true }),
+      ).toHaveClass(/text-muted-foreground/);
+    if (isPhone(testInfo)) {
+      await page
+        .getByLabel("Sort by")
+        .selectOption({ label: "Balance, highest first" });
+      await expect(page.locator("main ul.divide-y li").first()).toContainText(
+        "401",
+      );
+      return;
+    }
+    const firstBalance = page.locator("tbody tr").first().locator("td").last();
+    await page.getByRole("button", { name: "Balance" }).click();
+    await expect(firstBalance).toHaveText("$3,000");
+    await page.getByRole("button", { name: "Balance" }).click();
+    await expect(firstBalance).toHaveText("$12,000");
+    await page.getByRole("button", { name: "Balance" }).click();
+    await expect(firstBalance).toHaveText("$5,000");
+  },
+);
 
 test("edits not applied are asked about before they are left", async ({
   page,
