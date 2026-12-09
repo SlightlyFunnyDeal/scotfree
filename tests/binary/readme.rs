@@ -5,7 +5,7 @@ use super::common;
 
 use std::fs;
 
-use common::{scotfree, workspace_root};
+use common::{repo_root, scotfree};
 
 const COMMANDS_HEADING: &str = "Commands:";
 const HELP_COMMAND: &str = "help";
@@ -29,7 +29,7 @@ fn subcommands() -> Vec<String> {
 }
 
 fn readme_commands() -> Vec<String> {
-    let readme = fs::read_to_string(workspace_root().join("README.md")).unwrap();
+    let readme = fs::read_to_string(repo_root().join("README.md")).unwrap();
     let mut names: Vec<String> = readme
         .lines()
         .filter_map(|line| line.strip_prefix(TABLE_ROW_PREFIX))
@@ -47,14 +47,11 @@ fn readme_lists_exactly_the_subcommands() {
 
 #[test]
 fn demo_tape_opens_an_existing_path() {
-    let tape = fs::read_to_string(workspace_root().join("assets/demo.tape")).unwrap();
+    let tape = fs::read_to_string(repo_root().join("assets/demo.tape")).unwrap();
     let path = tape
         .lines()
         .find_map(|line| line.strip_prefix(TAPE_TUI_PREFIX))
         .and_then(|rest| rest.strip_suffix('"'))
         .expect("the tape types no `scotfree tui` command");
-    assert!(
-        workspace_root().join(path).exists(),
-        "{path} does not exist"
-    );
+    assert!(repo_root().join(path).exists(), "{path} does not exist");
 }
