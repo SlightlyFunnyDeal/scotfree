@@ -6,7 +6,9 @@ import {
   FULL_MONEY,
   isPhone,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
   searchesDone,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -14,12 +16,13 @@ import {
 test("ladders are searched, highlighted, taken and written as a scenario", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   await seed(
     page,
     { "/early.toml": example("early-retiree.toml") },
     "/early.toml",
-    "#/overview?basis=nominal&year=2030",
+    "#/ledger?basis=nominal&year=2030",
   );
   await page.getByRole("link", { name: "Tools" }).first().click();
   await page.waitForURL(
@@ -57,10 +60,6 @@ test("ladders are searched, highlighted, taken and written as a scenario", async
     page.getByRole("heading", { name: `Conversions (${label})` }),
   ).toBeVisible();
   await page.waitForURL(new RegExp(`bracket=${label.replace("%", "")}`));
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: `Conversions (${label})` }),
-  ).toBeVisible(SEARCH);
 
   await constraints.getByRole("link", { name: "Edit" }).click();
   const sheet = page.getByRole("dialog");

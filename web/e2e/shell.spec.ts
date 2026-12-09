@@ -81,3 +81,23 @@ test(
     await page.waitForURL(/#\/plan\/expenses/);
   },
 );
+
+test("every page the sidebar lists opens", async ({ page }) => {
+  await seed(
+    page,
+    { "/couple.toml": example("mid-career-couple.toml") },
+    "/couple.toml",
+  );
+  const links = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link");
+  await expect(links.first()).toBeVisible();
+  const hashes = await links.evaluateAll((each) =>
+    each.map((link) => link.getAttribute("href") ?? ""),
+  );
+  expect(hashes.length, "the sidebar lists every page").toBeGreaterThan(15);
+  for (const hash of hashes) {
+    await page.goto(hash.startsWith("#") ? hash : `#${hash}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+});

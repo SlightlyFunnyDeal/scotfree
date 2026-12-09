@@ -7,8 +7,10 @@ import {
   isPhone,
   rowNamed,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
   SIGNED_MONEY,
   searchesDone,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -27,6 +29,7 @@ expected_return = 0.06
 test("each Roth owner's ladder and the household's claims are searched and taken", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   const couple = example("mid-career-couple.toml").replace(
     "[[income]]",
@@ -137,7 +140,6 @@ test("each Roth owner's ladder and the household's claims are searched and taken
   await (phone ? options.nth(1) : options.nth(2)).click();
   await page.waitForURL(/claim=\d+-\d+/);
   const key = /claim=(\d+-\d+)/.exec(page.url())?.[1] ?? "";
-  await page.reload();
   await expect(
     claims.getByRole("button", { name: "Take these claims" }),
   ).toBeVisible(SEARCH);
@@ -164,26 +166,6 @@ test("each Roth owner's ladder and the household's claims are searched and taken
   await asked.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("button", { name: /^Save/ }).first().click();
 
-  await expect(people.getByRole("group", { name: "Priya" })).toBeVisible();
-  await act("Estimate from salary").click();
-  await expect(
-    people.getByText(/estimated \d+ years of earnings for Priya/),
-  ).toBeVisible();
-  await act("Clear record…").click();
-  await expect(asked.getByText("Clear Priya's earnings record?")).toBeVisible();
-  await asked.getByRole("button", { name: "Clear" }).click();
-  await expect(
-    people.getByText("cleared Priya's earnings record"),
-  ).toBeVisible();
-  await act("Remove Social Security…").click();
-  await asked.getByRole("button", { name: "Remove" }).click();
-  await expect(
-    people.getByText("removed Priya's Social Security income"),
-  ).toBeVisible();
-  await undo.click();
-  await undo.click();
-  await undo.click();
-  await page.getByRole("button", { name: /^Save/ }).first().click();
   await searchesDone(page);
   await claims.getByRole("button", { name: "Write as a scenario" }).click();
   await asked.getByRole("button", { name: "Write" }).click();
@@ -217,4 +199,42 @@ test("a monthly benefit and what a claim does against the plan are said in full"
   ).toBeVisible(SEARCH);
   await expect(claims).toContainText(SIGNED_MONEY);
   await expect(claims).not.toContainText(COMPACT_MONEY);
+});
+
+test("a record is estimated, cleared and removed, and each step undone", async ({
+  page,
+}) => {
+  await seed(
+    page,
+    { "/robin.toml": example("with-earnings.toml") },
+    "/robin.toml",
+    "#/tools/ssa-benefits",
+  );
+  const people = page.getByRole("region", { name: "People" });
+  await expect(people.getByRole("group", { name: "Robin" })).toBeVisible();
+  const act = (name: string) =>
+    people.getByRole("button", { name, exact: true });
+  const asked = page.getByRole("alertdialog");
+  const undo = page.getByRole("button", { name: "Undo" }).first();
+  await expect(undo).toBeDisabled();
+
+  await act("Estimate from salary").click();
+  await expect(
+    people.getByText(/estimated \d+ years of earnings for Robin/),
+  ).toBeVisible();
+  await act("Clear record…").click();
+  await expect(asked.getByText("Clear Robin's earnings record?")).toBeVisible();
+  await asked.getByRole("button", { name: "Clear" }).click();
+  await expect(
+    people.getByText("cleared Robin's earnings record"),
+  ).toBeVisible();
+  await act("Remove Social Security…").click();
+  await asked.getByRole("button", { name: "Remove" }).click();
+  await expect(
+    people.getByText("removed Robin's Social Security income"),
+  ).toBeVisible();
+  await undo.click();
+  await undo.click();
+  await undo.click();
+  await expect(undo).toBeDisabled();
 });

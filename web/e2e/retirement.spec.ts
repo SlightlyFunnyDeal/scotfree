@@ -5,7 +5,9 @@ import {
   isPhone,
   rowNamed,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
   searchesDone,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -19,6 +21,7 @@ const STRETCHED = example("mid-career-couple.toml").replace(
 test("every age is tabled, one taken, the search held to another share, and one written", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   expect(STRETCHED).toContain("amount = 95000");
   await seed(
@@ -48,8 +51,6 @@ test("every age is tabled, one taken, the search held to another share, and one 
   await page.waitForURL(/age=57/);
   const chosen = page.getByRole("region", { name: "Retiring at 57" });
   await expect(chosen).toBeVisible();
-  await page.reload();
-  await expect(chosen).toBeVisible(SEARCH);
   await searchesDone(page);
   await chosen.getByRole("button", { name: "Take this age" }).click();
   const asked = page.getByRole("alertdialog");

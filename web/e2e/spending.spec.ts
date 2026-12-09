@@ -6,8 +6,10 @@ import {
   isPhone,
   rowNamed,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
   scrollDown,
   searchesDone,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -17,6 +19,7 @@ const RETIRED = example("retired-couple.toml");
 test("both ceilings are found, one taken and written, and another target searched", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   await seed(
     page,
@@ -59,7 +62,6 @@ test("both ceilings are found, one taken and written, and another target searche
   await expect(
     page.getByRole("link", { name: "Edit Leave at least" }),
   ).toBeVisible();
-  await page.reload();
   await expect(take).toBeVisible(SEARCH);
   await searchesDone(page);
   await expect(

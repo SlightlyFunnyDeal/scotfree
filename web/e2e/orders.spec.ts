@@ -5,8 +5,10 @@ import {
   isPhone,
   rowNamed,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
   SIGNED_MONEY,
   searchesDone,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -16,6 +18,7 @@ const BEST = "Roth, deferred, taxable, HSA";
 test("the orders are ranked, the best said on the Overview, and one taken and written", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   await seed(
     page,

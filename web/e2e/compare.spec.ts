@@ -7,7 +7,9 @@ import {
   openPlan,
   rowNamed,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
   searchesDone,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -15,6 +17,7 @@ import {
 test("plans compared against a baseline, and a written scenario compared at once", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   await seed(
     page,

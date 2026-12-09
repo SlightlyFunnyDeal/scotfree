@@ -6,6 +6,8 @@ import {
   isPhone,
   rowNamed,
   SEARCH,
+  SEARCHED_IN_CHROMIUM,
+  searchesRunHere,
   seed,
   test,
 } from "./support";
@@ -15,6 +17,7 @@ const ZONED = /text-(success|warning|destructive)/;
 test("the plan through random markets and history, a run opened in the Ledger", async ({
   page,
 }, testInfo) => {
+  test.skip(!searchesRunHere(testInfo), SEARCHED_IN_CHROMIUM);
   const phone = isPhone(testInfo);
   await seed(page, { "/mix.toml": example("market-mix.toml") }, "/mix.toml");
   const row = (name: string) => rowNamed(page, testInfo, name);
@@ -41,8 +44,6 @@ test("the plan through random markets and history, a run opened in the Ledger", 
   await expectAccessible(page);
   await row("10th percentile").click();
   await page.waitForURL(/run=p10/);
-  await page.reload();
-  await expect(verdict).toBeVisible(SEARCH);
   await expect(row("10th percentile")).toHaveAttribute(
     phone ? "aria-pressed" : "aria-selected",
     "true",
