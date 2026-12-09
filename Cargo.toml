@@ -93,7 +93,7 @@ encase = "0.12.1"
 etcetera = "0.11.0"
 nucleo-matcher = "0.3.1"
 plurimus = { version = "1.0.0", default-features = false, features = ["ui", "crossterm"] }
-rmcp = { version = "3.12.1", features = ["server", "macros", "transport-io", "schemars"] }
+rmcp = { version = "3.13.0", features = ["server", "macros", "transport-io", "schemars"] }
 tachyonfx = { version = "0.25.3", default-features = false, features = ["std", "std-duration", "sendable"] }
 tokio = { version = "1.54.1", features = ["rt"] }
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
