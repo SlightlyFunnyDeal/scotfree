@@ -16,7 +16,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: read
     outputs:
       commit: ${{ steps.check.outputs.commit }}
 
@@ -35,6 +34,13 @@ jobs:
           TAGGER_EMAIL: 355944652+SlightlyFunnyDeal@users.noreply.github.com
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ runner.temp }}/notes.md
+
+      # A pull request's CI checked the lock; an advisory or a yank since then
+      # is news only the release can see.
+      - name: No advisory against a dependency
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

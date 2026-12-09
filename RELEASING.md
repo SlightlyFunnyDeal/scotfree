@@ -26,18 +26,18 @@ the Homebrew tap follow it. A breaking change bumps the major version.
 
    The tag runs `.github/workflows/release.yml`. It goes on only if the tag is
    `v` and the package's version, is signed by the maintainer, and points at a
-   commit on `main` whose CI passed there, and if the changelog has notes for
-   the version. It then builds the binaries and packages, publishes the package
-   to crates.io with a short-lived token from the `crates-io` environment,
-   attests each file, and creates the GitHub Release with the changelog's
-   section as its notes. Nothing is published until every target has built. The
-   tag also runs `pages.yml`, which deploys the site again whatever CI or the
-   release says of the commit, so tag only the commit rehearsed.
+   commit on `main`, if the changelog has notes for the version, and if none of
+   its dependencies has a security advisory or has been yanked. It then builds
+   the binaries and packages, publishes the package to crates.io with a
+   short-lived token from the `crates-io` environment, attests each file, and
+   creates the GitHub Release with the changelog's section as its notes. Nothing
+   is published until every target has built. The tag also runs `pages.yml`,
+   which deploys the site again whatever CI or the release says of the commit,
+   so tag only the commit rehearsed.
 
-   If the push started no run, or the run failed because CI had not finished,
-   run the workflow by hand from the tag ("Use workflow from" the tag). Once
-   `publish` has succeeded, rerun only the failed jobs: crates.io refuses the
-   same version twice.
+   If the push started no run, run the workflow by hand from the tag ("Use
+   workflow from" the tag). Once `publish` has succeeded, rerun only the failed
+   jobs: crates.io refuses the same version twice.
 
 4. **The package repos.** The bucket and the tap check for a release on a
    schedule and update themselves within hours. A day later, check that
