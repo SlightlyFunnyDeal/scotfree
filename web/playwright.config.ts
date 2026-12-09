@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 4,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
-  reporter: isCi ? [["github"], ["html", { open: "never" }]] : "list",
+  reporter: isCi ? [["github"], ["blob"]] : "list",
   use: {
     baseURL: `http://localhost:${String(PORT)}/`,
     trace: "retain-on-failure",
