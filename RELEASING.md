@@ -1,9 +1,9 @@
 # Releasing
 
-A release publishes the package to crates.io, attaches the binaries for Linux,
-Windows and macOS and the `.deb` and `.rpm` packages to a GitHub Release, and
-deploys the site to GitHub Pages: the web app. The Scoop bucket and the Homebrew
-tap follow it. A breaking change bumps the major version.
+A release's workflow publishes the package to crates.io, attaches the binaries
+for Linux, Windows and macOS and the `.deb` and `.rpm` packages to a GitHub
+Release, and deploys the site to GitHub Pages: the web app. The Scoop bucket and
+the Homebrew tap follow it. A breaking change bumps the major version.
 
 1. **Release branch.** On `chore/release-x.y.z`, rename `## [Unreleased]` in
    `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, open a new empty
@@ -17,32 +17,29 @@ tap follow it. A breaking change bumps the major version.
    where a site that does not build or does not start is caught. It deploys only
    once the repository's Pages source is "GitHub Actions" and its `github-pages`
    environment allows both `main` and `v*` tags.
-3. **Publish the package** from the merge commit:
-
-   ```sh
-   cargo publish
-   ```
-
-   A published version cannot be replaced, and the checks the tag runs come
-   after it. CI's `package` job has built this commit's package as crates.io
-   will; check the rest by hand first: the package's version is `x.y.z`, and
-   `CHANGELOG.md` has a `## [x.y.z]` section.
-
-4. **Tag and push:**
+3. **Tag the merge commit and push the tag:**
 
    ```sh
    git tag -s vx.y.z -m vx.y.z
    git push origin vx.y.z
    ```
 
-   The tag runs `.github/workflows/release.yml`, which refuses a tag that is not
-   `v` and the package's version, cuts the release notes from the changelog's
-   section for it, builds the binaries and packages, attests each, and creates
-   the GitHub Release. It also runs `pages.yml`, which deploys the site again
-   whatever CI or the release says of the commit, so tag only the commit
-   rehearsed.
+   The tag runs `.github/workflows/release.yml`. It goes on only if the tag is
+   `v` and the package's version, is signed by the maintainer, and points at a
+   commit on `main` whose CI passed there, and if the changelog has notes for
+   the version. It then builds the binaries and packages, publishes the package
+   to crates.io with a short-lived token from the `crates-io` environment,
+   attests each file, and creates the GitHub Release with the changelog's
+   section as its notes. Nothing is published until every target has built. The
+   tag also runs `pages.yml`, which deploys the site again whatever CI or the
+   release says of the commit, so tag only the commit rehearsed.
 
-5. **The package repos.** The bucket and the tap check for a release on a
+   If the push started no run, or the run failed because CI had not finished,
+   run the workflow by hand from the tag ("Use workflow from" the tag). Once
+   `publish` has succeeded, rerun only the failed jobs: crates.io refuses the
+   same version twice.
+
+4. **The package repos.** The bucket and the tap check for a release on a
    schedule and update themselves within hours. A day later, check that
    `SlightlyFunnyDeal/scoop-bucket` and `SlightlyFunnyDeal/homebrew-tap` each
    have a commit for `x.y.z`. GitHub switches off a scheduled workflow after 60
