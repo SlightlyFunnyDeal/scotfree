@@ -183,8 +183,8 @@ committed.
 
 CI runs formatting, clippy and rustdoc with warnings denied, the tests, the
 browser build with its dependency and module checks, the minimum Rust version
-and minimal dependency versions, the published package, the window on Windows
-and macOS, typos, markdown formatting, cargo-deny, unused dependencies and the
-workflows' own security, and once a day besides. The web app has its own unit
-tests, and a browser suite runs every page in Chromium, Firefox and WebKit and
-checks each against WCAG 2.1 A and AA in Chromium.
+and minimal dependency versions, the published package, typos, markdown
+formatting, cargo-deny, unused dependencies and the workflows' own security, and
+once a day besides. The web app has its own unit tests, and a browser suite runs
+every page in Chromium, Firefox and WebKit and checks each against WCAG 2.1 A
+and AA in Chromium.
