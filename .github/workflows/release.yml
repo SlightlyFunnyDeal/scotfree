@@ -35,8 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ runner.temp }}/notes.md
 
-      # A pull request's CI checked the lock; an advisory or a yank since then
-      # is news only the release can see.
+      # The pull request's CI and the daily run check advisories, but only this
+      # stops a release on one published since.
       - name: No advisory against a dependency
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
