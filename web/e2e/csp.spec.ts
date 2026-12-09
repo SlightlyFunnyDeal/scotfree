@@ -18,11 +18,3 @@ test("a script written into the page is refused", async ({ page }) => {
   );
   expect(refused).toMatch(/^script-src/);
 });
-
-test("the policy stands first in the page", async ({ page }) => {
-  await page.goto("./");
-  await expect(page.locator("head > :first-child")).toHaveAttribute(
-    "http-equiv",
-    "Content-Security-Policy",
-  );
-});

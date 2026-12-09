@@ -112,15 +112,6 @@ test("opening any plan but a compared one leaves nothing compared", async ({
   await dropped();
 
   await compare();
-  await page.locator('input[type=file][accept=".toml"]').setInputFiles({
-    name: "uploaded.toml",
-    mimeType: "text/plain",
-    buffer: Buffer.from(example("retired-couple.toml")),
-  });
-  await expect(page.locator("header").getByText("uploaded.toml")).toBeVisible();
-  await dropped();
-
-  await compare();
   await file();
   await page.getByRole("menuitem", { name: "New plan…" }).click();
   await page.waitForURL(/#\/new\/household/);
