@@ -287,6 +287,24 @@ jobs:
       - name: Check
         run: cargo check --all-features --locked
 
+  # Cargo cannot read this SHA-256 repository, so `include` alone decides what
+  # ships: build the crate from its package, as crates.io will.
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Package
+        run: cargo publish --dry-run --locked
+
   markdown:
     runs-on: ubuntu-latest
 
@@ -393,7 +411,7 @@ jobs:
   # The one check branch protection requires.
   ci-passed:
     if: always()
-    needs: [ci, desktop-windows, desktop-macos, wasm, web, e2e, msrv, minimal-versions, markdown, typos, deny, zizmor, shear]
+    needs: [ci, desktop-windows, desktop-macos, wasm, web, e2e, msrv, minimal-versions, package, markdown, typos, deny, zizmor, shear]
     runs-on: ubuntu-latest
 
     steps:

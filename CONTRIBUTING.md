@@ -44,15 +44,18 @@ web/node_modules/.bin/biome format .
 typos
 cargo deny check
 cargo shear --deny-warnings
+cargo publish --dry-run --locked
 zizmor .github
 ```
 
 Besides rustup, you need `cargo-insta`, `typos-cli`, `cargo-deny`, `cargo-shear`
 and [zizmor](https://docs.zizmor.sh). The `cargo tree` line checks that the
 browser build pulls in none of the native interfaces' dependencies, and the two
-`git grep` lines that no layer reaches one above it. CI also checks the window
-on Windows and macOS, resolves the direct dependencies at their lowest allowed
-versions, runs daily, and reports test coverage without failing on it;
+`git grep` lines that no layer reaches one above it. The dry run builds the
+crate from its package alone: cargo cannot read this repository's SHA-256
+history, so `include` in `Cargo.toml` decides what ships. CI also checks the
+window on Windows and macOS, resolves the direct dependencies at their lowest
+allowed versions, runs daily, and reports test coverage without failing on it;
 `cargo cov` prints the same summary (it needs `cargo-llvm-cov`).
 
 If you change `web/` or anything that crosses into it, run the web app's own

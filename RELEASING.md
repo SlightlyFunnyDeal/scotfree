@@ -24,7 +24,8 @@ tap follow it. A breaking change bumps the major version.
    ```
 
    A published version cannot be replaced, and the checks the tag runs come
-   after it. Make them by hand first: the package's version is `x.y.z`, and
+   after it. CI's `package` job has built this commit's package as crates.io
+   will; check the rest by hand first: the package's version is `x.y.z`, and
    `CHANGELOG.md` has a `## [x.y.z]` section.
 
 4. **Tag and push:**
