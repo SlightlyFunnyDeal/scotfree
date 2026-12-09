@@ -72,14 +72,8 @@ export const COMPACT_MONEY = /\$\d+(\.\d+)?[kM]\b/;
 /** Tags a test a phone can break: the phone projects run these alone. */
 export const PHONE = { tag: "@phone" };
 
-/** Why a search's own test runs in Chromium alone: its answer is the engine's, the same in every browser. */
-export const SEARCHED_IN_CHROMIUM =
-  "a search's answer is the WebAssembly engine's, the same in every browser";
-
-/** The project a search's own test waits on its answer in. */
-export function searchesRunHere(testInfo: TestInfo): boolean {
-  return testInfo.project.name === "chromium";
-}
+/** Tags a test that waits on a tool's search: its answer is the WebAssembly engine's, the same in every browser, so Chromium alone runs these. */
+export const SEARCHED = { tag: "@search" };
 
 export function isPhone(testInfo: TestInfo): boolean {
   return testInfo.project.name.endsWith("-phone");
@@ -106,6 +100,20 @@ export async function scrollDown(page: Page): Promise<number> {
   });
   expect(top, "the page is long enough to scroll").toBeGreaterThan(0);
   return top;
+}
+
+/** The pages the navigation named `nav` leads to, opened at `first`. */
+export async function pagesOf(
+  page: Page,
+  nav: string,
+  first: string,
+): Promise<string[]> {
+  await page.goto(first);
+  const links = page.getByRole("navigation", { name: nav }).getByRole("link");
+  await expect(links.first()).toBeVisible();
+  return links.evaluateAll((each) =>
+    each.map((link) => link.getAttribute("href") ?? ""),
+  );
 }
 
 /** Every search on the page has answered. */

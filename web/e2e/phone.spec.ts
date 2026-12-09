@@ -7,6 +7,7 @@ import {
   managePlans,
   openPlan,
   PHONE,
+  pagesOf,
   searchesDone,
   seed,
   test,
@@ -19,20 +20,6 @@ async function expectFits(page: Page, hash: string) {
     document.documentElement.clientWidth,
   ]);
   expect(scrolled, `${hash} scrolls sideways`).toBeLessThanOrEqual(shown);
-}
-
-/** The pages a grouped tab's chips lead to, from one of them. */
-async function pagesOf(
-  page: Page,
-  group: string,
-  first: string,
-): Promise<string[]> {
-  await page.goto(first);
-  const links = page.getByRole("navigation", { name: group }).getByRole("link");
-  await expect(links.first()).toBeVisible();
-  return links.evaluateAll((each) =>
-    each.map((link) => link.getAttribute("href") ?? ""),
-  );
 }
 
 test.skip(({ isMobile }) => !isMobile, "the widths it holds to are a phone's");

@@ -4,7 +4,7 @@ import {
   expectAccessible,
   isPhone,
   PHONE,
-  searchesDone,
+  pagesOf,
   seed,
   test,
 } from "./support";
@@ -91,18 +91,10 @@ test("every page the sidebar lists opens", async ({ page }) => {
     "/couple.toml",
   );
   // The sidebar lists a group's pages while the group is open.
-  const hashes = new Set<string>();
-  for (const group of ["#/tools/roth-conversions", "#/plan/accounts"]) {
-    await page.goto(group);
-    const links = page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link");
-    await expect(links.first()).toBeVisible();
-    for (const href of await links.evaluateAll((each) =>
-      each.map((link) => link.getAttribute("href") ?? ""),
-    ))
-      hashes.add(href);
-  }
+  const hashes = new Set([
+    ...(await pagesOf(page, "Main", "#/tools/roth-conversions")),
+    ...(await pagesOf(page, "Main", "#/plan/accounts")),
+  ]);
   expect(hashes.size, "the sidebar lists every page").toBeGreaterThan(15);
   for (const hash of hashes) {
     await page.goto(hash.startsWith("#") ? hash : `#${hash}`);
@@ -148,19 +140,25 @@ test(
   },
 );
 
-test("number keys reach the tabs, outside a dialog or a field, and the skip link the page", async ({
+test("the skip link reaches the page, and number keys the tabs outside a dialog or a field", async ({
   page,
 }) => {
   await seed(
     page,
     { "/couple.toml": example("retired-couple.toml") },
     "/couple.toml",
+    "#/ledger",
   );
   await expect(
-    page.getByRole("heading", { name: "Overview", level: 1 }),
+    page.getByRole("heading", { name: "Ledger", level: 1 }),
   ).toBeVisible();
-  await page.keyboard.press("2");
-  await page.waitForURL(/#\/ledger/);
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to the page" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+
   await page.keyboard.press("5");
   await page.waitForURL(/#\/plan\/accounts/);
   await page.keyboard.press("?");
@@ -171,21 +169,10 @@ test("number keys reach the tabs, outside a dialog or a field, and the skip link
   await page.keyboard.press("3");
   expect(page.url()).toMatch(/#\/plan\/accounts/);
   await page.keyboard.press("Escape");
+  await page.keyboard.press("2");
+  await page.waitForURL(/#\/ledger/);
   await page.goto("#/tools/tax-tables");
   await page.getByLabel("State").focus();
   await page.keyboard.press("1");
   expect(page.url()).toMatch(/tax-tables/);
-
-  await page.goto("#/overview");
-  await searchesDone(page);
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Overview", level: 1 }),
-  ).toBeVisible();
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("link", { name: "Skip to the page" }),
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("main")).toBeFocused();
 });
