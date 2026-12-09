@@ -61,8 +61,8 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
-  # Two jobs, not a matrix: a matrix reports success to `ci-passed` when one leg
-  # is cancelled for want of a runner.
+  # Two jobs, not a matrix: `ci-passed` needs the Windows check alone, since
+  # the macOS pool can leave a job unacquired for minutes.
   desktop-windows:
     runs-on: windows-latest
 
@@ -79,9 +79,8 @@ jobs:
       - name: Check the window builds here
         run: cargo check --locked --bin scotfree-desktop
 
-  # Intel: GitHub's arm64 macOS pool has left jobs unacquired until cancelled.
   desktop-macos:
-    runs-on: macos-15-intel
+    runs-on: macos-15
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -457,7 +456,7 @@ jobs:
   # The one check branch protection requires.
   ci-passed:
     if: always()
-    needs: [ci, desktop-windows, desktop-macos, wasm, web, e2e-report, msrv, minimal-versions, package, markdown, typos, deny, zizmor, shear]
+    needs: [ci, desktop-windows, wasm, web, e2e-report, msrv, minimal-versions, package, markdown, typos, deny, zizmor, shear]
     runs-on: ubuntu-latest
 
     steps:
