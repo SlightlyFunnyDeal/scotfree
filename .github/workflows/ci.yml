@@ -236,7 +236,7 @@ jobs:
           path: web/dist
 
       - name: Every page in Chromium, Firefox and WebKit, a shard of them
-        run: npm run e2e -- --shard="$SHARD/$SHARDS" --reporter=github,blob
+        run: npm run e2e -- --shard="$SHARD/$SHARDS"
         env:
           # Firefox refuses to run as root under any other home.
           HOME: /root
