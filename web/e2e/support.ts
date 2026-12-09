@@ -69,6 +69,15 @@ export const SIGNED_MONEY = new RegExp(`[+-]${FULL_MONEY.source}`);
 /** A sum written compact: `$42k`, `$4.44M`. */
 export const COMPACT_MONEY = /\$\d+(\.\d+)?[kM]\b/;
 
+/** Tags a test a phone can break: the phone projects run these alone. */
+export const PHONE = { tag: "@phone" };
+
+/**
+ * Tags a test that waits on a tool's search: Chromium alone runs these, the
+ * answer being the WebAssembly engine's, the same in every browser.
+ */
+export const SEARCHED = { tag: "@search" };
+
 export function isPhone(testInfo: TestInfo): boolean {
   return testInfo.project.name.endsWith("-phone");
 }
@@ -94,6 +103,20 @@ export async function scrollDown(page: Page): Promise<number> {
   });
   expect(top, "the page is long enough to scroll").toBeGreaterThan(0);
   return top;
+}
+
+/** The pages the navigation named `nav` leads to, opened at `first`. */
+export async function pagesOf(
+  page: Page,
+  nav: string,
+  first: string,
+): Promise<string[]> {
+  await page.goto(first);
+  const links = page.getByRole("navigation", { name: nav }).getByRole("link");
+  await expect(links.first()).toBeVisible();
+  return links.evaluateAll((each) =>
+    each.map((link) => link.getAttribute("href") ?? ""),
+  );
 }
 
 /** Every search on the page has answered. */
@@ -124,6 +147,27 @@ export async function compareWith(page: Page, name: string) {
   await page.getByRole("menuitemcheckbox", { name }).click();
   await page.keyboard.press("Escape");
   await page.waitForURL(/with=/);
+}
+
+/** Leaving a form at `address`, over `base`, with `field` edited asks first, and discards. */
+export async function expectLeavingAsks(
+  page: Page,
+  base: string,
+  address: string,
+  field: string,
+) {
+  await page.goto(base);
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.goto(address);
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel(field, { exact: true }).fill("7");
+  await expectAccessible(page);
+  await page.goBack();
+  await expect(
+    page.getByRole("alertdialog").getByText("Apply your edits first?"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Discard edits" }).click();
+  await expect(sheet).toHaveCount(0);
 }
 
 /** The one engine axe runs in: it reads the DOM and computed styles, which the engines agree on. */

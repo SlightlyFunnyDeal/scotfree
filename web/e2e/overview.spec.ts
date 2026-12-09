@@ -3,6 +3,7 @@ import {
   expect,
   expectAccessible,
   isPhone,
+  PHONE,
   rowNamed,
   SEARCH,
   seed,
@@ -175,27 +176,31 @@ test("an issue leads to its field", async ({ page }) => {
   await page.waitForURL(/#\/plan\/accounts\?.*field=balance/);
 });
 
-test("the worst historical start the plan does not survive leads to it", async ({
-  page,
-}, testInfo) => {
-  const spending = example("starter.toml").replace(
-    "amount = 24000",
-    "amount = 60000",
-  );
-  await seed(page, { "/spending.toml": spending }, "/spending.toml");
-  const attention = page.getByRole("region", { name: "Needs attention" });
-  const row = attention.getByRole("link", {
-    name: /^Fails from a \d{4} start · [\d,]+ of 155 fail/,
-  });
-  await expect(row).toBeVisible(SEARCH);
-  const year = /\d{4}/.exec((await row.textContent()) ?? "")?.[0] ?? "";
-  await row.click();
-  await page.waitForURL(new RegExp(`#/tools/historical\\?.*run=(%22)?${year}`));
-  await expect(rowNamed(page, testInfo, year)).toHaveAttribute(
-    isPhone(testInfo) ? "aria-pressed" : "aria-selected",
-    "true",
-  );
-});
+test(
+  "the worst historical start the plan does not survive leads to it",
+  PHONE,
+  async ({ page }, testInfo) => {
+    const spending = example("starter.toml").replace(
+      "amount = 24000",
+      "amount = 60000",
+    );
+    await seed(page, { "/spending.toml": spending }, "/spending.toml");
+    const attention = page.getByRole("region", { name: "Needs attention" });
+    const row = attention.getByRole("link", {
+      name: /^Fails from a \d{4} start · [\d,]+ of 155 fail/,
+    });
+    await expect(row).toBeVisible(SEARCH);
+    const year = /\d{4}/.exec((await row.textContent()) ?? "")?.[0] ?? "";
+    await row.click();
+    await page.waitForURL(
+      new RegExp(`#/tools/historical\\?.*run=(%22)?${year}`),
+    );
+    await expect(rowNamed(page, testInfo, year)).toHaveAttribute(
+      isPhone(testInfo) ? "aria-pressed" : "aria-selected",
+      "true",
+    );
+  },
+);
 
 test("a milestone leads to its year in the Ledger", async ({ page }) => {
   await seed(
@@ -206,4 +211,22 @@ test("a milestone leads to its year in the Ledger", async ({ page }) => {
   const milestones = page.getByRole("region", { name: "Milestones" });
   await milestones.getByRole("link", { name: /^2043 Priya retires/ }).click();
   await page.waitForURL(/#\/ledger\?.*year=2043/);
+});
+
+test("an amount too large to be likely needs attention, and is kept", async ({
+  page,
+}) => {
+  const rich = example("starter.toml").replace(
+    /balance = \d+/,
+    "balance = 2000000000",
+  );
+  await seed(page, { "/rich.toml": rich }, "/rich.toml");
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  const row = attention.getByRole("link", {
+    name: /^Checking: a balance of \$2\.00B - check the amount/,
+  });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("term")).toHaveCount(4);
+  await row.click();
+  await page.waitForURL(/#\/plan\/accounts/);
 });

@@ -1,4 +1,4 @@
-import { example, expect, expectAccessible, seed, test } from "./support";
+import { expect, expectAccessible, seed, test } from "./support";
 
 /** A plan whose last key has lost its value, one line longer than a phone is wide. */
 const BROKEN = `schema = 1
@@ -42,22 +42,4 @@ test("a scenario whose base is gone is said in words, without text", async ({
   await expect(
     page.getByRole("button", { name: "Download over.toml" }),
   ).toBeVisible();
-});
-
-test("an amount too large to be likely needs attention, and is kept", async ({
-  page,
-}) => {
-  const rich = example("starter.toml").replace(
-    /balance = \d+/,
-    "balance = 2000000000",
-  );
-  await seed(page, { "/rich.toml": rich }, "/rich.toml");
-  const attention = page.getByRole("region", { name: "Needs attention" });
-  const row = attention.getByRole("link", {
-    name: /^Checking: a balance of \$2\.00B - check the amount/,
-  });
-  await expect(row).toBeVisible();
-  await expect(page.getByRole("term")).toHaveCount(4);
-  await row.click();
-  await page.waitForURL(/#\/plan\/accounts/);
 });
