@@ -44,8 +44,6 @@ ledger, a Monte Carlo run, and an account opened for editing][Demo]
   scoop install scotfree
   ```
 
-- **Arch Linux**, from the AUR: `scotfree-bin`.
-
 - **Debian, Ubuntu, Fedora** and others: a `.deb` or `.rpm` from the
   [releases page][Releases], for x86_64 or aarch64. Each needs glibc 2.35 or
   newer and does not update itself; install a newer one over it.
@@ -53,6 +51,13 @@ ledger, a Monte Carlo run, and an account opened for editing][Demo]
   ```sh
   curl -LO https://github.com/SlightlyFunnyDeal/scotfree/releases/latest/download/scotfree-x86_64-unknown-linux-gnu.deb
   sudo apt install ./scotfree-x86_64-unknown-linux-gnu.deb
+  ```
+
+- **cargo-binstall** (Linux and Windows), which fetches the release archive; on
+  macOS use Homebrew:
+
+  ```sh
+  cargo binstall scotfree
   ```
 
 - **Cargo**, which builds it:

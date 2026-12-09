@@ -27,8 +27,15 @@ contents:
     dst: /usr/share/icons/hicolor/512x512/apps/io.github.slightlyfunnydeal.scotfree.png
   - src: io.github.slightlyfunnydeal.scotfree.svg
     dst: /usr/share/icons/hicolor/scalable/apps/io.github.slightlyfunnydeal.scotfree.svg
+  # `doc` and `license` mark files %doc and %license in the .rpm. The .deb
+  # packager leaves out a file of either type, so the .deb lists its own.
   - src: scotfree.1.gz
     dst: /usr/share/man/man1/scotfree.1.gz
+    packager: deb
+  - src: scotfree.1.gz
+    dst: /usr/share/man/man1/scotfree.1.gz
+    type: doc
+    packager: rpm
   - src: completions/scotfree.bash
     dst: /usr/share/bash-completion/completions/scotfree
   - src: completions/scotfree.fish
@@ -42,18 +49,28 @@ contents:
     packager: rpm
   - src: README.md
     dst: /usr/share/doc/scotfree/README.md
+    packager: deb
+  - src: README.md
+    dst: /usr/share/doc/scotfree/README.md
+    type: doc
+    packager: rpm
+  # Fedora keeps licences apart from docs; Debian states them in copyright.
   - src: LICENSE-MIT
-    dst: /usr/share/doc/scotfree/LICENSE-MIT
+    dst: /usr/share/licenses/scotfree/LICENSE-MIT
     type: license
+    packager: rpm
   - src: LICENSE-APACHE
-    dst: /usr/share/doc/scotfree/LICENSE-APACHE
+    dst: /usr/share/licenses/scotfree/LICENSE-APACHE
     type: license
+    packager: rpm
   - src: ../packaging/copyright
     dst: /usr/share/doc/scotfree/copyright
     packager: deb
 
 # The command line needs only glibc and libgcc. The window opens a Vulkan
 # loader and driver and libxkbcommon at run time, so they are recommended.
+# nfpm reads nothing from the binaries, so the .rpm names libgcc_s by soname,
+# the form rpmbuild would generate.
 overrides:
   deb:
     depends:
@@ -67,7 +84,7 @@ overrides:
   rpm:
     depends:
       - glibc >= 2.35
-      - libgcc
+      - libgcc_s.so.1()(64bit)
     recommends:
       - vulkan-loader
       - mesa-vulkan-drivers
