@@ -10,13 +10,18 @@ the Homebrew tap follow it. A breaking change bumps the major version.
    `## [Unreleased]` above it, and set the `version` in `Cargo.toml`, then run
    `cargo check` so `Cargo.lock` records it - the release build is `--locked`.
    Merge it through a pull request.
-2. **Rehearse the deploy.** Once CI is green on the merge commit, run
-   `.github/workflows/pages.yml` by hand from `main` and look at the live site:
-   the web app, its footer naming the new version. Nothing after this step can
-   be taken back, and the workflow builds without running a test, so this is
-   where a site that does not build or does not start is caught. It deploys only
-   once the repository's Pages source is "GitHub Actions" and its `github-pages`
-   environment allows both `main` and `v*` tags.
+2. **Rehearse the release and the deploy.** Once CI is green on the merge
+   commit, run two workflows by hand from `main`. Nothing after this step can be
+   taken back.
+   - `.github/workflows/release.yml` builds and packages every target and,
+     without a tag, publishes nothing. CI does not build the window on Windows
+     or macOS, so this is where a build that fails there is caught.
+   - `.github/workflows/pages.yml` deploys the site; look at it live: the web
+     app, its footer naming the new version. The workflow builds without running
+     a test, so this is where a site that does not build or does not start is
+     caught. It deploys only once the repository's Pages source is "GitHub
+     Actions" and its `github-pages` environment allows both `main` and `v*`
+     tags.
 3. **Tag the merge commit and push the tag:**
 
    ```sh

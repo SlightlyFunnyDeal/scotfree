@@ -61,28 +61,6 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
-  # Not among `ci-passed`'s needs: no merge waits on a Windows or macOS runner,
-  # which can take minutes to come.
-  desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15]
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
-        with:
-          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Check the window builds here
-        run: cargo check --locked --bin scotfree-desktop
-
   wasm:
     runs-on: ubuntu-latest
 
