@@ -61,8 +61,7 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
-  # Two jobs, not a matrix: `ci-passed` needs the Windows check alone, since
-  # the macOS pool can leave a job unacquired for minutes.
+  # Two jobs, not a matrix: `ci-passed` needs the Windows check alone.
   desktop-windows:
     runs-on: windows-latest
 
@@ -79,6 +78,8 @@ jobs:
       - name: Check the window builds here
         run: cargo check --locked --bin scotfree-desktop
 
+  # Not among `ci-passed`'s needs: the macOS pool can leave a job unacquired
+  # for minutes, which held every merge.
   desktop-macos:
     runs-on: macos-15
 
