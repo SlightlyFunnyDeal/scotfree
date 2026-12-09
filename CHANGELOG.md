@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Added
 
 - `.deb` and `.rpm` packages for x86_64 and aarch64 Linux on each release, a
