@@ -85,7 +85,8 @@ under `[Unreleased]`, in
 software now does differently. If your change alters an entry that hasn't been
 released yet, edit that entry instead of adding one.
 
-A pull request merges once a code owner approves it and the checks pass.
+A pull request merges once the checks pass and every review conversation is
+resolved. The maintainer merges it, squashed into one commit.
 
 ## License
 

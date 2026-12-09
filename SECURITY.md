@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-ScotFree is pre-1.0, so security fixes go into the latest release only. Update
-to it to get a fix.
+Security fixes go into the latest release only, since one maintainer keeps one
+line of releases. Update to it to get a fix.
 
 ## Reporting a vulnerability
 

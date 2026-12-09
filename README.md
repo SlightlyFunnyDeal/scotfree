@@ -211,8 +211,10 @@ with an MCP client:
 
 ## Status
 
-Pre-1.0: the plan schema and the commands still change between minor versions,
-and [CHANGELOG.md][Changelog] records what did. Tax law is embedded for 2026 and
+ScotFree follows Semantic Versioning: a change that breaks a plan or scenario
+file, a command or flag, or one of the agent server's tools comes in a new major
+version. The library inside is private and makes no such promise.
+[CHANGELOG.md][Changelog] records every change. Tax law is embedded for 2026 and
 2027; later years are extended by inflation, and `--tax-dir` adds parameter
 files for others. [ARCHITECTURE.md][Architecture] describes how the system fits
 together.
