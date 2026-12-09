@@ -14,8 +14,8 @@ Security claim ages or withdrawal order, and for the most you could spend. A
 scenario is a small file stating only what differs from a base plan, so
 alternatives compare side by side.
 
-Everything runs locally; no plan leaves your machine. ScotFree is a model under
-the assumptions you give it, not financial advice.
+Everything runs locally; no plan leaves your machine. ScotFree projects your
+plan on the assumptions you give it. It doesn't give financial advice.
 
 ![The interactive planner opening an example plan: the overview, the year-by-year
 ledger, a Monte Carlo run, and an account opened for editing][Demo]

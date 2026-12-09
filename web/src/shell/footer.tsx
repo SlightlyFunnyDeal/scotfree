@@ -10,8 +10,8 @@ export function Footer() {
   return (
     <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-8 border-t px-4 py-3 text-sm md:px-8">
       <p className="py-2">
-        ScotFree is a model under the assumptions you give it, not financial
-        advice.
+        ScotFree projects your plan on the assumptions you give it. It doesn't
+        give financial advice.
       </p>
       <ul className="flex flex-wrap items-center gap-x-5">
         <li>

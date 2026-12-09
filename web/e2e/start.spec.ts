@@ -39,7 +39,7 @@ test("the app says what it is, and every page ends in the ways out of it", async
   ).toBeVisible();
 
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toContainText("not financial advice");
+  await expect(footer).toContainText("doesn't give financial advice");
   await expect(footer).toContainText(/Version \d+\.\d+\.\d+/);
   await expect(
     footer.getByRole("link", { name: "Source on GitHub" }),
@@ -63,7 +63,7 @@ test("the app says what it is, and every page ends in the ways out of it", async
 
   await page.getByRole("button", { name: /^Starter/ }).click();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(footer).toContainText("not financial advice");
+  await expect(footer).toContainText("doesn't give financial advice");
 });
 
 test("an address that names no page says so", async ({ page }) => {
