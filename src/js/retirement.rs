@@ -14,6 +14,7 @@ use crate::engine::market::{History, Progress};
 use crate::engine::optimize::{RetirementAge, apply_retirement, retirement_event};
 use crate::engine::plan::{Plan, overlay_of};
 use serde::Serialize;
+use std::cell::RefCell;
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
 
 use crate::js::document::Document;
@@ -81,19 +82,40 @@ impl RetirementOptions {
     }
 }
 
+thread_local! {
+    /// The last search, by the plan text and person it ran over: a new
+    /// target alone reads its ages again.
+    static LAST: RefCell<Option<(String, String, Found)>> = const { RefCell::new(None) };
+}
+
 /// Each age `person` could retire at in `text`, a plan, held to `success`
-/// of its random markets.
+/// of its random markets: the last search's ages, where it ran over the
+/// same text and person.
 ///
 /// # Errors
 ///
 /// Where the plan does not pass the gate, or the search refuses it.
 pub fn retirement(text: &str, person: &str, success: f64) -> Result<RetirementOptions, String> {
     let plan = gated(text)?;
-    let history = History::embedded();
-    let asked = (person, success);
-    let found =
-        search(&plan, tables(), history, asked, &Progress::default()).map_err(page_refusal)?;
-    Ok(RetirementOptions::new(&plan, &found))
+    let found = LAST.with_borrow_mut(|last| {
+        if let Some((searched, owner, found)) = last.as_ref()
+            && searched == text
+            && owner == person
+        {
+            return found.retargeted(success);
+        }
+        let asked = (person, success);
+        let found = search(
+            &plan,
+            tables(),
+            History::embedded(),
+            asked,
+            &Progress::default(),
+        )?;
+        *last = Some((text.to_owned(), person.to_owned(), found.clone()));
+        Ok(found)
+    });
+    Ok(RetirementOptions::new(&plan, &found.map_err(page_refusal)?))
 }
 
 /// What the Retirement Date tool says of itself.
@@ -369,5 +391,30 @@ mod tests {
         assert!(scenario.contains("base = \"plan.toml\""), "{scenario}");
         assert!(scenario.contains("id = \"retire-priya\""), "{scenario}");
         assert!(document.undo());
+    }
+
+    #[test]
+    fn a_new_target_alone_reads_the_last_search_s_ages_again() {
+        let text = example().replace("trials = 40", "trials = 4");
+        let first = retirement(&text, "priya", 0.9).expect("searched");
+        let plan = Plan::from_toml_str(&text).expect("parses");
+        let asked = ("priya", 0.5);
+        let fresh = search(
+            &plan,
+            tables(),
+            History::embedded(),
+            asked,
+            &Progress::default(),
+        );
+        let fresh = RetirementOptions::new(&plan, &fresh.expect("searched"));
+        let second = retirement(&text, "priya", 0.5).expect("read again");
+        assert_eq!(format!("{second:?}"), format!("{fresh:?}"));
+        // Kept to its first age, so an answer drawn from it says so.
+        LAST.with_borrow_mut(|last| last.as_mut().expect("kept").2.search.ages.truncate(1));
+        let retargeted = retirement(&text, "priya", 0.5).expect("read again");
+        assert_eq!(retargeted.options.len(), 1);
+        assert_eq!(retargeted.options[0].age, first.options[0].age);
+        let other = retirement(&format!("{text}\n"), "priya", 0.5).expect("searched");
+        assert_eq!(other.options.len(), first.options.len());
     }
 }
