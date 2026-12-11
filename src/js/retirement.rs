@@ -87,9 +87,9 @@ thread_local! {
     /// target alone reads its ages again.
     #[cfg_attr(
         target_os = "android",
-        expect(
+        allow(
             clippy::missing_const_for_thread_local,
-            reason = "clippy asks for the `const` this has, on Android alone"
+            reason = "clippy asks for the `const` this has on some Android NDKs and not others"
         )
     )]
     static LAST: RefCell<Option<(String, String, Found)>> = const { RefCell::new(None) };
