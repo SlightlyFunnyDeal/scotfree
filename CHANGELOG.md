@@ -6,6 +6,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- An Android app: the window planner as an APK on each release, for arm64
+  tablets and large screens on Android 10 or newer, installed from the release
+  rather than an app store. Its plans live in the app's own folder, which a
+  computer reaches over USB, and unsaved edits are saved when Android puts the
+  app away.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
