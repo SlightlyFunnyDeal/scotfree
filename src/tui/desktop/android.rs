@@ -1,20 +1,118 @@
 //! The window planner as an Android app: where Android starts it, where
 //! its files go, and what a tablet asks of the window that a desktop does
-//! not - a soft keyboard for a field, and a save before Android puts the
-//! app away, since it may end it there without asking.
+//! not - keys and taps said as a desktop says them, a soft keyboard for a
+//! field, and a save before Android puts the app away, since it may end it
+//! there without asking.
 
-use bevy_app::{App, Update};
-use bevy_ecs::message::MessageReader;
-use bevy_ecs::prelude::{Commands, DetectChanges, Query, Res, Single, With};
+use bevy_app::{App, First, Update};
+use bevy_ecs::message::{MessageReader, MessageUpdateSystems, MessageWriter, Messages};
+use bevy_ecs::prelude::{
+    Commands, DetectChanges, IntoScheduleConfigs, Local, Query, Res, ResMut, Single, With,
+};
+use bevy_input::ButtonState;
+use bevy_input::keyboard::{Key, KeyboardInput};
+use bevy_input::mouse::{MouseButton, MouseButtonInput};
+use bevy_input::touch::{TouchInput, TouchPhase};
 use bevy_input_focus::InputFocus;
-use bevy_window::{AppLifecycle, PrimaryWindow, Window};
+use bevy_window::{AppLifecycle, CursorMoved, PrimaryWindow, Window, WindowEvent};
 use plurimus::bevy_ui_widgets::TextInput as FieldInput;
 
 use crate::tui::command::{self, Registry};
 use crate::tui::edit::Draft;
 
 pub fn plugin(app: &mut App) {
+    app.add_systems(
+        First,
+        (name_control_keys, touch_as_mouse).after(MessageUpdateSystems),
+    );
     app.add_systems(Update, (keyboard_for_fields, save_on_suspend));
+}
+
+/// winit 0.30 names an Android key by the character Android's key map gives
+/// it before its name, so Tab, Enter, Backspace and Escape arrive as control
+/// characters and Space as a space; each is renamed as a desktop names it.
+/// Messages cannot be changed in place, so the keys that came since the
+/// last run, which nothing has read yet, are written again renamed, and the
+/// rest, read in frames gone by, are dropped rather than heard twice: the
+/// buffers swap only after a fixed step, not every frame.
+fn name_control_keys(mut keys: ResMut<Messages<KeyboardInput>>, mut seen: Local<usize>) {
+    let oldest = keys.oldest_message_count();
+    let end = oldest + keys.len();
+    let fresh = (*seen).max(oldest)..end;
+    let needs_naming = fresh
+        .clone()
+        .filter_map(|id| keys.get_message(id))
+        .any(|(key, _)| named(&key.logical_key).is_some());
+    if needs_naming {
+        let renamed: Vec<KeyboardInput> = keys
+            .drain()
+            .skip(fresh.start - oldest)
+            .map(|mut key| {
+                if let Some(named) = named(&key.logical_key) {
+                    key.logical_key = named;
+                }
+                key
+            })
+            .collect();
+        keys.write_batch(renamed);
+    }
+    *seen = keys.oldest_message_count() + keys.len();
+}
+
+fn named(key: &Key) -> Option<Key> {
+    let Key::Character(text) = key else {
+        return None;
+    };
+    Some(match text.as_str() {
+        "\t" => Key::Tab,
+        "\n" | "\r" => Key::Enter,
+        " " => Key::Space,
+        "\u{8}" => Key::Backspace,
+        "\u{7f}" => Key::Delete,
+        "\u{1b}" => Key::Escape,
+        _ => return None,
+    })
+}
+
+/// A tap is the mouse's press where the finger is, as a browser makes it:
+/// plurimus reads the mouse alone. Only the first finger down counts.
+fn touch_as_mouse(
+    mut touches: MessageReader<TouchInput>,
+    mut finger: Local<Option<u64>>,
+    mut moved: MessageWriter<CursorMoved>,
+    mut buttons: MessageWriter<MouseButtonInput>,
+    mut events: MessageWriter<WindowEvent>,
+) {
+    for touch in touches.read() {
+        if finger.is_some_and(|id| id != touch.id) {
+            continue;
+        }
+        let cursor = CursorMoved {
+            window: touch.window,
+            position: touch.position,
+            delta: None,
+        };
+        moved.write(cursor.clone());
+        events.write(WindowEvent::CursorMoved(cursor));
+        let state = match touch.phase {
+            TouchPhase::Started => {
+                *finger = Some(touch.id);
+                ButtonState::Pressed
+            }
+            TouchPhase::Moved => continue,
+            TouchPhase::Ended | TouchPhase::Canceled => {
+                *finger = None;
+                ButtonState::Released
+            }
+        };
+        let press = MouseButtonInput {
+            button: MouseButton::Left,
+            state,
+            window: touch.window,
+        };
+        buttons.write(press);
+        events.write(WindowEvent::MouseButtonInput(press));
+    }
 }
 
 /// The soft keyboard is up while a text field holds the keyboard, and
@@ -35,7 +133,8 @@ fn keyboard_for_fields(
 
 /// Unsaved edits are saved in the frame Android gives before suspending,
 /// through the `save` command, so they are validated and written as any
-/// save is, and a refusal is said as one.
+/// save is, and a refusal is said as one. `bevy_winit` 0.20 says that frame
+/// `Suspended` on Android, having moved past `WillSuspend` before it tells.
 fn save_on_suspend(
     mut lifecycle: MessageReader<AppLifecycle>,
     draft: Res<Draft>,
@@ -44,7 +143,7 @@ fn save_on_suspend(
 ) {
     let is_suspending = lifecycle
         .read()
-        .any(|state| *state == AppLifecycle::WillSuspend);
+        .any(|state| matches!(state, AppLifecycle::WillSuspend | AppLifecycle::Suspended));
     if is_suspending
         && draft.is_dirty()
         && let Some(save) = command::named(command::SAVE)
@@ -152,6 +251,92 @@ mod tests {
         (app, store)
     }
 
+    fn key(logical_key: Key) -> KeyboardInput {
+        KeyboardInput {
+            key_code: bevy_input::keyboard::KeyCode::Tab,
+            logical_key,
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window: Entity::PLACEHOLDER,
+        }
+    }
+
+    fn read<M: bevy_ecs::message::Message + Clone>(app: &App) -> Vec<M> {
+        let messages = app.world().resource::<Messages<M>>();
+        messages.get_cursor().read(messages).cloned().collect()
+    }
+
+    /// Every key a reader running each frame hears, in order.
+    #[derive(bevy_ecs::prelude::Resource, Default)]
+    struct Heard(Vec<Key>);
+
+    fn hear(mut keys: MessageReader<KeyboardInput>, mut heard: ResMut<Heard>) {
+        heard
+            .0
+            .extend(keys.read().map(|key| key.logical_key.clone()));
+    }
+
+    #[test]
+    fn control_characters_are_named_keys_and_each_is_heard_once() {
+        let mut app = App::new();
+        app.add_message::<KeyboardInput>()
+            .init_resource::<Heard>()
+            .add_systems(First, name_control_keys.after(MessageUpdateSystems))
+            .add_systems(Update, hear);
+        // As under bevy_time, whose buffers swap only after a fixed step.
+        app.world_mut()
+            .resource_mut::<bevy_ecs::message::MessageRegistry>()
+            .should_update = bevy_ecs::message::ShouldUpdateMessages::Waiting;
+        for frame in [&["\t", "a"][..], &["\n"], &[], &["b"]] {
+            for text in frame {
+                app.world_mut()
+                    .write_message(key(Key::Character((*text).into())));
+            }
+            app.update();
+        }
+        let heard = &app.world().resource::<Heard>().0;
+        let a = Key::Character("a".into());
+        let b = Key::Character("b".into());
+        assert_eq!(heard, &[Key::Tab, a, Key::Enter, b]);
+    }
+
+    #[test]
+    fn a_tap_is_the_mouse_pressed_and_released_where_the_finger_is() {
+        let mut app = App::new();
+        app.add_message::<TouchInput>()
+            .add_message::<CursorMoved>()
+            .add_message::<MouseButtonInput>()
+            .add_message::<WindowEvent>()
+            .add_systems(First, touch_as_mouse);
+        let at = bevy_math::Vec2::new(10.0, 20.0);
+        for (phase, id) in [
+            (TouchPhase::Started, 1),
+            (TouchPhase::Started, 2),
+            (TouchPhase::Ended, 1),
+        ] {
+            app.world_mut().write_message(TouchInput {
+                phase,
+                position: at,
+                window: Entity::PLACEHOLDER,
+                force: None,
+                id,
+            });
+        }
+        app.update();
+        let states: Vec<ButtonState> = read::<MouseButtonInput>(&app)
+            .into_iter()
+            .map(|press| press.state)
+            .collect();
+        assert_eq!(states, [ButtonState::Pressed, ButtonState::Released]);
+        let moved = read::<CursorMoved>(&app);
+        assert!(
+            moved.iter().all(|cursor| cursor.position == at),
+            "{moved:?}"
+        );
+        assert_eq!(read::<WindowEvent>(&app).len(), 4);
+    }
+
     #[test]
     fn the_soft_keyboard_is_up_while_a_text_field_holds_the_keyboard() {
         let (mut app, _) = over_a_plan();
@@ -177,7 +362,7 @@ mod tests {
         app.world_mut().write_message(AppLifecycle::Running);
         app.update();
         assert!(app.world().resource::<Draft>().is_dirty());
-        app.world_mut().write_message(AppLifecycle::WillSuspend);
+        app.world_mut().write_message(AppLifecycle::Suspended);
         app.update();
         let saved = store.read(Path::new(PLAN)).unwrap();
         assert!(saved.contains("name = \"renamed\""), "{saved}");

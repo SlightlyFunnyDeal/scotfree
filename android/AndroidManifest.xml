@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window planner under Android's own NativeActivity: no Java, the
+     library alone. A turn of the tablet or a keyboard coming and going
+     resizes the window rather than restarting the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.slightlyfunnydeal.scotfree">
+    <application
+        android:label="ScotFree"
+        android:icon="@mipmap/icon"
+        android:hasCode="false"
+        android:extractNativeLibs="false"
+        android:appCategory="productivity"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <activity
+            android:name="android.app.NativeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustNothing"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
+            <meta-data android:name="android.app.lib_name" android:value="scotfree" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
