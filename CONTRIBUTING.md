@@ -40,6 +40,8 @@ set -o pipefail; cargo tree -e normal --target wasm32-unknown-unknown | { ! grep
 
 cargo +1.97.1 check --all-features
 
+cargo ndk -t arm64-v8a clippy --lib -- -D warnings
+
 web/node_modules/.bin/biome format .
 typos
 cargo deny check
@@ -49,14 +51,15 @@ zizmor .github
 ```
 
 Besides rustup, you need `cargo-insta`, `typos-cli`, `cargo-deny`, `cargo-shear`
-and [zizmor](https://docs.zizmor.sh). The `cargo tree` line checks that the
-browser build pulls in none of the native interfaces' dependencies, and the two
-`git grep` lines that no layer reaches one above it. The dry run builds the
-crate from its package alone: cargo cannot read this repository's SHA-256
-history, so `include` in `Cargo.toml` decides what ships. CI also resolves the
-direct dependencies at their lowest allowed versions, runs daily, and reports
-test coverage without failing on it; `cargo cov` prints the same summary (it
-needs `cargo-llvm-cov`).
+and [zizmor](https://docs.zizmor.sh). The `cargo ndk` line needs `cargo-ndk`,
+`rustup target add aarch64-linux-android` and the Android NDK in
+`ANDROID_NDK_HOME`. The `cargo tree` line checks that the browser build pulls in
+none of the native interfaces' dependencies, and the two `git grep` lines that
+no layer reaches one above it. The dry run builds the crate from its package
+alone: cargo cannot read this repository's SHA-256 history, so `include` in
+`Cargo.toml` decides what ships. CI also resolves the direct dependencies at
+their lowest allowed versions, runs daily, and reports test coverage without
+failing on it; `cargo cov` prints the same summary (it needs `cargo-llvm-cov`).
 
 If you change `web/` or anything that crosses into it, run the web app's own
 checks too:
@@ -67,6 +70,18 @@ npm run check
 npm run build
 npm test
 npm run e2e
+```
+
+To run the Android app, `android/build.sh` builds the APK into `target/android/`
+with the SDK in `ANDROID_HOME` (build-tools and a platform) and signs it with a
+throwaway key. An x86_64 `google_apis` emulator image runs the arm64 app through
+its translation, and `android/smoke.sh` installs and starts it there:
+
+```sh
+sdkmanager "system-images;android-35;google_apis;x86_64"
+avdmanager create avd -n tablet -d pixel_tablet -k "system-images;android-35;google_apis;x86_64"
+emulator -avd tablet &
+android/build.sh && android/smoke.sh target/android/scotfree.apk
 ```
 
 The planner's frames are snapshot tests: `cargo insta review` shows a changed
