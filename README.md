@@ -58,7 +58,9 @@ ledger, a Monte Carlo run, and an account opened for editing][Demo]
   tablets and large screens in landscape, ideally with a keyboard; on a phone or
   in portrait it says the window is too small. Open the APK on the device and
   let the browser or file manager install unknown apps when Android asks. It is
-  not on Google Play and needs no Google account. A newer APK installs over it.
+  not on Google Play and needs no Google account. A newer APK installs over it,
+  or [Obtainium](https://obtainium.imranr.dev), given this repository, installs
+  each release as it comes.
 
   Plans live in `Android/data/io.github.slightlyfunnydeal.scotfree/files/plans`,
   which a computer reaches over USB. Edits are saved when the app is put away.
