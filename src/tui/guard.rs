@@ -63,16 +63,22 @@ fn guard_size(
         return;
     }
     let is_fitting = fits(*size);
-    for mut root in &mut roots {
-        layout::set_display(&mut root, is_fitting);
+    if size.is_changed() {
+        for mut root in &mut roots {
+            layout::set_display(&mut root, is_fitting);
+        }
     }
-    let notice = format!(
-        "terminal too small (minimum {}x{})",
-        MIN_SIZE.cols, MIN_SIZE.rows
-    );
     for (entity, mut node) in &mut notices {
-        layout::set_display(&mut node, !is_fitting);
-        say(&mut commands, entity, Line::raw(notice.clone()), &theme);
+        if size.is_changed() {
+            layout::set_display(&mut node, !is_fitting);
+        }
+        if theme.is_changed() {
+            let notice = format!(
+                "terminal too small (minimum {}x{})",
+                MIN_SIZE.cols, MIN_SIZE.rows
+            );
+            say(&mut commands, entity, Line::raw(notice), &theme);
+        }
     }
 }
 

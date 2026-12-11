@@ -159,6 +159,7 @@ mod entry {
     use bevy_android::android_activity::AndroidApp;
 
     use super::super::{DesktopArgs, run};
+    use crate::client::environment::state_dir;
     use crate::tui::TuiArgs;
 
     /// Where android-activity starts the app, on a thread of its own.
@@ -184,11 +185,11 @@ mod entry {
             light: false,
         };
         if let Err(error) = run(&args) {
-            // Android shows a process's own output nowhere; the log's file is
+            // Android shows a process's own output nowhere; beside the log is
             // where a failure before the log is installed can be read.
-            let log = internal.join("state");
-            let _ = std::fs::create_dir_all(&log);
-            let _ = std::fs::write(log.join("failed.txt"), format!("{error:#}\n"));
+            let state = state_dir().unwrap_or_else(|_| internal.join("state"));
+            let _ = std::fs::create_dir_all(&state);
+            let _ = std::fs::write(state.join("failed.txt"), format!("{error:#}\n"));
         }
     }
 

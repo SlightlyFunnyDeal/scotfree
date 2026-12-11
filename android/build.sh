@@ -50,4 +50,4 @@ export ANDROID_KEYSTORE_PASSWORD
 "$tools/apksigner" sign --ks "$ANDROID_KEYSTORE_FILE" \
     --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
     --out "$out/scotfree.apk" "$out/aligned.apk"
-echo "$out/scotfree.apk"
+echo "$(cd "$out" && pwd)/scotfree.apk"
