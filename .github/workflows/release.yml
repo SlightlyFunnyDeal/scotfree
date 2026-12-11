@@ -212,10 +212,104 @@ jobs:
             ${{ env.PACKAGE }}.deb*
             ${{ env.PACKAGE }}.rpm*
 
-  # After every target built, so crates.io never has a version without its
-  # binaries, which the release follows within a minute.
+  # The window planner as an Android APK, signed with the release key on a
+  # tag: only `v*` tags deploy to the `android` environment that holds it. A
+  # rehearsal has no tag, and android/build.sh signs with a throwaway key.
+  android:
+    needs: preflight
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'android' || '' }}
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          target: aarch64-linux-android
+          cache: false
+
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-ndk
+
+      - name: Build
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+            base64 -d <<< "$KEYSTORE" > "$ANDROID_KEYSTORE_FILE"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::a release is signed with the android environment's key, and it has none"
+            exit 1
+          fi
+          android/build.sh
+          version=$(cargo metadata --format-version 1 --no-deps \
+            | jq -er '.packages[] | select(.name == "scotfree") | .version')
+          apk="scotfree-$version-android-arm64.apk"
+          mv target/android/scotfree.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          rm -f "$RUNNER_TEMP/release.p12"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scotfree-android
+          path: scotfree-*.apk*
+
+  # The APK just built, started in an emulator: an x86_64 one, which runs the
+  # arm64 library through its translation, as Android 11 and later images do.
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scotfree-android
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start it
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_tablet
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          disable-animations: true
+          script: android/smoke.sh scotfree-*.apk
+
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-smoke
+          path: target/android/smoke.*
+          if-no-files-found: ignore
+
+  # After every target built, and the APK ran, so crates.io never has a
+  # version without its binaries, which the release follows within a minute.
   publish:
-    needs: [preflight, build]
+    needs: [preflight, build, android-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     # crates.io gives a token only to this environment, which deploys v* tags.
@@ -267,6 +361,7 @@ jobs:
         run: |
           test "$(find dist -name 'scotfree-*.tar.gz' -o -name 'scotfree-*.zip' | wc -l)" -eq 4
           test "$(find dist -name 'scotfree-*.deb' -o -name 'scotfree-*.rpm' | wc -l)" -eq 4
+          test "$(find dist -name 'scotfree-*.apk' | wc -l)" -eq 1
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
