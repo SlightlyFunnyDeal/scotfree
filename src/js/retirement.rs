@@ -89,7 +89,7 @@ thread_local! {
         target_os = "android",
         allow(
             clippy::missing_const_for_thread_local,
-            reason = "clippy asks for the `const` this has on some Android NDKs and not others"
+            reason = "clippy asks for the `const` this has with some versions of the Android NDK"
         )
     )]
     static LAST: RefCell<Option<(String, String, Found)>> = const { RefCell::new(None) };
