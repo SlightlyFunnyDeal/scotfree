@@ -1,9 +1,10 @@
 # Releasing
 
 A release's workflow publishes the package to crates.io, attaches the binaries
-for Linux, Windows and macOS and the `.deb` and `.rpm` packages to a GitHub
-Release, and deploys the site to GitHub Pages: the web app. The Scoop bucket and
-the Homebrew tap follow it. A breaking change bumps the major version.
+for Linux, Windows and macOS, the `.deb` and `.rpm` packages and the Android APK
+to a GitHub Release, and deploys the site to GitHub Pages: the web app. The
+Scoop bucket and the Homebrew tap follow it. A breaking change bumps the major
+version.
 
 1. **Release branch.** On `chore/release-x.y.z`, rename `## [Unreleased]` in
    `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`, open a new empty
@@ -15,7 +16,9 @@ the Homebrew tap follow it. A breaking change bumps the major version.
    taken back.
    - `.github/workflows/release.yml` builds and packages every target and,
      without a tag, publishes nothing. CI does not build the window on Windows
-     or macOS, so this is where a build that fails there is caught.
+     or macOS, so this is where a build that fails there is caught. It also
+     builds the APK, signed with a throwaway key, and starts it in an emulator;
+     the `android-smoke` artifact holds its screen and log.
    - `.github/workflows/pages.yml` deploys the site; look at it live: the web
      app, its footer naming the new version. The workflow builds without running
      a test, so this is where a site that does not build or does not start is
@@ -34,12 +37,13 @@ the Homebrew tap follow it. A breaking change bumps the major version.
    commit on `main`, if the changelog has notes for the version, and if none of
    its dependencies has been yanked or has a RustSec advisory that `deny.toml`
    does not ignore: a vulnerability, or a crate unmaintained or unsound. It then
-   builds the binaries and packages, publishes the package to crates.io with a
-   short-lived token from the `crates-io` environment, attests each file, and
-   creates the GitHub Release with the changelog's section as its notes. Nothing
-   is published until every target has built. The tag also runs `pages.yml`,
-   which deploys the site again whatever CI or the release says of the commit,
-   so tag only the commit rehearsed.
+   builds the binaries and packages, signs the APK with the key in the `android`
+   environment, publishes the package to crates.io with a short-lived token from
+   the `crates-io` environment, attests each file, and creates the GitHub
+   Release with the changelog's section as its notes. Nothing is published until
+   every target has built. The tag also runs `pages.yml`, which deploys the site
+   again whatever CI or the release says of the commit, so tag only the commit
+   rehearsed.
 
    If the push started no run, run the workflow by hand from the tag ("Use
    workflow from" the tag). Once `publish` has succeeded, rerun only the failed
@@ -57,3 +61,14 @@ the Homebrew tap follow it. A breaking change bumps the major version.
    gh workflow enable update.yml -R SlightlyFunnyDeal/homebrew-tap
    gh workflow run update.yml -R SlightlyFunnyDeal/homebrew-tap
    ```
+
+## The Android key
+
+Every APK is signed with one release key, and Android installs an update only
+over an APK signed with the same key. A new key means each user must uninstall
+the app, which deletes their plans, before installing the next. The key is made
+once, as a PKCS12 keystore, and kept with a backup outside the repository. The
+`android` environment, which deploys only `v*` tags, holds it as three secrets:
+`ANDROID_KEYSTORE` (the keystore in base64), `ANDROID_KEYSTORE_PASSWORD` and
+`ANDROID_KEY_ALIAS`. A tag whose environment lacks the key fails rather than
+shipping an APK signed with a throwaway one.

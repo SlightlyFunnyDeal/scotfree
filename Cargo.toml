@@ -61,9 +61,8 @@ bevy_a11y = "0.20.1"
 bevy_app = "0.20.1"
 bevy_asset = "0.20.1"
 bevy_camera = "0.20.1"
-# The system clipboard, X11's and Wayland's among them, behind the window's
-# fields; without these features it is a buffer inside the window.
-bevy_clipboard = { version = "0.20.1", features = ["system_clipboard", "wayland"] }
+# A buffer inside the window, which the next table makes the system's.
+bevy_clipboard = "0.20.1"
 bevy_color = "0.20.1"
 bevy_core_pipeline = "0.20.1"
 bevy_diagnostic = "0.20.1"
@@ -102,6 +101,16 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # build needs no Wayland development files and a desktop without Wayland
 # falls back to X11.
 winit = { version = "0.30.13", default-features = false, features = ["wayland-dlopen"] }
+
+# The system clipboard, X11's and Wayland's among them, behind the window's
+# fields; arboard has none on Android, where the window keeps its own.
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+bevy_clipboard = { version = "0.20.1", features = ["system_clipboard", "wayland"] }
+
+# The window planner as an Android app, under the platform's own NativeActivity.
+[target.'cfg(target_os = "android")'.dependencies]
+bevy_android = "0.20.1"
+bevy_winit = { version = "0.20.1", features = ["android-native-activity"] }
 
 [dev-dependencies]
 insta = "1.49.0"

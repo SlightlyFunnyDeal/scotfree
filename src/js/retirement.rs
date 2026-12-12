@@ -85,6 +85,13 @@ impl RetirementOptions {
 thread_local! {
     /// The last search, by the plan text and person it ran over: a new
     /// target alone reads its ages again.
+    #[cfg_attr(
+        target_os = "android",
+        allow(
+            clippy::missing_const_for_thread_local,
+            reason = "clippy asks for the `const` this has with some versions of the Android NDK"
+        )
+    )]
     static LAST: RefCell<Option<(String, String, Found)>> = const { RefCell::new(None) };
 }
 

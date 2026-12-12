@@ -10,7 +10,7 @@ use super::keys::character;
 use super::pickers;
 use super::{
     BASIS, COMPARE_METRICS, COMPARE_OPEN, COMPARE_WITH, CommandSpec, DOMAINS, FOCUS_NEXT, HELP,
-    Outcome, PALETTE, QUIT, Scope,
+    Outcome, PALETTE, QUIT, SAVE, Scope,
 };
 use crate::tui::compare::{self, Compared};
 use crate::tui::confirm::Confirm;
@@ -52,7 +52,7 @@ pub static COMMANDS: LazyLock<Vec<CommandSpec>> = LazyLock::new(|| {
             register: Box::new(|world| world.register_system(documents::open_picker)),
         },
         CommandSpec {
-            name: "save",
+            name: SAVE,
             scope: Scope::Anywhere,
             doc: "write the draft to the plan file",
             keys: vec![character("s").with_ctrl()],

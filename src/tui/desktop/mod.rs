@@ -3,6 +3,8 @@
 //! through bevy's own renderer on a grid of cells one monospace glyph
 //! each.
 
+#[cfg(any(test, target_os = "android"))]
+mod android;
 mod areas;
 mod bars;
 mod basis;
@@ -196,6 +198,8 @@ fn skin(app: &mut App) {
         material::plugin,
         overlays::plugin,
     ));
+    #[cfg(target_os = "android")]
+    app.add_plugins(android::plugin);
     app.add_systems(Startup, spawn_camera);
     app.add_systems(
         PreUpdate,

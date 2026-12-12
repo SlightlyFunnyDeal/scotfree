@@ -48,6 +48,9 @@ pub const HELP: &str = "help";
 /// The command that ends the session, which a window's close button runs
 /// too.
 pub const QUIT: &str = "quit";
+/// The command that writes the draft, which a window being put away runs
+/// too.
+pub const SAVE: &str = "save";
 pub const BASIS: &str = "basis";
 
 /// The commands a page says the key of, in a hint or in its help.

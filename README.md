@@ -53,6 +53,20 @@ ledger, a Monte Carlo run, and an account opened for editing][Demo]
   sudo apt install ./scotfree-x86_64-unknown-linux-gnu.deb
   ```
 
+- **Android** 10 or newer, on arm64: `scotfree-x.y.z-android-arm64.apk` from the
+  [releases page][Releases], which is `scotfree-desktop` as an app. It is for
+  tablets and large screens in landscape, ideally with a keyboard; on a phone or
+  in portrait it says the window is too small. Open the APK on the device and
+  let the browser or file manager install unknown apps when Android asks. It is
+  not on Google Play and needs no Google account. A newer APK installs over it,
+  or [Obtainium](https://obtainium.imranr.dev), given this repository, installs
+  each release as it comes.
+
+  Plans live in `Android/data/io.github.slightlyfunnydeal.scotfree/files/plans`,
+  which a computer reaches over USB. Edits are saved when the app is put away.
+  Uninstalling the app deletes that folder, and the plans in it, so copy them
+  out first.
+
 - **cargo-binstall** (Linux and Windows), which fetches the release archive; on
   macOS use Homebrew:
 
