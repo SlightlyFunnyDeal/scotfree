@@ -40,6 +40,22 @@ fn plan_name(app: &App) -> String {
     projected.plan.plan.name.clone().unwrap_or_default()
 }
 
+/// Whether what holds the keyboard is a form, or sits in one.
+fn is_in_a_form(app: &mut App) -> bool {
+    let mut at = app.world().resource::<InputFocus>().get();
+    let mut lineage = app.world_mut().query::<&bevy_ecs::hierarchy::ChildOf>();
+    while let Some(entity) = at {
+        if app.world().get::<super::edit::EditForm>(entity).is_some() {
+            return true;
+        }
+        at = lineage
+            .get(app.world(), entity)
+            .ok()
+            .map(bevy_ecs::hierarchy::ChildOf::parent);
+    }
+    false
+}
+
 #[test]
 fn a_directory_launches_the_shell_empty() {
     let plan = support::scratch_plan();
@@ -50,7 +66,7 @@ fn a_directory_launches_the_shell_empty() {
     assert!(frame.contains("no document"), "{frame}");
     assert!(!frame.contains("Income / Taxes"), "{frame}");
     assert!(
-        frame.contains("New plan") && frame.contains("Filing status"),
+        frame.contains("New plan") && frame.contains("Start from"),
         "and offers to build one: {frame}"
     );
     assert!(shown_pages(&mut app).is_empty(), "no page of a plan");
@@ -72,9 +88,10 @@ fn a_directory_launches_the_shell_empty() {
         shown_pages(&mut app).is_empty(),
         "a page shown draws nothing"
     );
-    let held = app.world().resource::<InputFocus>().get();
-    let is_form = held.is_some_and(|held| app.world().get::<super::edit::EditForm>(held).is_some());
-    assert!(is_form, "and its table takes no keyboard from the form");
+    assert!(
+        is_in_a_form(&mut app),
+        "and its table takes no keyboard from the form"
+    );
     let frame = composed_frame(&app);
     assert!(!frame.contains("save"), "no hint for what refuses: {frame}");
     support::run_command(&mut app, "save");

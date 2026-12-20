@@ -326,10 +326,12 @@ fn seed_fields(
             Framed::retitle(&mut framed, &editing.title());
         }
     }
-    // A form standing alone rests on itself until ⏎ goes into its fields,
-    // so the shell's keys reach.
-    if std::mem::take(&mut editing.takes_keyboard) {
-        let held = if editing.is_alone {
+    // A stepped form is its page's pane, which the page hands the
+    // keyboard to as it is shown; the form passes it on to its fields
+    // unless it rests.
+    let is_handed = editing.host.is_some() && !editing.rests && focus.get() == Some(form);
+    if std::mem::take(&mut editing.takes_keyboard) || is_handed {
+        let held = if editing.rests {
             Some(form)
         } else {
             fields.tree.first(form)
@@ -394,11 +396,10 @@ const FORM_KEYS: &[(KeyBinding, FormKey)] = &[
     (KeyBinding::new(Key::Tab), FormKey::Into),
 ];
 
-/// Esc leaves the item. Enter in a field applies it, what a text field
-/// holds taken first, and on the form itself goes into the fields.
-/// Observed on the form, which the focused widget bubbles to, so the
-/// widget is the event's original target. The new plan's form stands
-/// alone while the shell holds no document, with nothing to leave it for.
+/// Esc leaves the item, or goes back from a step. Enter in a field applies
+/// it, what a text field holds taken first, and on the form itself goes
+/// into the fields. Observed on the form, which the focused widget bubbles
+/// to, so the widget is the event's original target.
 pub fn handle_form_key(
     mut input: On<FocusedInput<KeyboardInput>>,
     (targets, items, tree, mut commands): (FormTargets, Items, FormTree, Commands),
@@ -417,35 +418,37 @@ pub fn handle_form_key(
         return;
     }
     input.propagate(false);
-    let is_alone = state.session.0.as_ref().is_some_and(|held| held.is_alone);
-    match key {
+    let is_stepped = state.session.is_stepped();
+    // What a text field holds is taken before whatever applies it.
+    let applies = key == FormKey::Enter || (is_stepped && key == FormKey::Leave);
+    if applies
+        && form != target
+        && let Ok(text) = items.texts.get(target)
+    {
+        items.set(target, Entered::Text(&text.value().to_string()), &mut state);
+    }
+    let pressed = match key {
+        // A stepped form resting on itself goes on, as its fields would.
+        FormKey::Enter if form == target && is_stepped => Some((FormButton::Apply, None)),
         FormKey::Enter | FormKey::Into if form == target => {
             if let Some(first) = tree.first(form) {
                 state.enter(first);
             }
+            None
         }
-        FormKey::Enter => {
-            if let Ok(text) = items.texts.get(target) {
-                items.set(target, Entered::Text(&text.value().to_string()), &mut state);
-            }
-            act(
-                FormButton::Apply,
-                items.key_of(target),
-                &mut state,
-                &mut editor,
-                &mut commands,
-            );
-        }
-        FormKey::Into => {}
-        // Nothing to leave the form for: the keyboard rests on it, where
-        // the shell's keys reach.
-        FormKey::Leave if is_alone => state.focus(form),
+        FormKey::Enter => Some((FormButton::Apply, items.key_of(target))),
+        FormKey::Into => None,
+        FormKey::Leave if is_stepped => Some((FormButton::Discard, None)),
         // A text field lets the keyboard go on Esc before the form sees it;
         // put back, whatever asks before leaving gives it back there.
         FormKey::Leave => {
             state.enter(target);
             state.leave();
+            None
         }
+    };
+    if let Some((which, label)) = pressed {
+        act(which, label, &mut state, &mut editor, &mut commands);
     }
 }
 
@@ -475,6 +478,7 @@ pub(super) fn act(
     let after = state.session.0.as_ref().and_then(|held| held.ops.after);
     let is_done = match which {
         FormButton::Apply => state.apply(label, editor),
+        FormButton::Discard if state.session.is_stepped() => state.apply(label, editor),
         FormButton::Discard => {
             state.discard();
             true

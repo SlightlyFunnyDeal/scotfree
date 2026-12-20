@@ -1,0 +1,36 @@
+---
+source: src/tui/frames.rs
+expression: composed_frame(app)
+---
+╭──────────╮╭────────╮╭─────────╮╭───────╮╭──────╮                                                                              
+│1 Overview││2 Ledger││3 Compare││4 Tools││5 Plan│                                                                 no document  
+┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────
+╭ New plan ──────────╮╭ Review ────────────────────────────────────────────────────────────────────────────────────────────────╮
+│✓ Basics            ││                                                                                                        │
+│✓ Accounts          ││Check your answers                                                                                      │
+│✓ Income            ││Change anything before the plan is made; all of it can be changed later too.                            │
+│✓ Social Security   ││                                                                                                        │
+│✓ Spending          ││                                                                                                        │
+│● Review            ││▌ Basics                                                                                                │
+│                    ││    Filing status                                                                                       │
+│                    ││    Life stage                                                                                          │
+│                    ││    Your name                                                                                           │
+│                    ││    Birth year or date                                                                                  │
+│                    ││    State                      Another state, federal tax only                                          │
+│                    ││  Accounts                                                                                              │
+│                    ││    401(k), 403(b) or 457(b)                                                                            │
+│                    ││    Traditional IRA                                                                                     │
+│                    ││    Roth IRA                                                                                            │
+│                    ││    Health savings account                                                                              │
+│                    ││    Brokerage                                                                                           │
+│                    ││    Savings and checking                                                                                │
+│                    ││  Income                                                                                                │
+│                    ││    Retirement age             65, the default                                                          │
+│                    ││    Salary                                                                                              │
+│                    ││    A pension                                                                                           │
+│                    ││  Social Security                                                                                       │
+│                    ││    Social Security from       An estimate from your salary                                             │
+│                    ││    Working since              The year you turned 22                                                   │
+│                    ││                                                                                     [ Back ] [ Create ]│
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ↑↓ move  ⏎ change  q quit                                                                                   : commands  ? help

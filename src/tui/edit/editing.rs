@@ -4,7 +4,9 @@
 use std::ops::{Deref, DerefMut};
 
 use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut, Mut};
-use bevy_ecs::prelude::{Commands, Component, Entity, In, Query, Res, ResMut, Resource, World};
+use bevy_ecs::prelude::{
+    ChildOf, Commands, Component, Entity, In, Query, Res, ResMut, Resource, World,
+};
 use bevy_ecs::system::SystemParam;
 use bevy_input_focus::{FocusCause, InputFocus};
 use plurimus::ui::modal::ModalOpen;
@@ -17,11 +19,9 @@ use crate::client::forms::edit::{Entry, ItemEdit};
 use crate::tui::confirm::{Answer, Confirm};
 use crate::tui::hints::Hints;
 use crate::tui::journal;
-use crate::tui::nav::Page;
+use crate::tui::nav::FocusStop;
 use crate::tui::overlay::{self, Standing};
 use crate::tui::pane::Framed;
-use crate::tui::scope::KeyScope;
-use crate::tui::session::Session;
 
 /// What is opened: the item at a row, or a new one.
 #[derive(Clone, Copy)]
@@ -44,10 +44,13 @@ pub(super) struct Editing {
     pub(super) is_seeded: bool,
     /// Whether the keyboard is owed to the form's first field.
     pub(super) takes_keyboard: bool,
-    /// Whether the form stands where the shell shows nothing: the new
-    /// plan's, with no document beneath it. It then rests on itself, so
-    /// the shell's keys reach, and offers no way to cancel.
-    pub(super) is_alone: bool,
+    /// The node of a page the form is drawn in, for a form asked a step at
+    /// a time; `None` stands it over the page. A stepped form keeps what
+    /// is typed whichever way it is left.
+    pub(super) host: Option<Entity>,
+    /// Whether the keyboard rests on the stepped form itself rather than
+    /// in its fields, so the shell's plain keys reach until ⇥ goes in.
+    pub(super) rests: bool,
 }
 
 impl Deref for Editing {
@@ -77,7 +80,8 @@ impl Editing {
             form: None,
             is_seeded: false,
             takes_keyboard: false,
-            is_alone: false,
+            host: None,
+            rests: false,
         }
     }
 }
@@ -87,8 +91,8 @@ impl Editing {
 pub struct ItemForm;
 
 pub(super) const ITEM_HINTS: Hints = Hints(&[("⇥", "next"), ("⏎", "apply"), ("esc", "close")]);
-/// A form standing alone has nothing to leave it for.
-const ALONE_HINTS: Hints = Hints(&[("⏎", "edit")]);
+const STEPPED_HINTS: Hints = Hints(&[("⇥", "next"), ("⏎", "continue"), ("esc", "back")]);
+const RESTING_HINTS: Hints = Hints(&[("⇥", "in"), ("⏎", "continue")]);
 
 impl EditSession {
     pub fn is_dirty(&self) -> bool {
@@ -99,15 +103,15 @@ impl EditSession {
         self.0.as_ref().and_then(|editing| editing.table)
     }
 
-    /// Whether an item of `surface` is open.
-    pub fn is_over(&self, surface: Option<Page>) -> bool {
-        self.0
-            .as_ref()
-            .is_some_and(|editing| editing.ops.surface == surface)
-    }
-
     pub fn is_open(&self) -> bool {
         self.0.is_some()
+    }
+
+    /// Whether the open item is a step's, drawn in its page.
+    pub fn is_stepped(&self) -> bool {
+        self.0
+            .as_ref()
+            .is_some_and(|editing| editing.host.is_some())
     }
 
     /// Drops the item, edits and all: for a form whose page has gone.
@@ -121,7 +125,7 @@ impl EditSession {
 /// field.
 pub fn open_item(
     In((ops, table, slot)): In<(Ops, Option<Entity>, Slot)>,
-    (draft, shell): (Res<Draft>, Res<Session>),
+    draft: Res<Draft>,
     mut state: SessionFocus,
 ) {
     if ops.target == Target::Draft
@@ -132,8 +136,22 @@ pub fn open_item(
     }
     let mut editing = Editing::new(ops, table, slot, &draft);
     editing.takes_keyboard = true;
-    editing.is_alone = shell.is_empty();
     state.session.0 = Some(editing);
+}
+
+/// Opens `ops`'s one item a step at a time: its form drawn in `host`, a
+/// node of the page that asks it, the keyboard in its first field - or on
+/// the form itself where it `rests`.
+pub fn open_stepped(
+    In((ops, host, rests)): In<(Ops, Entity, bool)>,
+    draft: Res<Draft>,
+    mut session: ResMut<EditSession>,
+) {
+    let mut editing = Editing::new(ops, None, Slot::At(Row(0)), &draft);
+    editing.takes_keyboard = true;
+    editing.host = Some(host);
+    editing.rests = rests;
+    session.0 = Some(editing);
 }
 
 /// Stands the open item in a form over the page, and takes the form down
@@ -155,27 +173,31 @@ pub fn sync_item_form(
     if editing.form.is_some() {
         return;
     }
+    if let Some(host) = editing.host {
+        let form = commands
+            .spawn((build::stepped(), FocusStop, ChildOf(host)))
+            .id();
+        let hints = if editing.rests {
+            RESTING_HINTS
+        } else {
+            STEPPED_HINTS
+        };
+        commands.entity(form).insert(hints);
+        editing.form = Some(form);
+        build::spawn_form(&mut commands, form, editing.ops);
+        return;
+    }
     let Some(form) = standing.open(&mut commands) else {
         return;
     };
     editing.form = Some(form);
-    let hints = if editing.is_alone {
-        ALONE_HINTS
-    } else {
-        ITEM_HINTS
-    };
     commands.entity(form).insert((
         build::centred(),
         Framed::over(editing.title()),
         ModalOpen,
-        hints,
+        ITEM_HINTS,
     ));
-    // Alone, the shell's keys reach through the form as they did through
-    // the page it replaced; a field keeps only the plain ones.
-    if editing.is_alone {
-        commands.entity(form).remove::<KeyScope>();
-    }
-    build::spawn_form(&mut commands, form, editing.ops, editing.is_alone);
+    build::spawn_form(&mut commands, form, editing.ops);
 }
 
 /// Applies or discards the edits a question was asked about, as the

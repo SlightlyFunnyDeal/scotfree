@@ -46,11 +46,11 @@ pub use build::{FormButton, SHORTEST_FORM_ROWS, help_fits};
 pub use commands::{Importing, add, delete, import_earnings, record_statement};
 pub use domain::{Ops, page_of};
 pub use draft::{Draft, DraftEditor, redo, save, undo, write_draft};
-pub use editing::{EditSession, Slot, open_item};
+pub use editing::{EditSession, Slot, open_item, open_stepped};
 pub use sort::sort;
 #[cfg(test)]
 pub use table::DomainTable;
-pub use table::{Row, Turn, table_keys};
+pub use table::{OPEN_KEYS, Row, Turn, table_keys};
 
 use super::journal;
 use super::session::{Projected, Session};

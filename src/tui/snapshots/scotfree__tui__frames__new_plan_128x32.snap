@@ -5,32 +5,32 @@ expression: composed_frame(app)
 ╭──────────╮╭────────╮╭─────────╮╭───────╮╭──────╮                                                                              
 │1 Overview││2 Ledger││3 Compare││4 Tools││5 Plan│                                                                 no document  
 ┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────
-                              ╭ New plan ───────────────────────────────────────────────────────╮                               
-                              │Start from                           [ My own answers ▾ ]        │                               
-                              │Filing status                        [ None ▾ ]                  │                               
-                              │Life stage                           [ None ▾ ]                  │                               
-                              │Your name                            [                         ] │                               
-                              │Birth year or date                   [                         ] │                               
-                              │State                                [ Another state, federal … ]│                               
-                              │401(k), 403(b) or 457(b)             [ ]                         │                               
-                              │Traditional IRA                      [ ]                         │                               
-                              │Roth IRA                             [ ]                         │                               
-                              │Health savings account               [ ]                         │                               
-                              │Brokerage                            [ ]                         │                               
-                              │Savings and checking                 [ ]                         │                               
-                              │Retirement age                       [                         ] │                               
-                              │Salary                               [                         ] │                               
-                              │A pension                            [ ]                         │                               
-                              │Social Security from                 [ An estimate from your s… ]│                               
-                              │Working since                        [                         ] │                               
-                              │Claim age                            [                         ] │                               
-                              │By category                          [ ]                         │                               
-                              │Spending                             [                         ] │                               
-                              │─────────────────────────────────────────────────────────────────│                               
-                              │                                                                 │                               
-                              │                                                                 │                               
-                              │                                                                 │                               
-                              │─────────────────────────────────────────────────────────────────│                               
-                              │                                                       [ Create ]│                               
-                              ╰─────────────────────────────────────────────────────────────────╯                               
- ⏎ edit  q quit                                                                                              : commands  ? help
+╭ New plan ──────────╮╭ Basics ────────────────────────────────────────────────────────────────────────────────────────────────╮
+│● Basics            ││question 1 of 12  ━━──────────────────────                                                              │
+│2 Accounts          ││Who is this plan for?                                                                                   │
+│3 Income            ││Your filing status sets the tax brackets. A married couple filing jointly plans together.               │
+│4 Social Security   ││                                                                                                        │
+│5 Spending          ││Filing status   [ None ▾ ]                                                                              │
+│6 Review            ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││How you file your federal return. Married filing jointly adds a partner.                                │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││                                                                                   [ Back ] [ Continue ]│
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ⇥ next  ⏎ continue  esc back  q quit                                                                        : commands  ? help

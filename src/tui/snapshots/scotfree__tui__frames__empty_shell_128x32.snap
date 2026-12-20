@@ -5,32 +5,32 @@ expression: composed_frame(app)
 ╭──────────╮╭────────╮╭─────────╮╭───────╮╭──────╮                                                                              
 │1 Overview││2 Ledger││3 Compare││4 Tools││5 Plan│                                                                 no document  
 ┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────
-                              ╭ New plan ───────────────────────────────────────────────────────╮                               
-                              │Start from                           [ My own answers ▾ ]        │                               
-                              │Filing status                        [ None ▾ ]                  │                               
-                              │Life stage                           [ None ▾ ]                  │                               
-                              │Your name                            [                         ] │                               
-                              │Birth year or date                   [                         ] │                               
-                              │State                                [ Another state, federal … ]│                               
-                              │401(k), 403(b) or 457(b)             [ ]                         │                               
-                              │Traditional IRA                      [ ]                         │                               
-                              │Roth IRA                             [ ]                         │                               
-                              │Health savings account               [ ]                         │                               
-                              │Brokerage                            [ ]                         │                               
-                              │Savings and checking                 [ ]                         │                               
-                              │Retirement age                       [                         ] │                               
-                              │Salary                               [                         ] │                               
-                              │A pension                            [ ]                         │                               
-                              │Social Security from                 [ An estimate from your s… ]│                               
-                              │Working since                        [                         ] │                               
-                              │Claim age                            [                         ] │                               
-                              │By category                          [ ]                         │                               
-                              │Spending                             [                         ] │                               
-                              │─────────────────────────────────────────────────────────────────│                               
-                              │                                                                 │                               
-                              │                                                                 │                               
-                              │                                                                 │                               
-                              │─────────────────────────────────────────────────────────────────│                               
-                              │                                                       [ Create ]│                               
-                              ╰─────────────────────────────────────────────────────────────────╯                               
- ⏎ edit  q quit                                                                                              : commands  ? help
+╭ New plan ──────────╮╭ Welcome ───────────────────────────────────────────────────────────────────────────────────────────────╮
+│1 Basics            ││                                                                                                        │
+│2 Accounts          ││Welcome to ScotFree                                                                                     │
+│3 Income            ││A retirement planner that runs on your own device. Describe your household once, and ScotFree works out │
+│4 Social Security   ││every year from now to the end of the plan, taxes and all. A few short questions make a first plan; skip│
+│5 Spending          ││any you are unsure of, and change anything later.                                                       │
+│6 Review            ││                                                                                                        │
+│                    ││Every year, taxed                                                                                       │
+│                    ││Federal and state income tax and Social Security, worked out year by year to the plan's end.            │
+│                    ││Many markets                                                                                            │
+│                    ││Your plan run through many random markets and every stretch of market history, to show how surely the   │
+│                    ││money lasts.                                                                                            │
+│                    ││Better choices                                                                                          │
+│                    ││Searches for a Roth conversion ladder, Social Security claim ages, a withdrawal order, the most you     │
+│                    ││could spend and the earliest you could retire.                                                          │
+│                    ││Yours alone                                                                                             │
+│                    ││No account and no server: your plans stay on your own device.                                           │
+│                    ││[ Open a plan ]                                                                                         │
+│                    ││                                                                                                        │
+│                    ││Start from   [ My own answers ▾ ]                                                                       │
+│                    ││                                                                                                        │
+│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││                                                                                            [ Continue ]│
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ⇥ in  ⏎ continue  q quit                                                                                    : commands  ? help

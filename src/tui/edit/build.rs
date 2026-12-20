@@ -148,10 +148,17 @@ pub struct HelpFoot;
 #[derive(Component, Debug)]
 pub struct Said(pub Line<'static>);
 
+/// The node a stepped form is drawn in, filling what its page leaves it.
+pub fn stepped() -> Node {
+    Node {
+        flex_direction: FlexDirection::Column,
+        ..growing()
+    }
+}
+
 /// Makes `form` the form over `ops`: a row per field, and the buttons that
-/// apply or discard the item - `is_alone` where it stands with nothing to
-/// cancel back to.
-pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_alone: bool) {
+/// apply or discard the item.
+pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops) {
     let label_cols = label_cols(ops.fields);
     commands
         .entity(form)
@@ -193,7 +200,7 @@ pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_alone: boo
         ChildOf(form),
     ));
     commands.spawn((rule(), ChildOf(form)));
-    spawn_buttons(commands, form, ops.actions, is_alone);
+    spawn_buttons(commands, form, ops.actions);
 }
 
 /// A row naming the group of the fields below it, which takes no focus.
@@ -247,19 +254,14 @@ fn spawn_row(
     row
 }
 
-/// The buttons at the form's foot; a form standing alone has nothing to
-/// discard back to, so only the one that applies.
-fn spawn_buttons(
-    commands: &mut Commands,
-    form: Entity,
-    actions: [&'static str; 2],
-    is_alone: bool,
-) {
+/// The buttons at the form's foot; an action with no words is not
+/// offered.
+fn spawn_buttons(commands: &mut Commands, form: Entity, actions: [&'static str; 2]) {
     let row = spawn_button_row(commands, form);
     for (which, label) in [FormButton::Discard, FormButton::Apply]
         .into_iter()
         .zip(actions)
-        .filter(|(which, _)| !(is_alone && *which == FormButton::Discard))
+        .filter(|(_, label)| !label.is_empty())
     {
         let mut spawned = commands.spawn((
             button(label),

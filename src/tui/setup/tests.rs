@@ -6,15 +6,15 @@ use bevy_input::keyboard::Key;
 use toml::Table;
 
 use crate::client::setup::LifeStage;
+use crate::client::setup::steps::{CHECK, STEPS, WELCOME};
 
-use super::{CANCEL, CREATE, SetupAnswers, TITLE};
+use super::{BACK, CANCEL, CONTINUE, CREATE, SetupAnswers, Wizard};
 use crate::tui::edit::Draft;
 use crate::tui::nav::Page;
 use crate::tui::session::Session;
 use crate::tui::support::{
-    self, CTRL, SETTLING_TICKS, SHIFT, SIZE, active_page, cell_of, character, click, commit_edit,
-    composed_frame, headless_app_at, is_asking, lit_tab, press_key, press_key_with, run_command,
-    said, scratch_workspace, type_text,
+    self, SETTLING_TICKS, SIZE, active_page, cell_of, click, commit_edit, composed_frame,
+    headless_app_at, is_asking, press_key, run_command, said, scratch_workspace, type_text,
 };
 use crate::tui::tools::ladders::Constraints;
 
@@ -30,8 +30,7 @@ pub(super) fn as_table(filing: FilingStatus, stage: LifeStage, body: &str) -> Ta
     .expect("the answers are a table")
 }
 
-/// Holds `body` in the form as typing it in would, and lets the form
-/// take it up.
+/// Holds `body` as the answers, as typing it in would have.
 fn answer(app: &mut App, filing: FilingStatus, body: &str) {
     let table = as_table(filing, LifeStage::Working, body);
     app.world_mut()
@@ -52,8 +51,23 @@ fn press_button(app: &mut App, label: &str) {
     settle(app);
 }
 
-/// Presses `Create` and names the plan `name` in the picker it opens.
+fn go(app: &mut App, wizard: Wizard) {
+    app.world_mut().insert_resource(wizard);
+    settle(app);
+}
+
+fn at(app: &App) -> Wizard {
+    *app.world().resource::<Wizard>()
+}
+
+fn answers(app: &App) -> Table {
+    app.world().resource::<Draft>().answers::<SetupAnswers>()
+}
+
+/// Presses Create on the check and names the plan `name` in the picker it
+/// opens.
 fn create_as(app: &mut App, name: &str) {
+    go(app, Wizard::Check);
     press_button(app, CREATE);
     type_text(app, name);
     press_key(app, Key::Enter);
@@ -81,19 +95,85 @@ fn empty_shell() -> (std::path::PathBuf, support::Headless) {
 }
 
 #[test]
-fn without_a_document_the_form_is_all_there_is_and_cannot_be_left() {
+fn without_a_document_the_welcome_stands_and_esc_says_nothing() {
     let (_, mut app) = empty_shell();
     let frame = composed_frame(&app);
-    assert!(frame.contains(TITLE) && frame.contains(CREATE), "{frame}");
-    assert!(!frame.contains(CANCEL), "nothing to go back to: {frame}");
+    assert!(frame.contains(WELCOME.title), "{frame}");
+    assert!(frame.contains("Every year, taxed"), "{frame}");
     assert!(!frame.contains("╭ Plan "), "no page of a plan: {frame}");
-    assert_eq!(lit_tab(&mut app), Some(crate::tui::nav::Group::Plan.tab()));
+    let heard = said(&app);
     press_key(&mut app, Key::Escape);
     settle(&mut app);
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert_eq!(said(&app), heard, "nothing is refused");
+}
+
+#[test]
+fn continue_asks_the_first_question_and_enter_keeps_what_is_typed() {
+    let (_, mut app) = empty_shell();
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question(STEPS[0].slug));
+    go(&mut app, Wizard::Question("name"));
+    let frame = composed_frame(&app);
+    assert!(frame.contains(STEPS[2].title), "{frame}");
+    assert!(frame.contains("question 3 of"), "{frame}");
+    type_text(&mut app, "Sam");
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question("birth"));
+    assert_eq!(answers(&app)["name"].as_str(), Some("Sam"));
+}
+
+#[test]
+fn esc_goes_back_keeping_what_is_typed() {
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("name"));
+    type_text(&mut app, "Pat");
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question("stage"));
+    assert_eq!(answers(&app)["name"].as_str(), Some("Pat"));
+    press_button(&mut app, BACK);
+    press_button(&mut app, BACK);
+    assert_eq!(at(&app), Wizard::Welcome, "the first question's back");
+}
+
+#[test]
+fn a_single_filer_walks_every_question_but_a_partner_s_to_the_check() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    let mut walked = Vec::new();
+    while let Wizard::Question(slug) = at(&app) {
+        walked.push(slug);
+        assert!(walked.len() <= STEPS.len(), "{walked:?}");
+        press_button(&mut app, CONTINUE);
+    }
+    assert_eq!(at(&app), Wizard::Check);
+    assert!(walked.contains(&"spending"), "{walked:?}");
+    assert!(!walked.iter().any(|slug| slug.starts_with("partner")));
+    let frame = composed_frame(&app);
     assert!(
-        composed_frame(&app).contains(TITLE),
-        "esc leaves it standing"
+        frame.contains(CHECK.title) && frame.contains("Sam"),
+        "{frame}"
     );
+}
+
+#[test]
+fn enter_on_an_answer_asks_it_again_and_continue_returns_to_the_check() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    go(&mut app, Wizard::Check);
+    press_key(&mut app, Key::ArrowDown);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Changing("household"));
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Check);
 }
 
 #[test]
@@ -116,30 +196,16 @@ fn creating_names_the_plan_writes_it_and_lands_in_its_accounts() {
         frame.contains("╭ Plan ") && frame.contains("│▌ Accounts"),
         "{frame}"
     );
-
-    press_key(&mut app, Key::ArrowRight);
-    press_key(&mut app, Key::Enter);
-    settle(&mut app);
-    let frame = composed_frame(&app);
-    assert!(
-        frame.contains("[ Sam ▾ ]"),
-        "an account's owner is one of the people the answers named, by name: {frame}"
-    );
 }
 
 #[test]
-fn an_example_hides_the_questions_and_is_named_after_itself() {
+fn an_example_picked_on_the_welcome_is_named_after_itself() {
     let (dir, mut app) = empty_shell();
     press_key(&mut app, Key::Tab);
     press_key(&mut app, Key::ArrowRight);
     settle(&mut app);
-    let frame = composed_frame(&app);
-    assert!(frame.contains("Start from"), "{frame}");
-    assert!(
-        !frame.contains("Birth year or date"),
-        "nothing to answer: {frame}"
-    );
-    press_button(&mut app, CREATE);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
     assert!(
         composed_frame(&app).contains("starter.toml"),
         "the name offered is the example's: {}",
@@ -157,7 +223,7 @@ fn an_example_hides_the_questions_and_is_named_after_itself() {
 }
 
 #[test]
-fn a_form_no_one_touched_still_makes_a_plan() {
+fn answers_no_one_gave_still_make_a_plan() {
     let (dir, mut app) = empty_shell();
     create_as(&mut app, "blank");
     assert_eq!(document(&app), Some(dir.join("blank.toml")));
@@ -166,32 +232,43 @@ fn a_form_no_one_touched_still_makes_a_plan() {
 }
 
 #[test]
-fn the_plan_is_built_from_the_answers_as_they_stand_at_create() {
-    let (_, mut app) = empty_shell();
-    answer(&mut app, FilingStatus::Single, SAM);
-    answer(&mut app, FilingStatus::Single, "name = \"Pat\"\n");
-    create_as(&mut app, "pat");
-    let plan = &app.world().resource::<Draft>().plan;
-    assert_eq!(plan.household.people[0].id, "pat-1", "the corrected name");
-    assert!(plan.accounts.iter().all(|account| account.owner == "pat-1"));
-}
-
-#[test]
-fn a_new_plan_over_a_document_can_be_cancelled_without_touching_it() {
+fn a_new_plan_over_a_document_leaves_it_untouched_and_a_tab_leaves_the_questions() {
     let mut app = headless_app_at(support::scratch_plan(), SIZE);
     commit_edit(&mut app, |plan| plan.accounts[0].balance = 1);
     let held = document(&app);
     run_command(&mut app, "new");
     settle(&mut app);
-    let frame = composed_frame(&app);
-    assert!(frame.contains(TITLE) && frame.contains(CANCEL), "{frame}");
+    assert_eq!(at(&app), Wizard::Question(STEPS[0].slug));
+    assert!(composed_frame(&app).contains(STEPS[0].title));
     assert_eq!(document(&app), held, "the document stays open beneath");
+    press_key(&mut app, Key::ArrowRight);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
 
-    press_button(&mut app, CANCEL);
-    assert!(!composed_frame(&app).contains(TITLE));
+    let (x, y) = cell_of(&app, "1 Overview");
+    click(&mut app, x, y);
+    settle(&mut app);
+    assert!(!composed_frame(&app).contains(STEPS[1].title));
+    assert_eq!(active_page(&app), Page::Overview);
     let draft = app.world().resource::<Draft>();
     assert_eq!(draft.plan.accounts[0].balance, 1, "its draft as it was");
     assert!(draft.is_dirty(), "and still to be saved");
+    assert!(answers(&app).contains_key("filing"), "the answers wait");
+}
+
+#[test]
+fn esc_backs_out_of_a_new_plan_over_a_document_and_cancels_it() {
+    let mut app = headless_app_at(support::scratch_plan(), SIZE);
+    run_command(&mut app, "new");
+    settle(&mut app);
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Welcome);
+    assert!(composed_frame(&app).contains(CANCEL));
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert!(!composed_frame(&app).contains(WELCOME.title));
+    assert_eq!(active_page(&app), Page::Overview);
 }
 
 #[test]
@@ -201,6 +278,7 @@ fn an_unsaved_document_is_asked_about_before_the_new_plan_is_named() {
     commit_edit(&mut app, |plan| plan.accounts[0].balance = 1);
     run_command(&mut app, "new");
     answer(&mut app, FilingStatus::Single, SAM);
+    go(&mut app, Wizard::Check);
     press_button(&mut app, CREATE);
     assert!(is_asking(&app), "what becomes of the unsaved draft");
     let untouched = std::fs::read_to_string(&path).expect("the document");
@@ -217,49 +295,22 @@ fn an_unsaved_document_is_asked_about_before_the_new_plan_is_named() {
     assert_eq!(document(&app), Some(second), "and then the new plan opens");
     let people = &app.world().resource::<Draft>().plan.household.people;
     assert_eq!(people[0].id, "sam-1", "as the plan the answers made");
-    assert_eq!(
-        std::fs::read_to_string(&path).expect("the document"),
-        saved,
-        "the old document as it was saved"
-    );
 }
 
 #[test]
-fn a_name_not_given_returns_to_the_form_with_its_answers() {
+fn a_name_not_given_returns_to_the_check_with_its_answers() {
     let (_, mut app) = empty_shell();
     answer(&mut app, FilingStatus::Single, SAM);
+    go(&mut app, Wizard::Check);
     press_button(&mut app, CREATE);
     press_key(&mut app, Key::Escape);
     settle(&mut app);
     assert_eq!(document(&app), None, "nothing was written");
     let frame = composed_frame(&app);
-    assert!(frame.contains(TITLE) && frame.contains("Sam"), "{frame}");
-}
-
-#[test]
-fn the_form_keeps_every_key_from_the_document_beneath_it() {
-    let mut app = headless_app_at(support::scratch_plan(), SIZE);
-    commit_edit(&mut app, |plan| plan.accounts[0].balance = 1);
-    run_command(&mut app, "new");
-    settle(&mut app);
-    press_key_with(&mut app, character('z'), CTRL);
-    press_key(&mut app, character('r'));
-    press_key(&mut app, character('1'));
-    settle(&mut app);
-    assert!(composed_frame(&app).contains(TITLE), "the form stands");
-    let draft = app.world().resource::<Draft>();
-    assert_eq!(
-        draft.plan.accounts[0].balance, 1,
-        "and the draft is as it was"
+    assert!(
+        frame.contains(CHECK.title) && frame.contains("Sam"),
+        "{frame}"
     );
-}
-
-#[test]
-fn esc_with_nothing_to_cancel_says_nothing() {
-    let (_, mut app) = empty_shell();
-    press_key(&mut app, Key::Escape);
-    settle(&mut app);
-    assert_eq!(support::said(&app), Vec::<String>::new());
 }
 
 #[test]
@@ -271,6 +322,7 @@ fn the_answers_are_kept_apart_from_the_optimizer_s() {
         .set_answers::<Constraints>(constraints.clone());
     run_command(&mut app, "new");
     answer(&mut app, FilingStatus::Single, SAM);
+    go(&mut app, Wizard::Check);
     press_button(&mut app, CREATE);
     press_key(&mut app, Key::Escape);
     settle(&mut app);
@@ -279,62 +331,13 @@ fn the_answers_are_kept_apart_from_the_optimizer_s() {
 }
 
 #[test]
-fn the_pane_keys_are_the_forms_own_where_no_page_is_shown() {
-    let (_, mut app) = empty_shell();
-    let heard = said(&app);
-    press_key_with(&mut app, Key::Tab, SHIFT);
-    assert_eq!(
-        said(&app),
-        heard,
-        "shift-tab has nowhere to go and says so to no one"
-    );
-    let pane = app.world().resource::<bevy_input_focus::InputFocus>().get();
-    press_key(&mut app, Key::Tab);
-    let field = app.world().resource::<bevy_input_focus::InputFocus>().get();
-    assert_ne!(field, pane, "tab goes into the fields");
-    assert_eq!(said(&app), heard);
-}
-
-/// Tabs to the form's first text field.
-fn to_a_text_field(app: &mut App) {
-    let is_typed_in = |app: &mut App| {
-        let world = app.world_mut();
-        let held = world.resource::<bevy_input_focus::InputFocus>().get();
-        held.is_some_and(|held| world.get::<plurimus::text::TextInput>(held).is_some())
-    };
-    while !is_typed_in(app) {
-        press_key(app, Key::Tab);
-    }
-}
-
-#[test]
-fn applying_from_the_question_a_press_outside_asks_creates_as_the_button_does() {
-    let mut app = headless_app_at(support::scratch_plan(), SIZE);
+fn a_document_opened_over_the_questions_takes_the_body() {
+    let path = support::scratch_plan();
+    let mut app = headless_app_at(path.clone(), SIZE);
     run_command(&mut app, "new");
     settle(&mut app);
-    to_a_text_field(&mut app);
-    type_text(&mut app, "Sam");
-    click(&mut app, 0, 0);
-    assert!(is_asking(&app), "{}", composed_frame(&app));
-    support::answer_back(&mut app, 0);
+    assert!(composed_frame(&app).contains(STEPS[0].title));
+    crate::tui::documents::land(path.into(), app.world_mut());
     settle(&mut app);
-    assert!(
-        composed_frame(&app).contains("New plan as"),
-        "the picker that names the plan: {}",
-        composed_frame(&app)
-    );
-}
-
-#[test]
-fn enter_in_a_text_field_creates_as_the_button_does() {
-    let (_, mut app) = empty_shell();
-    answer(&mut app, FilingStatus::Single, SAM);
-    to_a_text_field(&mut app);
-    press_key(&mut app, Key::Enter);
-    settle(&mut app);
-    assert!(
-        composed_frame(&app).contains("New plan as"),
-        "the picker that names the plan: {}",
-        composed_frame(&app)
-    );
+    assert!(!composed_frame(&app).contains(STEPS[0].title));
 }

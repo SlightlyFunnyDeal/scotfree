@@ -1,45 +1,100 @@
-//! Starting a plan: one form asking a household's shape, standing over
-//! the shell while it holds no document and whenever a new plan is asked
-//! for over one. Creating it builds the plan, names it, and opens it.
+//! Starting a plan: a page asking a household's shape a question at a
+//! time, between a welcome and a check of the answers. It stands while
+//! the shell holds no document, and over one whenever a new plan is asked
+//! for. Creating the plan names it, writes it and opens it.
 
+mod check;
+mod page;
+
+use crate::client::setup::steps::{self, Step};
 use crate::client::setup::{self, FIELDS, SetupAnswers};
 
 use std::path::PathBuf;
 
 use crate::engine::plan::Plan;
 use bevy_app::{App, Update};
-use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{Commands, Entity, In, IntoScheduleConfigs, Res, ResMut, Resource, World};
+use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut};
+use bevy_ecs::prelude::{Commands, In, IntoScheduleConfigs, Res, ResMut, Resource, World};
 
 use super::command::Outcome;
 use super::confirm::{Answer, Confirm};
 use super::documents::{self, Browsing};
-use super::edit::{self, Draft, EditSession, FormButton, Ops, Row, Slot};
+use super::edit::{self, Draft, EditSession, FormButton, Ops};
 use super::journal;
-use super::nav::{Group, LastShown, PageSystems};
+use super::nav::{Composing, Group, LastShown, PageSystems, ShownSurface};
 use super::overlay;
 use super::session::{Session, Today};
 use super::sidebar;
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Composed>();
-    app.add_systems(Update, land_in_the_plan.in_set(PageSystems::Turn));
-    app.add_systems(Update, keep_the_form_up.before(edit::EditSystems::Seed));
+    app.init_resource::<Wizard>();
+    app.add_plugins(page::plugin);
+    app.add_systems(
+        Update,
+        (leave_for_a_document, land_in_the_plan).in_set(PageSystems::Turn),
+    );
+    app.add_systems(
+        Update,
+        (page::rebuild, keep_the_step_open)
+            .chain()
+            .before(edit::EditSystems::Seed),
+    );
 }
 
 const TITLE: &str = "New plan";
+const BACK: &str = "Back";
+const CONTINUE: &str = "Continue";
 const CANCEL: &str = "Cancel";
+const OPEN: &str = "Open a plan";
 const CREATE: &str = "Create";
 
-/// The form stands over whatever the shell shows, so it is of no page.
-const OPS: Ops = Ops::tool::<SetupAnswers>(None, TITLE, FIELDS).acting([CANCEL, CREATE], act);
+/// Where the questions stand: the welcome, a question, a question gone
+/// back to from the check, or the check.
+#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
+enum Wizard {
+    #[default]
+    Welcome,
+    Question(&'static str),
+    /// A question asked again from the check, which either button
+    /// returns to.
+    Changing(&'static str),
+    Check,
+}
+
+impl Wizard {
+    /// The question on show, where one is.
+    fn step(self) -> Option<&'static Step> {
+        match self {
+            Self::Question(slug) | Self::Changing(slug) => {
+                steps::STEPS.iter().find(|step| step.slug == slug)
+            }
+            Self::Welcome | Self::Check => None,
+        }
+    }
+
+    /// The form the screen asks its answers in: the welcome's pick of a
+    /// start, which cancels back to a document where one is open, or the
+    /// question's fields.
+    fn ops(self, is_over_a_document: bool) -> Option<Ops> {
+        if self == Self::Welcome {
+            let start = Ops::tool::<SetupAnswers>(None, TITLE, &FIELDS[..1]);
+            let cancel = if is_over_a_document { CANCEL } else { "" };
+            return Some(start.acting([cancel, CONTINUE], act));
+        }
+        let step = self.step()?;
+        let first = FIELDS.iter().position(|spec| spec.key == step.keys[0])?;
+        let fields = &FIELDS[first..first + step.keys.len()];
+        let ops = Ops::tool::<SetupAnswers>(None, step.title, fields);
+        Some(ops.acting([BACK, CONTINUE], act))
+    }
+}
+
+/// Every field's help says what it means in the rows a form keeps.
 const _: () = assert!(
-    edit::help_fits(OPS.form.fields),
+    edit::help_fits(FIELDS),
     "a field's help is missing or too long"
 );
-
-/// The form's one item: the answers as they stand.
-const SETUP_ITEM: (Ops, Option<Entity>, Slot) = (OPS, None, Slot::At(Row(0)));
 
 /// The plan the answers made, and the file it was written to, held from
 /// the moment it is built until the shell has opened it.
@@ -51,57 +106,117 @@ struct Composed {
     written: Option<PathBuf>,
 }
 
-/// The `new` command: the form stands over the shell, the document
-/// staying open beneath it until a new one takes its place.
-pub fn compose(mut commands: Commands) -> Outcome {
-    open(&mut commands);
+/// The `new` command: the questions stand over the shell from the first,
+/// the document staying open beneath until a new one takes its place.
+pub fn compose(world: &mut World) -> Outcome {
+    world.resource_mut::<EditSession>().close();
+    world.insert_resource(Composing(true));
+    let asked = steps::asked(&world.resource::<Draft>().answers::<SetupAnswers>());
+    let first = asked
+        .first()
+        .map_or(Wizard::Check, |step| Wizard::Question(step.slug));
+    world.insert_resource(first);
     Outcome::Done
 }
 
-fn open(commands: &mut Commands) {
-    commands.run_system_cached_with(edit::open_item, SETUP_ITEM);
-}
-
-/// What the form's buttons come to once they have done a form's own work.
-fn act(which: FormButton, commands: &mut Commands) {
-    if which == FormButton::Apply {
-        commands.run_system_cached(create);
+/// A document opened takes the body from the questions.
+fn leave_for_a_document(session: Res<Session>, mut composing: ResMut<Composing>) {
+    if session.is_changed() && !session.is_empty() {
+        composing.set_if_neq(Composing(false));
     }
 }
 
-/// Without a document the form is all there is, so it stands whenever
-/// nothing does - the picker a launch opens has first say, asked of the
-/// picker itself since it stands a frame after it is opened; a document
-/// opening takes it down.
-fn keep_the_form_up(
-    (session, overlays, browsing): (Res<Session>, Res<overlay::Focus>, Res<Browsing>),
+/// Whether the questions are on show.
+fn stands(shown: &ShownSurface) -> bool {
+    shown.surface().is_none()
+}
+
+/// The screen's form is open whenever the questions stand and nothing
+/// stands over them - the picker a launch opens has first say, asked of
+/// the picker itself since it stands a frame after it is opened. A
+/// step's form whose page has gone is dropped.
+fn keep_the_step_open(
+    (shown, wizard, overlays, browsing, session): (
+        ShownSurface,
+        Res<Wizard>,
+        Res<overlay::Focus>,
+        Res<Browsing>,
+        Res<Session>,
+    ),
+    host: Res<page::Host>,
     mut editing: ResMut<EditSession>,
     mut commands: Commands,
 ) {
-    if session.is_empty() {
-        if !editing.is_open() && overlays.is_clear() && !browsing.is_open() {
-            open(&mut commands);
+    if !stands(&shown) {
+        if editing.is_stepped() {
+            editing.close();
         }
-    } else if session.is_changed() && editing.is_over(None) {
-        editing.close();
+        return;
+    }
+    if editing.is_open() || !overlays.is_clear() || browsing.is_open() {
+        return;
+    }
+    // The welcome rests on its form, so the shell's keys reach from the
+    // first screen; a question takes the keyboard into its fields.
+    let rests = *wizard == Wizard::Welcome;
+    if let (Some(ops), Some(host)) = (wizard.ops(!session.is_empty()), host.0) {
+        commands.run_system_cached_with(edit::open_stepped, (ops, host, rests));
     }
 }
 
-/// Builds the plan the answers describe and stands the form again, for
-/// the question of what to call it to be asked over - once what is to
-/// become of a draft the open document does not hold is known. Nothing
-/// reaches disk, and no document is left, before then.
+/// What a screen's buttons come to once the answers are held.
+fn act(which: FormButton, commands: &mut Commands) {
+    commands.queue(move |world: &mut World| {
+        let wizard = *world.resource::<Wizard>();
+        let answers = world.resource::<Draft>().answers::<SetupAnswers>();
+        let asked = steps::asked(&answers);
+        let next = match (wizard, which) {
+            (Wizard::Welcome, FormButton::Discard) => {
+                world.insert_resource(Composing(false));
+                return;
+            }
+            (Wizard::Welcome, FormButton::Apply) if answers.contains_key("example") => {
+                create(world);
+                return;
+            }
+            (Wizard::Changing(_), _) => Wizard::Check,
+            (_, FormButton::Apply) => to_next(wizard, &asked),
+            (_, FormButton::Discard) => to_previous(wizard, &asked),
+        };
+        world.insert_resource(next);
+    });
+}
+
+/// The screen after `wizard` among the steps `asked`.
+fn to_next(wizard: Wizard, asked: &[&'static Step]) -> Wizard {
+    let after = match wizard.step() {
+        Some(step) => steps::around(asked, step.slug).and_then(|place| place.after),
+        None => asked.first().map(|step| step.slug),
+    };
+    after.map_or(Wizard::Check, Wizard::Question)
+}
+
+/// The screen before `wizard` among the steps `asked`.
+fn to_previous(wizard: Wizard, asked: &[&'static Step]) -> Wizard {
+    let before = match wizard.step() {
+        Some(step) => steps::around(asked, step.slug).and_then(|place| place.before),
+        None => asked.last().map(|step| step.slug),
+    };
+    before.map_or(Wizard::Welcome, Wizard::Question)
+}
+
+/// Builds the plan the answers describe and asks what to call it - once
+/// what is to become of a draft the open document does not hold is known.
+/// Nothing reaches disk, and no document is left, before then.
 fn create(world: &mut World) {
     let answers = world.resource::<Draft>().answers::<SetupAnswers>();
     let start_year = world.resource::<Today>().0;
     let tables = &world.resource::<Session>().tables;
-    let built = setup::compose(answers, start_year, tables);
-    match built {
+    match setup::compose(answers, start_year, tables) {
         Ok((plan, named)) => {
             let mut composed = world.resource_mut::<Composed>();
             composed.plan = Some(plan);
             composed.named = named;
-            let _ = world.run_system_cached_with(edit::open_item, SETUP_ITEM);
             let _ = world.run_system_cached(name_the_plan);
         }
         Err(message) => journal::warn(message),
@@ -160,7 +275,8 @@ pub fn write_new(In(path): In<PathBuf>, world: &mut World) {
 }
 
 /// The file the plan was written to is the document: the shell is in the
-/// plan's tab, the keyboard on its sidebar.
+/// plan's tab, the keyboard on its sidebar, and the next new plan starts
+/// from the welcome.
 fn land_in_the_plan(
     session: Res<Session>,
     mut composed: ResMut<Composed>,
@@ -175,6 +291,7 @@ fn land_in_the_plan(
     }
     *composed = Composed::default();
     *last = LastShown::default();
+    commands.insert_resource(Wizard::Welcome);
     commands.queue(|world: &mut World| {
         let _ = sidebar::enter(world, Group::Plan);
     });

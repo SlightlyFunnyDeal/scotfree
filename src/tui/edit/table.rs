@@ -66,7 +66,7 @@ impl Turn<'_, '_> {
     }
 }
 
-pub(super) const OPEN_KEYS: &[(KeyBinding, ())] = &[(KeyBinding::new(Key::Enter), ())];
+pub const OPEN_KEYS: &[(KeyBinding, ())] = &[(KeyBinding::new(Key::Enter), ())];
 
 /// The table's keys, without the column moves a row-selecting table has no
 /// use for, and without Enter: a press selects a row as Enter would, and

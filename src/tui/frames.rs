@@ -6,6 +6,8 @@ use bevy_ecs::prelude::Mut;
 use bevy_input::keyboard::Key;
 use plurimus::terminal::TerminalSize;
 
+use crate::client::setup::steps::CHECK;
+
 use super::compare::Compared;
 use super::edit::tests::open;
 use super::nav::Page;
@@ -106,16 +108,27 @@ fn the_overview_draws_what_needs_attention() {
     }
 }
 
-/// The form a new plan is composed in, with no document beneath it.
+/// The new plan's first question, past the welcome, and the check its
+/// last question continues to, with no document beneath them.
 #[test]
-fn the_new_plan_form_draws_its_frame() {
-    for size in [SIZE, ROOMY] {
-        let mut app = headless_app_at(scratch_workspace(super::support::TEST_PLAN), size);
-        press_key(&mut app, Key::Escape);
+fn the_new_plan_questions_draw_their_frames() {
+    let settle = |app: &mut App| {
         for _ in 0..SETTLING_TICKS {
             app.update();
         }
+    };
+    for size in [SIZE, ROOMY] {
+        let mut app = headless_app_at(scratch_workspace(super::support::TEST_PLAN), size);
+        press_key(&mut app, Key::Escape);
+        settle(&mut app);
+        press_key(&mut app, Key::Enter);
+        settle(&mut app);
         assert_frame("new_plan", size, &app);
+        while !composed_frame(&app).contains(CHECK.title) {
+            press_key(&mut app, Key::Enter);
+            settle(&mut app);
+        }
+        assert_frame("new_plan_check", size, &app);
     }
 }
 
