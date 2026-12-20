@@ -116,10 +116,11 @@ impl Answered<'_> {
                 .saturating_add(i16::from(retirement_age))
                 .min(household.start_year),
         };
-        let benefit = match self.social_security {
-            Some(figure) if figure > 0 => Benefit::Stated(figure),
-            Some(_) => Benefit::None,
-            None => career(household, salary, started..=stopped - 1),
+        let benefit = match (self.earnings, self.social_security) {
+            (Some(record), _) => Benefit::Computed(record.clone()),
+            (None, Some(figure)) if figure > 0 => Benefit::Stated(figure),
+            (None, Some(_)) => Benefit::None,
+            (None, None) => career(household, salary, started..=stopped - 1),
         };
         Member {
             id: id_of(self.name.unwrap_or_default(), taken),

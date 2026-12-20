@@ -7,6 +7,7 @@ pub mod generate;
 #[cfg(test)]
 mod generate_tests;
 mod holdings;
+pub mod statement;
 pub mod steps;
 
 pub use examples::EXAMPLES;
@@ -14,6 +15,8 @@ pub use fields::FIELDS;
 pub use steps::STEPS;
 
 use crate::engine::params::TaxTables;
+use std::collections::BTreeMap;
+
 use crate::engine::plan::{Dollars, FilingStatus, Plan, PlanDate};
 use serde::Deserialize;
 use toml::Table;
@@ -150,6 +153,9 @@ pub struct SetupAnswers {
     partner_benefit_from: Option<BenefitFrom>,
     partner_social_security: Option<Dollars>,
     partner_working_since: Option<i16>,
+    /// The earnings record a statement read, which no field shows.
+    earnings: Option<BTreeMap<i16, Dollars>>,
+    partner_earnings: Option<BTreeMap<i16, Dollars>>,
     claim_age: Option<u8>,
     partner_claim_age: Option<u8>,
     spending_by_category: Option<bool>,
@@ -169,6 +175,9 @@ struct Answered<'a> {
     working_since: Option<i16>,
     salary: Option<Dollars>,
     social_security: Option<Dollars>,
+    /// The record a statement read, where the statement is the benefit's
+    /// source.
+    earnings: Option<&'a BTreeMap<i16, Dollars>>,
     claim_age: Option<u8>,
     held: Held,
 }
@@ -210,6 +219,7 @@ impl SetupAnswers {
             working_since: self.working_since,
             salary: self.salary,
             social_security: Self::stated(self.benefit_from, self.social_security),
+            earnings: Self::read(self.benefit_from, self.earnings.as_ref()),
             claim_age: self.claim_age,
             held: Held {
                 workplace: workplace.then(|| self.workplace.unwrap_or_default()),
@@ -239,6 +249,7 @@ impl SetupAnswers {
             working_since: self.partner_working_since,
             salary: self.partner_salary,
             social_security: Self::stated(self.partner_benefit_from, self.partner_social_security),
+            earnings: Self::read(self.partner_benefit_from, self.partner_earnings.as_ref()),
             claim_age: self.partner_claim_age,
             held: Held {
                 workplace: workplace
@@ -268,6 +279,16 @@ impl SetupAnswers {
             Some(BenefitFrom::Figure) | None => figure,
             Some(BenefitFrom::Statement) => None,
         }
+    }
+
+    /// A statement's record counts where the statement is the source
+    /// picked and it holds a year.
+    fn read(
+        from: Option<BenefitFrom>,
+        record: Option<&BTreeMap<i16, Dollars>>,
+    ) -> Option<&BTreeMap<i16, Dollars>> {
+        let record = record.filter(|record| !record.is_empty());
+        record.filter(|_| from == Some(BenefitFrom::Statement))
     }
 }
 

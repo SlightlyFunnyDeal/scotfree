@@ -4,6 +4,7 @@ use crate::client::draft::Draft;
 use crate::client::forms::Form;
 use crate::client::setup::steps::FEATURES;
 use crate::client::setup::{self, FIELDS, STEPS, SetupAnswers, blank_plan, starting_answers};
+use crate::client::statement::recorded;
 use crate::engine::plan::{Item, Plan};
 use serde::Serialize;
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
@@ -73,6 +74,27 @@ impl NewPlan {
         let name = plan.household.people[0].display_name().to_owned();
         let text = plan.to_toml_string().map_err(|error| error.to_string())?;
         Ok(NewPlanMade { text, name })
+    }
+
+    /// Reads the statement `xml` into the answers as the partner's where
+    /// `is_partner`, else as the first person's, answering what it read.
+    /// The answers are reopened from what is typed so far, so nothing typed
+    /// is lost.
+    ///
+    /// # Errors
+    ///
+    /// Where the text is not a statement.
+    pub fn import_statement(&mut self, is_partner: bool, xml: &str) -> Result<String, String> {
+        let mut answers = self.editor.edit().snapshot().clone();
+        let read = setup::statement::import(&mut answers, is_partner, xml)?;
+        let key = if is_partner { "partner_name" } else { "name" };
+        let named = answers.get(key).and_then(toml::Value::as_str);
+        let name = named.filter(|name| !name.trim().is_empty());
+        let name = name.unwrap_or(if is_partner { "your partner" } else { "you" });
+        let said = recorded(name, &read);
+        self.draft.set_answers::<SetupAnswers>(answers);
+        self.editor = Entry::open(FORM, &self.draft, Some(0));
+        Ok(said)
     }
 }
 
@@ -161,6 +183,21 @@ impl JsNewPlan {
     pub fn create(&mut self) -> Result<JsValue, JsError> {
         reply(self.0.create())
     }
+
+    /// Reads the Social Security statement `xml` into the answers, the
+    /// partner's where `isPartner`, answering what it recorded.
+    ///
+    /// # Errors
+    ///
+    /// Where the text is not a statement.
+    #[wasm_bindgen(js_name = importStatement)]
+    pub fn import_statement(
+        &mut self,
+        #[wasm_bindgen(js_name = isPartner)] is_partner: bool,
+        xml: &str,
+    ) -> Result<String, JsError> {
+        self.0.import_statement(is_partner, xml).map_err(refused)
+    }
 }
 
 /// The steps the new-plan questions are asked in.
@@ -217,6 +254,26 @@ mod tests {
         assert_eq!(made.name, "Jordan");
         let plan = Plan::from_toml_str(&made.text).expect("parses");
         assert_eq!(validate_plan(&plan, tables()), []);
+    }
+
+    #[test]
+    fn a_statement_read_into_the_answers_keeps_what_was_typed() {
+        let mut new_plan = NewPlan::new(None, TODAY).expect("blank");
+        new_plan
+            .editor
+            .set("name", None, "Jordan")
+            .expect("a field");
+        let said = new_plan.import_statement(false, STATEMENT).expect("read");
+        assert!(
+            said.starts_with("recorded 3 years of earnings for Jordan"),
+            "{said}"
+        );
+        let made = new_plan.create().expect("a plan");
+        assert_eq!(made.name, "Jordan");
+        let plan = Plan::from_toml_str(&made.text).expect("parses");
+        assert_eq!(plan.household.people[0].earnings.len(), 3);
+        assert_eq!(validate_plan(&plan, tables()), []);
+        assert!(new_plan.import_statement(true, "<xml/>").is_err());
     }
 
     fn born_as_the_statement_says(text: &str) -> Document {
