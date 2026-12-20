@@ -527,3 +527,40 @@ fn a_typed_benefit_counts_only_where_the_figure_is_its_source() {
         "with no statement yet it is estimated"
     );
 }
+
+#[test]
+fn the_rest_of_the_answers_land_where_they_are_given() {
+    let more = ANSWERED.to_owned()
+        + "employer_match = 0.25\nemployer_match_up_to = 0.08\npartner_ira = 7000\n\
+           partner_has_pension = true\npartner_pension_amount = 12000\npartner_pension_age = 62\n";
+    let joint = generated(FilingStatus::MarriedJoint, LifeStage::Working, &more);
+    let matched = joint.contributions.iter().find_map(|paid| {
+        let matched = paid
+            .matching
+            .filter(|_| paid.id == "jordanexample-1-401k-match");
+        matched.map(|matched| (matched.rate, matched.up_to))
+    });
+    assert_eq!(matched, Some((0.25, 0.08)));
+    let ira = joint
+        .accounts
+        .iter()
+        .find(|account| account.id == "alex-1-ira");
+    assert_eq!(ira.map(|account| account.balance), Some(7_000));
+    let pension = joint
+        .income
+        .iter()
+        .find(|income| income.id == "pension-alex-1");
+    let pension = pension.expect("the partner's pension");
+    let start = pension.start.as_ref().expect("a start");
+    assert_eq!((pension.amount, start.age), (Some(12_000), Some(62)));
+    let parts = "spending_by_category = true\nspending_health = 8000\n\
+                 spending_transport = 6000\nspending_other = 15000";
+    assert_eq!(
+        expenses(parts),
+        [
+            ("health".to_owned(), 8_000),
+            ("transport".to_owned(), 6_000),
+            ("other".to_owned(), 15_000)
+        ]
+    );
+}

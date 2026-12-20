@@ -246,7 +246,7 @@ pub const FIELDS: &[FieldSpec] = &[
         .help("Give it in five parts rather than one total.")
         .shown_when(is_answered),
     FieldSpec::money("spending", "Spending")
-        .blank("70% of what you earn")
+        .blank("Estimated from your income")
         .help("What the household spends a year, apart from tax and saving, in today's dollars.")
         .shown_when(|answers| is_answered(answers) && !ticked(answers, "spending_by_category")),
     FieldSpec::money("spending_home", "Home")

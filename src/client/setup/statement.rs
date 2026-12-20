@@ -37,7 +37,11 @@ pub fn import(answers: &mut Table, is_partner: bool, xml: &str) -> Result<String
     let named = answers.get(&key("name")).and_then(Value::as_str);
     let name = named.filter(|name| !name.trim().is_empty());
     let name = name.unwrap_or(if is_partner { "your partner" } else { "you" });
-    Ok(recorded(name, &read))
+    Ok(format!(
+        "{}; birth date set to {}",
+        recorded(name, &read),
+        read.birth.0
+    ))
 }
 
 #[cfg(test)]
