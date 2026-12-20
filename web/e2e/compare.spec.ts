@@ -201,13 +201,11 @@ test("opening any plan but a compared one leaves nothing compared", async ({
   await file();
   await page.getByRole("menuitem", { name: "New plan…" }).click();
   await page.waitForURL(/#\/new\/household/);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.goto("#/new/name");
   await page.getByLabel("Your name").fill("Jordan");
-  await page.getByLabel("Birth year or date").fill("1975");
-  await page.getByLabel("Salary").fill("90000");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.goto("#/new/check");
   await page.getByRole("button", { name: "Create plan" }).click();
-  await page.waitForURL(/#\/overview/);
+  await page.waitForURL(/#\/new\/finish/);
   await expect(page.locator("header").getByText("Jordan.toml")).toBeVisible();
   await dropped();
 });

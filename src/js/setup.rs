@@ -210,6 +210,14 @@ pub fn setup_steps() -> Result<JsValue, JsError> {
     to_js(&STEPS)
 }
 
+/// The benefit's source, as the answers keep it, that a statement is
+/// uploaded for.
+#[wasm_bindgen(js_name = setupStatementSource)]
+#[must_use]
+pub fn setup_statement_source() -> String {
+    setup::STATEMENT.to_owned()
+}
+
 /// What the welcome says the planner does, each a heading and its line.
 ///
 /// # Errors

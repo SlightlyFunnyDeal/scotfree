@@ -1,8 +1,17 @@
 import type { Step as SetupStep } from "@wasm/scotfree.js";
 import { PREFIX } from "@/workspace";
 
+/** The first step, which says what ScotFree does before anything is asked. */
+export const WELCOME = "welcome";
+
 /** The last step, which reads every answer back before the plan is made. */
 export const CHECK = "check";
+
+/** A pick with this many offers or fewer is laid out as cards to choose from. */
+export const FEW_OFFERS = 4;
+
+/** What follows the check once the plan is made. */
+export const FINISH = "finish";
 
 /** Where the questions start; a step not asked sends on to the first that is. */
 export const NEW_PLAN_START = "household";
@@ -20,12 +29,19 @@ export function newPlanSearch(search: Record<string, unknown>): NewPlanSearch {
   return typeof search.field === "string" ? { field: search.field } : {};
 }
 
-/** The steps with a question on show. */
+/** The welcome and the steps with a question on show; the check comes after them. */
 export function stepsAsked(
   steps: readonly SetupStep[],
   shown: ReadonlySet<string>,
 ): SetupStep[] {
-  return steps.filter((step) => step.keys.some((key) => shown.has(key)));
+  return steps.filter((step) =>
+    step.slug === WELCOME ? true : step.keys.some((key) => shown.has(key)),
+  );
+}
+
+/** The sections of `steps`, in the order they first come. */
+export function sectionsOf(steps: readonly SetupStep[]): string[] {
+  return [...new Set(steps.map((step) => step.section))];
 }
 
 /** Where `step` stands among the steps asked and the check after them. */

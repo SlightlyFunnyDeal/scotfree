@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { useFileActions } from "@/files/actions";
 import { cn, INPUT, messageOf } from "@/lib/utils";
 import type { Answering } from "@/onboarding/page";
+import { SectionRail } from "@/onboarding/rail";
+import { CHECK, sectionsOf, WELCOME } from "@/onboarding/steps";
 import { planName } from "@/workspace";
 
 /** What a field holds, as its control shows it, or what its blank stands for. */
@@ -15,9 +17,12 @@ function answerOf(view: FieldView): string {
   return offer?.label ?? (view.text || view.unstated);
 }
 
-/** Every answer read back, each to be changed, then the plan named and made. */
+/** Every answer read back by section, each to be changed, then the plan named and made. */
 export function CheckAnswers({ answering }: { answering: Answering }) {
-  const { answers, asked, views } = answering;
+  const { answers, views } = answering;
+  const asked = answering.asked.filter((step) => step.slug !== WELCOME);
+  const stepOf = (key: string) =>
+    asked.find((step) => step.keys.includes(key))?.slug ?? WELCOME;
   const actions = useFileActions();
   const made = useMemo(() => {
     try {
@@ -30,15 +35,24 @@ export function CheckAnswers({ answering }: { answering: Answering }) {
 
   return (
     <section className="max-w-prose space-y-8">
+      <SectionRail
+        answering={answering}
+        current={
+          answering.steps.find((step) => step.slug === CHECK)?.section ?? ""
+        }
+      />
       <h1 className="text-2xl font-semibold tracking-tight">
         Check your answers
       </h1>
-      {asked.map((step) => (
-        <div key={step.slug} className="space-y-2">
-          <h2 className="font-semibold">{step.title}</h2>
+      {sectionsOf(asked).map((section) => (
+        <div key={section} className="space-y-2">
+          <h2 className="font-semibold">{section}</h2>
           <dl className="bg-card divide-y rounded-md border text-sm">
-            {views
-              .filter((view) => step.keys.includes(view.key))
+            {asked
+              .filter((step) => step.section === section)
+              .flatMap((step) => step.keys)
+              .map((key) => views.find((view) => view.key === key))
+              .filter((view) => view !== undefined)
               .map((view) => (
                 <div
                   key={view.key}
@@ -56,7 +70,7 @@ export function CheckAnswers({ answering }: { answering: Answering }) {
                   <dd>
                     <Link
                       to="/new/$step"
-                      params={{ step: step.slug }}
+                      params={{ step: stepOf(view.key) }}
                       search={{ field: view.key }}
                       className="underline underline-offset-4"
                     >
@@ -78,7 +92,7 @@ export function CheckAnswers({ answering }: { answering: Answering }) {
           onSubmit={(event) => {
             event.preventDefault();
             if (!name.trim()) return;
-            actions.add(planName(name), made.plan.text, answering.leave);
+            actions.add(planName(name), made.plan.text, answering.finish);
           }}
         >
           <div className="grid gap-1.5">

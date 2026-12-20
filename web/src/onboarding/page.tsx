@@ -9,21 +9,33 @@ import {
   type FieldView,
   NewPlan,
   type Step as SetupStep,
+  setupStatementSource,
   setupSteps,
 } from "@wasm/scotfree.js";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CheckAnswers } from "@/onboarding/check";
+import { Choices } from "@/onboarding/choices";
+import { Finish } from "@/onboarding/finish";
+import { SectionRail } from "@/onboarding/rail";
+import { StatementUpload } from "@/onboarding/statement";
 import {
   around,
   CHECK,
+  FEW_OFFERS,
+  FINISH,
   keepAnswers,
   keptAnswers,
   stepsAsked,
+  WELCOME,
 } from "@/onboarding/steps";
+import { Welcome } from "@/onboarding/welcome";
 import { Field } from "@/plan/fields";
 import { fieldId, landOnField } from "@/plan/search";
+
+/** The benefit's source as the answers keep it when read from a statement. */
+const STATEMENT = setupStatementSource();
 
 /** The answers kept this tab, or none where they no longer read. */
 function resume(): NewPlan {
@@ -39,18 +51,22 @@ function resume(): NewPlan {
 export interface Answering {
   answers: NewPlan;
   asked: SetupStep[];
+  /** Every step, the check among them. */
+  steps: SetupStep[];
   views: FieldView[];
   changed: () => void;
   focus: (key: string | null) => void;
   /** Forgets the answers and goes to the Overview. */
   leave: () => void;
+  /** Forgets the answers and goes to the finish, the plan made. */
+  finish: () => void;
 }
 
 /** The new-plan questions a step at a time, then read back to be made. */
 export function NewPlanPage() {
   const { step } = useParams({ from: "/new/$step" });
   const navigate = useNavigate();
-  const [answers] = useState(resume);
+  const [answers, setAnswers] = useState(resume);
   const [changes, setChanges] = useState(0);
   const [focused, setFocused] = useState<string | null>(null);
   const steps = useMemo(() => setupSteps(), []);
@@ -63,6 +79,7 @@ export function NewPlanPage() {
   const answering: Answering = {
     answers,
     asked,
+    steps,
     views,
     changed: () => {
       keepAnswers(sessionStorage, answers.answers);
@@ -73,22 +90,53 @@ export function NewPlanPage() {
       keepAnswers(sessionStorage, null);
       void navigate({ to: "/overview" });
     },
+    finish: () => {
+      keepAnswers(sessionStorage, null);
+      // The page stays up for the finish, so the next plan starts afresh.
+      setAnswers(resume);
+      void navigate({ to: "/new/$step", params: { step: FINISH } });
+    },
   };
 
+  if (step === WELCOME) return <Welcome />;
+  if (step === FINISH) return <Finish />;
   if (step === CHECK) return <CheckAnswers answering={answering} />;
   const shown = asked.find((each) => each.slug === step);
   if (!shown) {
-    return (
-      <Navigate to="/new/$step" params={{ step: asked[0]?.slug ?? CHECK }} />
-    );
+    const first = asked.find((each) => each.slug !== WELCOME);
+    return <Navigate to="/new/$step" params={{ step: first?.slug ?? CHECK }} />;
   }
   return <Step step={shown} answering={answering} />;
+}
+
+/** A field as the step asks it: a few offers as cards, else the form's own control. */
+function Asked({ view, answering }: { view: FieldView; answering: Answering }) {
+  const props = {
+    view,
+    editor: answering.answers,
+    changed: answering.changed,
+    focus: answering.focus,
+  };
+  const isFew = view.control === "choice" && view.offers.length <= FEW_OFFERS;
+  const isPartner = view.key.startsWith("partner_");
+  return (
+    <>
+      {isFew ? <Choices {...props} /> : <Field {...props} />}
+      {view.key.endsWith("benefit_from") && view.text === STATEMENT && (
+        <StatementUpload
+          answers={answering.answers}
+          isPartner={isPartner}
+          changed={answering.changed}
+        />
+      )}
+    </>
+  );
 }
 
 function Step({ step, answering }: { step: SetupStep; answering: Answering }) {
   const { field } = useSearch({ from: "/new/$step" });
   const navigate = useNavigate();
-  const { answers, asked, views } = answering;
+  const { asked, views } = answering;
   const { place, count, before, after } = around(asked, step.slug);
 
   useEffect(() => {
@@ -97,11 +145,13 @@ function Step({ step, answering }: { step: SetupStep; answering: Answering }) {
 
   return (
     <section className="max-w-prose space-y-6">
-      <div className="space-y-1">
+      <SectionRail answering={answering} current={step.section} />
+      <div className="space-y-2">
         <p className="text-muted-foreground text-sm">
           New plan · step {place} of {count}
         </p>
         <h1 className="text-2xl font-semibold tracking-tight">{step.title}</h1>
+        <p className="text-muted-foreground">{step.lead}</p>
       </div>
       <form
         className="space-y-5"
@@ -114,13 +164,7 @@ function Step({ step, answering }: { step: SetupStep; answering: Answering }) {
         {views
           .filter((view) => step.keys.includes(view.key))
           .map((view) => (
-            <Field
-              key={fieldId(view)}
-              view={view}
-              editor={answers}
-              changed={answering.changed}
-              focus={answering.focus}
-            />
+            <Asked key={fieldId(view)} view={view} answering={answering} />
           ))}
         <div className="flex flex-wrap gap-2 pt-2">
           <Button type="submit">Continue</Button>
