@@ -9,6 +9,8 @@ mod generate_tests;
 mod holdings;
 pub mod statement;
 pub mod steps;
+#[cfg(test)]
+mod steps_tests;
 
 pub use examples::EXAMPLES;
 pub use fields::FIELDS;

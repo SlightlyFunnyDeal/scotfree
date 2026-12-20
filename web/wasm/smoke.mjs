@@ -23,9 +23,12 @@ const {
   rebased,
   retirement,
   retirementWords,
+  setupCheck,
   setupFeatures,
+  setupFewOffers,
   setupStatementSource,
   setupSteps,
+  setupWelcome,
   statementPage,
   sortPressed,
   spending,
@@ -142,19 +145,32 @@ assert.throws(() => Document.open("/plans/gone.toml", read), {
 });
 
 const steps = setupSteps();
-assert.equal(steps.at(0).slug, "welcome");
-assert.equal(steps.at(-1).slug, "check");
-assert.deepEqual(steps.find((step) => step.slug === "household").keys, [
-  "filing",
-]);
+assert.equal(steps.at(0).slug, "household");
+assert.deepEqual(steps.at(0).keys, ["filing"]);
 assert.ok(steps.every((step) => step.section && step.title && step.lead));
+assert.deepEqual(
+  steps.filter((step) => step.statement !== null).map((step) => step.slug),
+  ["benefit", "partner-benefit"],
+);
+for (const screen of [setupWelcome(), setupCheck()]) {
+  assert.ok(screen.section && screen.title && screen.lead);
+}
 assert.ok(setupFeatures().every(([heading, line]) => heading && line));
+assert.equal(setupFewOffers(), 4);
 assert.equal(setupStatementSource(), "statement");
 const answering = new NewPlan(null, first.year);
 answering.set("filing", undefined, "single");
 answering.set("name", undefined, "Jordan");
 const shown = answering.view().map((field) => field.key);
 assert.ok(shown.includes("name") && !shown.includes("partner_name"));
+assert.equal(answering.around("partner-name"), null);
+assert.deepEqual(answering.around("household"), {
+  place: 1,
+  count: answering.asked().length,
+  before: null,
+  after: "stage",
+});
+assert.ok(answering.sections().includes("Basics"));
 const resumed = new NewPlan(answering.answers, first.year);
 assert.equal(resumed.answers, answering.answers);
 const made = resumed.create();

@@ -1,7 +1,11 @@
 //! The new-plan questions in the steps a page asks them in: one question
-//! a step, each under its section and with the words that lead into it.
+//! a step, each under its section and with the words that lead into it,
+//! between the welcome before them and the check after.
 
 use serde::Serialize;
+use toml::Table;
+
+use super::FIELDS;
 
 /// One step of the new-plan questions.
 #[derive(Serialize, Debug)]
@@ -15,15 +19,58 @@ pub struct Step {
     pub title: &'static str,
     /// What leads into the question: why it is asked, or how to answer it.
     pub lead: &'static str,
-    /// The keys of the fields it asks, in the form's order; none for the
-    /// welcome and the check.
+    /// The keys of the fields it asks, in the form's order.
     pub keys: &'static [&'static str],
+    /// Whose Social Security statement the step can upload, where it can:
+    /// `true` the partner's, `false` the first person's.
+    pub statement: Option<bool>,
 }
 
-/// The step that says what the planner does before anything is asked.
-pub const WELCOME: &str = "welcome";
-/// The step that reads every answer back before the plan is made.
-pub const CHECK: &str = "check";
+/// A page of the questions that asks nothing: the welcome or the check.
+#[derive(Serialize, Debug)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct Screen {
+    /// The part of the questions it stands for.
+    pub section: &'static str,
+    /// Its heading.
+    pub title: &'static str,
+    /// What it says beneath the heading.
+    pub lead: &'static str,
+}
+
+/// What a step stands at among the steps asked.
+#[derive(Serialize, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct StepPlace {
+    /// Counted from one.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub place: usize,
+    /// How many steps are asked.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub count: usize,
+    /// The step asked before it; none for the first.
+    pub before: Option<&'static str>,
+    /// The step asked after it; none for the last.
+    pub after: Option<&'static str>,
+}
+
+/// What the planner does, said before anything is asked.
+pub const WELCOME: Screen = Screen {
+    section: "Welcome",
+    title: "Welcome to ScotFree",
+    lead: "A retirement planner that runs on your own device. Describe your household once, and ScotFree works out every year from now to the end of the plan, taxes and all. A few short questions make a first plan; skip any you are unsure of, and change anything later.",
+};
+
+/// Every answer read back before the plan is made.
+pub const CHECK: Screen = Screen {
+    section: "Review",
+    title: "Check your answers",
+    lead: "Change anything before the plan is made; all of it can be changed later too.",
+};
+
+/// The most offers a choice is laid out as a column of, rather than a
+/// select.
+pub const FEW_OFFERS: usize = 4;
 
 /// What the welcome says the planner does, each a heading and its line.
 pub const FEATURES: &[(&str, &str)] = &[
@@ -64,19 +111,21 @@ const fn step(
         title,
         lead,
         keys,
+        statement: None,
     }
 }
 
-/// Every step, in order: the welcome, a step for each question holding
-/// every field but the example's, and the check.
+/// A step that can upload a statement, the partner's where `is_partner`.
+const fn statement_step(is_partner: bool, step: Step) -> Step {
+    Step {
+        statement: Some(is_partner),
+        ..step
+    }
+}
+
+/// Every question, in order: a step for each, holding every field but the
+/// example's.
 pub const STEPS: &[Step] = &[
-    step(
-        WELCOME,
-        "Welcome",
-        "Welcome to ScotFree",
-        "A retirement planner that runs on your own device. Describe your household once, and ScotFree works out every year from now to the end of the plan, taxes and all. A few short questions make a first plan; skip any you are unsure of, and change anything later.",
-        &[],
-    ),
     step(
         "household",
         BASICS,
@@ -249,23 +298,29 @@ pub const STEPS: &[Step] = &[
             "partner_pension_age",
         ],
     ),
-    step(
-        "benefit",
-        SOCIAL_SECURITY,
-        "Do you have your Social Security statement?",
-        "Your earnings record is on it, so the plan works out your benefit rather than estimating it. To get it, sign in to my Social Security at ssa.gov/myaccount, click \"Your Social Security Statement\", then click \"Download your Statement Data as an XML file\".",
-        &["benefit_from", "social_security", "working_since"],
+    statement_step(
+        false,
+        step(
+            "benefit",
+            SOCIAL_SECURITY,
+            "Do you have your Social Security statement?",
+            "Your earnings record is on it, so the plan works out your benefit rather than estimating it. To get it, sign in to my Social Security at ssa.gov/myaccount, click \"Your Social Security Statement\", then click \"Download your Statement Data as an XML file\".",
+            &["benefit_from", "social_security", "working_since"],
+        ),
     ),
-    step(
-        "partner-benefit",
-        SOCIAL_SECURITY,
-        "Does your partner have a Social Security statement?",
-        "The same file, from their own my Social Security account at ssa.gov/myaccount.",
-        &[
-            "partner_benefit_from",
-            "partner_social_security",
-            "partner_working_since",
-        ],
+    statement_step(
+        true,
+        step(
+            "partner-benefit",
+            SOCIAL_SECURITY,
+            "Does your partner have a Social Security statement?",
+            "The same file, from their own my Social Security account at ssa.gov/myaccount.",
+            &[
+                "partner_benefit_from",
+                "partner_social_security",
+                "partner_working_since",
+            ],
+        ),
     ),
     step(
         "claim",
@@ -296,105 +351,38 @@ pub const STEPS: &[Step] = &[
             "spending_other",
         ],
     ),
-    step(
-        CHECK,
-        "Review",
-        "Check your answers",
-        "Change anything before the plan is made; all of it can be changed later too.",
-        &[],
-    ),
 ];
 
-#[cfg(test)]
-mod tests {
-    use toml::Table;
-
-    use crate::engine::tax::FIRST_WORKING_AGE;
-
-    use super::STEPS;
-    use crate::client::setup::FIELDS;
-    use crate::client::setup::generate::{DEFAULT_CLAIM_AGE, DEFAULT_RETIREMENT_AGE};
-
-    #[test]
-    fn the_steps_hold_every_answer_once_in_the_form_s_order() {
-        let stepped: Vec<&str> = STEPS.iter().flat_map(|step| step.keys).copied().collect();
-        let answered: Vec<&str> = FIELDS[1..].iter().map(|spec| spec.key).collect();
-        assert_eq!(FIELDS[0].key, "example");
-        assert_eq!(stepped, answered);
-    }
-
-    #[test]
-    fn the_welcome_opens_each_section_runs_unbroken_and_the_check_closes() {
-        assert_eq!(STEPS.first().map(|step| step.slug), Some(super::WELCOME));
-        assert_eq!(STEPS.last().map(|step| step.slug), Some(super::CHECK));
-        let mut sections: Vec<&str> = STEPS.iter().map(|step| step.section).collect();
-        sections.dedup();
-        let mut once = sections.clone();
-        once.sort_unstable();
-        once.dedup();
-        assert_eq!(
-            sections.len(),
-            once.len(),
-            "a section comes back: {sections:?}"
-        );
-        assert!(STEPS.iter().all(|step| !step.lead.is_empty()));
-    }
-
-    fn shown(filing: &str) -> Vec<&'static str> {
-        let answers: Table = toml::from_str(&format!("filing = \"{filing}\"")).expect("parses");
-        let partner = STEPS.iter().filter(|step| step.slug.starts_with("partner"));
-        let partner: Vec<&str> = partner.flat_map(|step| step.keys).copied().collect();
+/// The steps with a field on show for `answers`, in order.
+#[must_use]
+pub fn asked(answers: &Table) -> Vec<&'static Step> {
+    let shown = |key: &&str| {
         FIELDS
             .iter()
-            .filter(|spec| partner.contains(&spec.key) && spec.is_shown_for(&answers))
-            .map(|spec| spec.key)
-            .collect()
-    }
+            .any(|spec| spec.key == *key && spec.is_shown_for(answers))
+    };
+    STEPS
+        .iter()
+        .filter(|step| step.keys.iter().any(shown))
+        .collect()
+}
 
-    #[test]
-    fn only_a_joint_filer_is_asked_about_a_partner() {
-        assert_eq!(shown("single"), [] as [&str; 0]);
-        assert_eq!(
-            shown("married-joint"),
-            [
-                "partner_name",
-                "partner_birth",
-                "partner_retirement_age",
-                "partner_salary",
-                "partner_has_pension",
-                "partner_benefit_from",
-                "partner_working_since",
-                "partner_claim_age"
-            ]
-        );
-    }
+/// The sections `asked` falls in, each once, in the order they come.
+#[must_use]
+pub fn sections(asked: &[&Step]) -> Vec<&'static str> {
+    let mut sections: Vec<&'static str> = asked.iter().map(|step| step.section).collect();
+    sections.dedup();
+    sections
+}
 
-    #[test]
-    fn a_blank_reads_as_what_the_plan_is_made_with() {
-        let blank = |key: &str| {
-            let spec = FIELDS.iter().find(|spec| spec.key == key);
-            spec.expect("a field").blank_word()
-        };
-        assert_eq!(blank("retirement_age"), DEFAULT_RETIREMENT_AGE.to_string());
-        assert_eq!(blank("claim_age"), DEFAULT_CLAIM_AGE.to_string());
-        assert_eq!(blank("partner_claim_age"), DEFAULT_CLAIM_AGE.to_string());
-        assert!(blank("working_since").ends_with(&FIRST_WORKING_AGE.to_string()));
-        assert!(blank("partner_working_since").ends_with(&FIRST_WORKING_AGE.to_string()));
-    }
-
-    #[test]
-    fn a_default_is_said_as_one_and_a_required_answer_has_no_placeholder() {
-        let field = |key: &str| FIELDS.iter().find(|spec| spec.key == key).expect("a field");
-        let age = DEFAULT_RETIREMENT_AGE.to_string();
-        let retirement = field("retirement_age");
-        assert_eq!(retirement.placeholder(), Some(format!("Blank is {age}")));
-        assert_eq!(retirement.unstated(), format!("{age}, the default"));
-        let working = field("working_since");
-        assert_eq!(
-            working.placeholder().as_deref(),
-            Some(working.unstated().as_str())
-        );
-        assert_eq!(field("salary").placeholder(), None);
-        assert_eq!(field("name").placeholder(), None);
-    }
+/// Where the step `slug` stands among `asked`; none where it is not asked.
+#[must_use]
+pub fn around(asked: &[&Step], slug: &str) -> Option<StepPlace> {
+    let at = asked.iter().position(|step| step.slug == slug)?;
+    Some(StepPlace {
+        place: at + 1,
+        count: asked.len(),
+        before: at.checked_sub(1).map(|before| asked[before].slug),
+        after: asked.get(at + 1).map(|after| after.slug),
+    })
 }

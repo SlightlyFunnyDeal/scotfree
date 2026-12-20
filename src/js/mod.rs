@@ -105,7 +105,7 @@ const TYPES: &str = r#"import type {
   Ledger, MarketRuns, MarketWords, Metric, OrderOptions, OrderWords, OverviewView, PersonAction,
   PersonRow, PlacedIssue,
   NewPlanMade, OpenFailure,
-  Projection, ReadRow, RecordAction, RetirementOptions, RetirementWords, RothOwner, Searched,
+  Projection, ReadRow, RecordAction, RetirementOptions, RetirementWords, RothOwner, Screen, Searched, StepPlace,
   Sort, SpendingOptions, SpendingWords, Step, Summary, TablesView,
   TreatmentClass, ViewWords, Year, YearFigure, YearTables,
 } from "../bindings/index";
@@ -318,7 +318,7 @@ mod bindings {
 
     use crate::client::ledger::Year;
     use crate::client::overview::{BandWords, Charted};
-    use crate::client::setup::steps::Step;
+    use crate::client::setup::steps::{Screen, Step, StepPlace};
     use crate::client::tax_tables::{TablesView, YearTables};
     use crate::js::compare::{CompareView, CompareWords, Searched, YearFigure};
     use crate::js::domain::DomainTable;
@@ -381,6 +381,8 @@ mod bindings {
         TablesView::export_all,
         YearTables::export_all,
         Step::export_all,
+        Screen::export_all,
+        StepPlace::export_all,
         NewPlanMade::export_all,
         OpenFailure::export_all,
         Written::export_all,
