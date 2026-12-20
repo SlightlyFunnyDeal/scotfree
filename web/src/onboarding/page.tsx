@@ -17,14 +17,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckAnswers } from "@/onboarding/check";
 import { Choices } from "@/onboarding/choices";
-import { Finish } from "@/onboarding/finish";
 import { SectionRail } from "@/onboarding/rail";
-import { StatementUpload } from "@/onboarding/statement";
 import {
   around,
   CHECK,
   FEW_OFFERS,
-  FINISH,
   keepAnswers,
   keptAnswers,
   stepsAsked,
@@ -32,6 +29,7 @@ import {
 } from "@/onboarding/steps";
 import { Welcome } from "@/onboarding/welcome";
 import { Field } from "@/plan/fields";
+import { StatementPicker } from "@/plan/import-statement";
 import { fieldId, landOnField } from "@/plan/search";
 
 /** The benefit's source as the answers keep it when read from a statement. */
@@ -66,7 +64,7 @@ export interface Answering {
 export function NewPlanPage() {
   const { step } = useParams({ from: "/new/$step" });
   const navigate = useNavigate();
-  const [answers, setAnswers] = useState(resume);
+  const [answers] = useState(resume);
   const [changes, setChanges] = useState(0);
   const [focused, setFocused] = useState<string | null>(null);
   const steps = useMemo(() => setupSteps(), []);
@@ -92,14 +90,11 @@ export function NewPlanPage() {
     },
     finish: () => {
       keepAnswers(sessionStorage, null);
-      // The page stays up for the finish, so the next plan starts afresh.
-      setAnswers(resume);
-      void navigate({ to: "/new/$step", params: { step: FINISH } });
+      void navigate({ to: "/new/finish" });
     },
   };
 
   if (step === WELCOME) return <Welcome />;
-  if (step === FINISH) return <Finish />;
   if (step === CHECK) return <CheckAnswers answering={answering} />;
   const shown = asked.find((each) => each.slug === step);
   if (!shown) {
@@ -123,11 +118,20 @@ function Asked({ view, answering }: { view: FieldView; answering: Answering }) {
     <>
       {isFew ? <Choices {...props} /> : <Field {...props} />}
       {view.key.endsWith("benefit_from") && view.text === STATEMENT && (
-        <StatementUpload
-          answers={answering.answers}
-          isPartner={isPartner}
-          changed={answering.changed}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <StatementPicker
+            label={
+              isPartner
+                ? "Upload your partner's statement"
+                : "Upload your statement"
+            }
+            read={(xml) => {
+              const said = answering.answers.importStatement(isPartner, xml);
+              answering.changed();
+              return said;
+            }}
+          />
+        </div>
       )}
     </>
   );

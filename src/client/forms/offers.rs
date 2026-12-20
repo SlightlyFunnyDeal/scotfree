@@ -17,7 +17,7 @@ use super::contributions;
 use super::{BLANK, FieldKind, FieldSpec};
 use crate::client::codec::to_text;
 use crate::client::present;
-use crate::client::setup::{BENEFIT_SOURCES, EXAMPLES, LifeStage};
+use crate::client::setup::{BenefitFrom, EXAMPLES, LifeStage};
 use crate::engine::params::TaxTables;
 use std::sync::OnceLock;
 
@@ -152,7 +152,7 @@ impl Vocabulary {
             Self::Country => offers(COUNTRIES, |place| place.0, |place| place.1),
             Self::UsState => offers(US_STATES, |place| place.0, |place| place.1),
             Self::ModeledState => modeled_states().to_vec(),
-            Self::BenefitFrom => offers(BENEFIT_SOURCES, |source| source.0, |source| source.1),
+            Self::BenefitFrom => offers(BenefitFrom::ALL, BenefitFrom::as_str, BenefitFrom::label),
             Self::Timing => offers(TIMINGS, |timing| timing.0, |timing| timing.1),
             Self::Payer => offers(Payer::ALL, Payer::as_str, present::payer),
             Self::ColaAnchor => offers(ColaAnchor::ALL, ColaAnchor::as_str, present::cola_anchor),

@@ -70,17 +70,28 @@ pub enum BenefitFrom {
     Figure,
 }
 
-/// The benefit's source as the form keeps it when read from a statement.
-pub const STATEMENT: &str = "statement";
-/// The benefit's source as the form keeps it when typed.
-pub const FIGURE: &str = "figure";
+impl BenefitFrom {
+    /// Every source, in the order the form offers them.
+    pub const ALL: &'static [Self] = &[Self::Statement, Self::Figure];
 
-/// Each source a benefit may be taken from, beside the words it is offered
-/// under; blank is an estimate from salary.
-pub const BENEFIT_SOURCES: &[(&str, &str)] = &[
-    (STATEMENT, "Your statement, uploaded"),
-    (FIGURE, "The figure on your statement"),
-];
+    /// The source as the form spells it.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Statement => "statement",
+            Self::Figure => "figure",
+        }
+    }
+
+    /// The source as the form shows it.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Statement => "Your statement, uploaded",
+            Self::Figure => "The figure on your statement",
+        }
+    }
+}
 
 /// When someone was born, as the form takes it: the year alone, or the
 /// date where they give it.
@@ -210,82 +221,99 @@ impl SetupAnswers {
     }
 
     fn first(&self) -> Answered<'_> {
-        let ticked = |flag: Option<bool>| flag == Some(true);
-        let workplace = ticked(self.has_workplace);
+        let workplace = is(self.has_workplace);
         Answered {
             name: self.name.as_deref(),
             born: self.birth,
             retirement_age: self.retirement_age,
             working_since: self.working_since,
             salary: self.salary,
-            social_security: Self::stated(self.benefit_from, self.social_security),
-            earnings: Self::read(self.benefit_from, self.earnings.as_ref()),
+            social_security: stated(self.benefit_from, self.social_security),
+            earnings: read(self.benefit_from, self.earnings.as_ref()),
             claim_age: self.claim_age,
             held: Held {
                 workplace: workplace.then(|| self.workplace.unwrap_or_default()),
                 saving: workplace.then_some(self.workplace_saving).flatten(),
-                matched: (workplace && ticked(self.has_match)).then(|| {
-                    let (rate, up_to) = MATCH;
-                    let rate = self.employer_match.unwrap_or(rate);
-                    (rate, self.employer_match_up_to.unwrap_or(up_to))
-                }),
-                ira: ticked(self.has_ira).then(|| self.ira.unwrap_or_default()),
-                roth: ticked(self.has_roth).then(|| self.roth.unwrap_or_default()),
-                pension: ticked(self.has_pension)
-                    .then_some(self.pension_amount)
-                    .flatten()
-                    .map(|amount| (amount, self.pension_age.unwrap_or(PENSION_AGE))),
+                matched: matched(
+                    workplace && is(self.has_match),
+                    self.employer_match,
+                    self.employer_match_up_to,
+                ),
+                ira: is(self.has_ira).then(|| self.ira.unwrap_or_default()),
+                roth: is(self.has_roth).then(|| self.roth.unwrap_or_default()),
+                pension: pension(self.has_pension, self.pension_amount, self.pension_age),
             },
         }
     }
 
+    /// The partner's answers, whose accounts are written only where given a
+    /// balance (or, for the workplace plan, a saving rate), so a household
+    /// with one IRA does not get an empty one for the partner.
     fn partner(&self) -> Answered<'_> {
-        let ticked = |flag: Option<bool>| flag == Some(true);
-        let workplace = ticked(self.has_workplace);
+        let workplace = is(self.has_workplace);
+        let saving = self.partner_workplace_saving;
         Answered {
             name: self.partner_name.as_deref(),
             born: self.partner_birth,
             retirement_age: self.partner_retirement_age,
             working_since: self.partner_working_since,
             salary: self.partner_salary,
-            social_security: Self::stated(self.partner_benefit_from, self.partner_social_security),
-            earnings: Self::read(self.partner_benefit_from, self.partner_earnings.as_ref()),
+            social_security: stated(self.partner_benefit_from, self.partner_social_security),
+            earnings: read(self.partner_benefit_from, self.partner_earnings.as_ref()),
             claim_age: self.partner_claim_age,
             held: Held {
                 workplace: workplace
                     .then(|| self.partner_workplace.unwrap_or_default())
-                    .filter(|balance| *balance > 0 || self.partner_workplace_saving > Some(0.0)),
-                saving: workplace.then_some(self.partner_workplace_saving).flatten(),
-                matched: (workplace && ticked(self.partner_has_match)).then(|| {
-                    let (rate, up_to) = MATCH;
-                    let rate = self.partner_employer_match.unwrap_or(rate);
-                    (rate, self.partner_employer_match_up_to.unwrap_or(up_to))
-                }),
-                ira: ticked(self.has_ira).then_some(self.partner_ira).flatten(),
-                roth: ticked(self.has_roth).then_some(self.partner_roth).flatten(),
-                pension: ticked(self.partner_has_pension)
-                    .then_some(self.partner_pension_amount)
-                    .flatten()
-                    .map(|amount| (amount, self.partner_pension_age.unwrap_or(PENSION_AGE))),
+                    .filter(|balance| *balance > 0 || saving > Some(0.0)),
+                saving: workplace.then_some(saving).flatten(),
+                matched: matched(
+                    workplace && is(self.partner_has_match),
+                    self.partner_employer_match,
+                    self.partner_employer_match_up_to,
+                ),
+                ira: is(self.has_ira).then_some(self.partner_ira).flatten(),
+                roth: is(self.has_roth).then_some(self.partner_roth).flatten(),
+                pension: pension(
+                    self.partner_has_pension,
+                    self.partner_pension_amount,
+                    self.partner_pension_age,
+                ),
             },
         }
     }
+}
 
-    /// A typed benefit counts only where the figure is the source picked,
-    /// so one left behind by a switch to another is not used.
-    fn stated(from: Option<BenefitFrom>, figure: Option<Dollars>) -> Option<Dollars> {
-        figure.filter(|_| from == Some(BenefitFrom::Figure))
-    }
+/// Whether a flag the form holds is ticked.
+pub(super) fn is(flag: Option<bool>) -> bool {
+    flag == Some(true)
+}
 
-    /// A statement's record counts where the statement is the source
-    /// picked and it holds a year.
-    fn read(
-        from: Option<BenefitFrom>,
-        record: Option<&BTreeMap<i16, Dollars>>,
-    ) -> Option<&BTreeMap<i16, Dollars>> {
-        let record = record.filter(|record| !record.is_empty());
-        record.filter(|_| from == Some(BenefitFrom::Statement))
-    }
+/// The share matched and the share of salary it stops at, where there is a
+/// match, each a blank read as the usual match's.
+fn matched(has: bool, rate: Option<f64>, up_to: Option<f64>) -> Option<(f64, f64)> {
+    let (usual_rate, usual_up_to) = MATCH;
+    has.then(|| (rate.unwrap_or(usual_rate), up_to.unwrap_or(usual_up_to)))
+}
+
+/// What a pension pays a year and the age it starts, where there is one.
+fn pension(has: Option<bool>, amount: Option<Dollars>, age: Option<u8>) -> Option<(Dollars, u8)> {
+    let amount = amount.filter(|_| is(has))?;
+    Some((amount, age.unwrap_or(PENSION_AGE)))
+}
+
+/// A typed benefit counts only where the figure is the source picked, so
+/// one left behind by a switch to another is not used.
+fn stated(from: Option<BenefitFrom>, figure: Option<Dollars>) -> Option<Dollars> {
+    figure.filter(|_| from == Some(BenefitFrom::Figure))
+}
+
+/// A statement's record counts where the statement is the source picked
+/// and it holds a year.
+fn read(
+    from: Option<BenefitFrom>,
+    record: Option<&BTreeMap<i16, Dollars>>,
+) -> Option<&BTreeMap<i16, Dollars>> {
+    record.filter(|record| !record.is_empty() && from == Some(BenefitFrom::Statement))
 }
 
 impl ToolAnswers for SetupAnswers {

@@ -4,18 +4,20 @@
 use toml::value::Datetime;
 use toml::{Table, Value};
 
-use crate::engine::statement::{self, Statement};
+use crate::client::statement::recorded;
+use crate::engine::statement;
 
-use super::STATEMENT;
+use super::BenefitFrom;
 
 /// Reads the statement `xml` into `answers` as the first person's, or the
 /// partner's where `is_partner`: the birth date it states, the earnings it
-/// records, and the statement as where their benefit comes from.
+/// records, and the statement as where their benefit comes from. Answers
+/// what it recorded, for whom.
 ///
 /// # Errors
 ///
 /// Where the text is not a statement this build reads.
-pub fn import(answers: &mut Table, is_partner: bool, xml: &str) -> Result<Statement, String> {
+pub fn import(answers: &mut Table, is_partner: bool, xml: &str) -> Result<String, String> {
     let read = statement::parse(xml).map_err(|error| error.to_string())?;
     let key = |name: &str| {
         if is_partner {
@@ -31,8 +33,11 @@ pub fn import(answers: &mut Table, is_partner: bool, xml: &str) -> Result<Statem
         .collect();
     answers.insert(key("birth"), Value::Datetime(birth));
     answers.insert(key("earnings"), Value::Table(earnings));
-    answers.insert(key("benefit_from"), STATEMENT.into());
-    Ok(read)
+    answers.insert(key("benefit_from"), BenefitFrom::Statement.as_str().into());
+    let named = answers.get(&key("name")).and_then(Value::as_str);
+    let name = named.filter(|name| !name.trim().is_empty());
+    let name = name.unwrap_or(if is_partner { "your partner" } else { "you" });
+    Ok(recorded(name, &read))
 }
 
 #[cfg(test)]
@@ -52,7 +57,12 @@ mod tests {
         answers.insert("name".to_owned(), "Jordan".into());
         answers.insert("birth".to_owned(), Value::Integer(1980));
         answers.insert("salary".to_owned(), Value::Integer(90_000));
-        let read = import(&mut answers, false, XML).expect("a statement");
+        let said = import(&mut answers, false, XML).expect("a statement");
+        assert!(
+            said.starts_with("recorded 3 years of earnings for Jordan"),
+            "{said}"
+        );
+        let read = statement::parse(XML).expect("parses");
         let tables = TaxTables::embedded();
         let (plan, _) = compose(answers, 2026, &tables).expect("a plan");
         let person = &plan.household.people[0];

@@ -4,7 +4,6 @@ use crate::client::draft::Draft;
 use crate::client::forms::Form;
 use crate::client::setup::steps::FEATURES;
 use crate::client::setup::{self, FIELDS, STEPS, SetupAnswers, blank_plan, starting_answers};
-use crate::client::statement::recorded;
 use crate::engine::plan::{Item, Plan};
 use serde::Serialize;
 use wasm_bindgen::prelude::{JsError, JsValue, wasm_bindgen};
@@ -86,12 +85,7 @@ impl NewPlan {
     /// Where the text is not a statement.
     pub fn import_statement(&mut self, is_partner: bool, xml: &str) -> Result<String, String> {
         let mut answers = self.editor.edit().snapshot().clone();
-        let read = setup::statement::import(&mut answers, is_partner, xml)?;
-        let key = if is_partner { "partner_name" } else { "name" };
-        let named = answers.get(key).and_then(toml::Value::as_str);
-        let name = named.filter(|name| !name.trim().is_empty());
-        let name = name.unwrap_or(if is_partner { "your partner" } else { "you" });
-        let said = recorded(name, &read);
+        let said = setup::statement::import(&mut answers, is_partner, xml)?;
         self.draft.set_answers::<SetupAnswers>(answers);
         self.editor = Entry::open(FORM, &self.draft, Some(0));
         Ok(said)
@@ -215,7 +209,7 @@ pub fn setup_steps() -> Result<JsValue, JsError> {
 #[wasm_bindgen(js_name = setupStatementSource)]
 #[must_use]
 pub fn setup_statement_source() -> String {
-    setup::STATEMENT.to_owned()
+    setup::BenefitFrom::Statement.as_str().to_owned()
 }
 
 /// What the welcome says the planner does, each a heading and its line.

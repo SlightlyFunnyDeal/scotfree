@@ -21,6 +21,7 @@ function answerOf(view: FieldView): string {
 export function CheckAnswers({ answering }: { answering: Answering }) {
   const { answers, views } = answering;
   const asked = answering.asked.filter((step) => step.slug !== WELCOME);
+  const check = answering.steps.find((step) => step.slug === CHECK);
   const stepOf = (key: string) =>
     asked.find((step) => step.keys.includes(key))?.slug ?? WELCOME;
   const actions = useFileActions();
@@ -35,15 +36,13 @@ export function CheckAnswers({ answering }: { answering: Answering }) {
 
   return (
     <section className="max-w-prose space-y-8">
-      <SectionRail
-        answering={answering}
-        current={
-          answering.steps.find((step) => step.slug === CHECK)?.section ?? ""
-        }
-      />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Check your answers
-      </h1>
+      <SectionRail answering={answering} current={check?.section ?? ""} />
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {check?.title}
+        </h1>
+        <p className="text-muted-foreground">{check?.lead}</p>
+      </div>
       {sectionsOf(asked).map((section) => (
         <div key={section} className="space-y-2">
           <h2 className="font-semibold">{section}</h2>

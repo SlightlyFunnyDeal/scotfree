@@ -398,11 +398,7 @@ impl TaxTables {
     /// at least one.
     #[must_use]
     pub fn params_for(&self, year: i16, inflation: &Inflation) -> TaxParams {
-        let tables = self.states.values();
-        let codes: BTreeSet<&str> = tables
-            .flat_map(|states| states.keys().map(String::as_str))
-            .collect();
-        self.params_with(year, inflation, codes)
+        self.params_with(year, inflation, self.states())
     }
 
     /// [`TaxTables::params_for`], holding of the states only `state`: what

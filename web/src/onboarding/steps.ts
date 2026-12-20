@@ -10,9 +10,6 @@ export const CHECK = "check";
 /** A pick with this many offers or fewer is laid out as cards to choose from. */
 export const FEW_OFFERS = 4;
 
-/** What follows the check once the plan is made. */
-export const FINISH = "finish";
-
 /** Where the questions start; a step not asked sends on to the first that is. */
 export const NEW_PLAN_START = "household";
 
@@ -49,7 +46,6 @@ export function around(asked: readonly SetupStep[], step: string) {
   const order = [...asked.map((each) => each.slug), CHECK];
   const at = order.indexOf(step);
   return {
-    isAsked: at >= 0,
     place: at + 1,
     count: order.length,
     before: at > 0 ? order[at - 1] : undefined,

@@ -46,7 +46,6 @@ describe("the steps", () => {
       "you",
     ]);
     expect(around(asked, "you")).toMatchObject({
-      isAsked: true,
       place: 3,
       count: 4,
       before: "household",
@@ -54,7 +53,6 @@ describe("the steps", () => {
     });
     expect(around(asked, "welcome").before).toBeUndefined();
     expect(around(asked, CHECK).after).toBeUndefined();
-    expect(around(asked, "partner").isAsked).toBe(false);
   });
 
   it("list each section once, in the order asked", () => {

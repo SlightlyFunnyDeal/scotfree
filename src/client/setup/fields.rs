@@ -7,7 +7,7 @@ use crate::client::forms::FieldSpec;
 use crate::client::forms::offers::Vocabulary;
 use crate::engine::plan::FilingStatus;
 
-use super::{FIGURE, LifeStage};
+use super::{BenefitFrom, LifeStage};
 
 /// Whether the household is described by the answers rather than taken
 /// from an example, which is when there is anything to answer.
@@ -29,20 +29,8 @@ fn ticked(answers: &Table, key: &str) -> bool {
     is_answered(answers) && answers.get(key).and_then(Value::as_bool) == Some(true)
 }
 
-fn is_working(answers: &Table) -> bool {
-    is_answered(answers) && !said(answers, "stage", LifeStage::Retired.as_str())
-}
-
-fn has_workplace(answers: &Table) -> bool {
-    ticked(answers, "has_workplace")
-}
-
-fn joint_workplace(answers: &Table) -> bool {
-    has_workplace(answers) && is_joint(answers)
-}
-
 fn saves_at_work(answers: &Table) -> bool {
-    has_workplace(answers) && is_working(answers)
+    ticked(answers, "has_workplace") && !said(answers, "stage", LifeStage::Retired.as_str())
 }
 
 fn partner_saves_at_work(answers: &Table) -> bool {
@@ -57,66 +45,13 @@ fn partner_is_matched(answers: &Table) -> bool {
     partner_saves_at_work(answers) && ticked(answers, "partner_has_match")
 }
 
-fn has_ira(answers: &Table) -> bool {
-    ticked(answers, "has_ira")
-}
-
-fn joint_ira(answers: &Table) -> bool {
-    has_ira(answers) && is_joint(answers)
-}
-
-fn has_roth(answers: &Table) -> bool {
-    ticked(answers, "has_roth")
-}
-
-fn joint_roth(answers: &Table) -> bool {
-    has_roth(answers) && is_joint(answers)
-}
-
-fn has_hsa(answers: &Table) -> bool {
-    ticked(answers, "has_hsa")
-}
-
-fn has_brokerage(answers: &Table) -> bool {
-    ticked(answers, "has_brokerage")
-}
-
-fn has_cash(answers: &Table) -> bool {
-    ticked(answers, "has_cash")
-}
-
-fn has_pension(answers: &Table) -> bool {
-    ticked(answers, "has_pension")
-}
-
 fn partner_has_pension(answers: &Table) -> bool {
     is_joint(answers) && ticked(answers, "partner_has_pension")
 }
 
-fn is_figure(answers: &Table) -> bool {
-    is_answered(answers) && said(answers, "benefit_from", FIGURE)
-}
-
-fn partner_is_figure(answers: &Table) -> bool {
-    is_joint(answers) && said(answers, "partner_benefit_from", FIGURE)
-}
-
-/// Whether the benefit is estimated from salary, the one use of when the
-/// person started working.
-fn is_estimated(answers: &Table) -> bool {
-    is_answered(answers) && !answers.contains_key("benefit_from")
-}
-
-fn partner_is_estimated(answers: &Table) -> bool {
-    is_joint(answers) && !answers.contains_key("partner_benefit_from")
-}
-
-fn is_total(answers: &Table) -> bool {
-    is_answered(answers) && !ticked(answers, "spending_by_category")
-}
-
-fn is_by_category(answers: &Table) -> bool {
-    ticked(answers, "spending_by_category")
+/// Whether the person whose source is `key` gives the figure.
+fn gives_figure(answers: &Table, key: &str) -> bool {
+    said(answers, key, BenefitFrom::Figure.as_str())
 }
 
 const BALANCE: &str = "$0";
@@ -170,11 +105,11 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::money("workplace", "Your workplace plan")
         .defaults_to(BALANCE)
         .help("What your 401(k), 403(b) or 457(b) plans hold, added up.")
-        .shown_when(has_workplace),
+        .shown_when(|answers| ticked(answers, "has_workplace")),
     FieldSpec::money("partner_workplace", "Partner's workplace plan")
         .defaults_to(BALANCE)
         .help("What your partner's workplace plans hold, added up.")
-        .shown_when(joint_workplace),
+        .shown_when(|answers| ticked(answers, "has_workplace") && is_joint(answers)),
     FieldSpec::rate("workplace_saving", "You put in")
         .defaults_to("0%")
         .help("The share of your salary you put in each year, before any match.")
@@ -208,31 +143,31 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::money("ira", "Your traditional IRA")
         .defaults_to(BALANCE)
         .help("What your traditional and rollover IRAs hold, added up.")
-        .shown_when(has_ira),
+        .shown_when(|answers| ticked(answers, "has_ira")),
     FieldSpec::money("partner_ira", "Partner's traditional IRA")
         .defaults_to(BALANCE)
         .help("What your partner's traditional IRAs hold.")
-        .shown_when(joint_ira),
+        .shown_when(|answers| ticked(answers, "has_ira") && is_joint(answers)),
     FieldSpec::money("roth", "Your Roth accounts")
         .defaults_to(BALANCE)
         .help("What your Roth IRAs and Roth 401(k)s hold, added up.")
-        .shown_when(has_roth),
+        .shown_when(|answers| ticked(answers, "has_roth")),
     FieldSpec::money("partner_roth", "Partner's Roth accounts")
         .defaults_to(BALANCE)
         .help("What your partner's Roth accounts hold.")
-        .shown_when(joint_roth),
+        .shown_when(|answers| ticked(answers, "has_roth") && is_joint(answers)),
     FieldSpec::money("hsa", "Health savings account")
         .defaults_to(BALANCE)
         .help("What the household's HSAs hold.")
-        .shown_when(has_hsa),
+        .shown_when(|answers| ticked(answers, "has_hsa")),
     FieldSpec::money("brokerage", "Brokerage")
         .defaults_to(BALANCE)
         .help("What the household's taxable investment accounts hold.")
-        .shown_when(has_brokerage),
+        .shown_when(|answers| ticked(answers, "has_brokerage")),
     FieldSpec::money("cash", "Savings and checking")
         .defaults_to(BALANCE)
         .help("Cash, CDs and money market, added up.")
-        .shown_when(has_cash),
+        .shown_when(|answers| ticked(answers, "has_cash")),
     FieldSpec::whole("retirement_age", "Retirement age")
         .help("The age you stop working, or stopped. Your salary ends that year.")
         .defaults_to("65")
@@ -253,11 +188,11 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::money("pension_amount", "Pension a year")
         .blank("None")
         .help("What it pays a year, in today's dollars.")
-        .shown_when(has_pension),
+        .shown_when(|answers| ticked(answers, "has_pension")),
     FieldSpec::whole("pension_age", "Pension starts at")
         .defaults_to("65")
         .help("The age it starts paying.")
-        .shown_when(has_pension),
+        .shown_when(|answers| ticked(answers, "has_pension")),
     FieldSpec::flag("partner_has_pension", "A pension for your partner")
         .help("A defined-benefit pension your partner expects.")
         .shown_when(is_joint),
@@ -276,11 +211,11 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::money("social_security", "Social Security")
         .help("Your yearly benefit at the age you claim, from your statement: its monthly figure times 12.")
         .blank("Estimated from your salary")
-        .shown_when(is_figure),
+        .shown_when(|answers| is_answered(answers) && gives_figure(answers, "benefit_from")),
     FieldSpec::whole("working_since", "Working since")
         .help("The year you started working, which the estimate counts from.")
         .blank("The year you turned 22")
-        .shown_when(is_estimated),
+        .shown_when(|answers| is_answered(answers) && !answers.contains_key("benefit_from")),
     FieldSpec::choice(
         "partner_benefit_from",
         "Partner's Social Security from",
@@ -292,11 +227,13 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::money("partner_social_security", "Partner's Social Security")
         .help("Your partner's yearly benefit at the age they claim.")
         .blank("Estimated from their salary")
-        .shown_when(partner_is_figure),
+        .shown_when(|answers| is_joint(answers) && gives_figure(answers, "partner_benefit_from")),
     FieldSpec::whole("partner_working_since", "Partner's working since")
         .help("The year your partner started working.")
         .blank("The year they turned 22")
-        .shown_when(partner_is_estimated),
+        .shown_when(|answers| {
+        is_joint(answers) && !answers.contains_key("partner_benefit_from")
+    }),
     FieldSpec::whole("claim_age", "Claim age")
         .help("The age you start Social Security, from 62 to 70. Blank means 67.")
         .defaults_to("67")
@@ -311,25 +248,25 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::money("spending", "Spending")
         .blank("70% of what you earn")
         .help("What the household spends a year, apart from tax and saving, in today's dollars.")
-        .shown_when(is_total),
+        .shown_when(|answers| is_answered(answers) && !ticked(answers, "spending_by_category")),
     FieldSpec::money("spending_home", "Home")
         .defaults_to(BALANCE)
         .help("Mortgage or rent, utilities and upkeep.")
-        .shown_when(is_by_category),
+        .shown_when(|answers| ticked(answers, "spending_by_category")),
     FieldSpec::money("spending_food", "Food")
         .defaults_to(BALANCE)
         .help("Groceries and eating out.")
-        .shown_when(is_by_category),
+        .shown_when(|answers| ticked(answers, "spending_by_category")),
     FieldSpec::money("spending_health", "Health")
         .defaults_to(BALANCE)
         .help("Premiums and what care costs.")
-        .shown_when(is_by_category),
+        .shown_when(|answers| ticked(answers, "spending_by_category")),
     FieldSpec::money("spending_transport", "Transport")
         .defaults_to(BALANCE)
         .help("Cars, fuel and transit.")
-        .shown_when(is_by_category),
+        .shown_when(|answers| ticked(answers, "spending_by_category")),
     FieldSpec::money("spending_other", "Everything else")
         .defaults_to(BALANCE)
         .help("Travel, gifts and the rest.")
-        .shown_when(is_by_category),
+        .shown_when(|answers| ticked(answers, "spending_by_category")),
 ];

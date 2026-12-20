@@ -4,10 +4,10 @@
 
 use std::fmt::Write as _;
 
-use crate::engine::plan::Dollars;
+use crate::engine::plan::{AccountKind, Dollars, IncomeKind, Payer};
 
 use super::generate::{LIVING_ID, Member, living};
-use super::{CASH_ID, LifeStage, SetupAnswers};
+use super::{CASH_ID, LifeStage, SetupAnswers, is};
 
 /// What a new invested account holds: a balanced mix, so the market tools
 /// have something to vary from the first run.
@@ -26,13 +26,14 @@ pub(super) fn write_residency(toml: &mut String, state: Option<&str>) {
     );
 }
 
-fn write_account(toml: &mut String, id: &str, kind: &str, owner: &str, balance: Dollars) {
+fn write_account(toml: &mut String, id: &str, kind: AccountKind, owner: &str, balance: Dollars) {
     let _ = write!(
         toml,
-        "\n[[accounts]]\nid = \"{id}\"\nkind = \"{kind}\"\nowner = \"{owner}\"\nbalance = {}\n",
+        "\n[[accounts]]\nid = \"{id}\"\nkind = \"{}\"\nowner = \"{owner}\"\nbalance = {}\n",
+        kind.as_str(),
         balance.max(0)
     );
-    if kind != "cash" {
+    if kind != AccountKind::Cash {
         let _ = writeln!(toml, "allocation = {STARTING_MIX}");
     }
 }
@@ -43,18 +44,16 @@ pub(super) fn write_accounts(toml: &mut String, answers: &SetupAnswers, members:
     let Some(first) = members.first() else {
         return;
     };
-    let held = |flag: Option<bool>, balance: Option<Dollars>| {
-        (flag == Some(true)).then(|| balance.unwrap_or_default())
-    };
+    let held = |flag, balance: Option<Dollars>| is(flag).then(|| balance.unwrap_or_default());
     let cash = held(answers.has_cash, answers.cash).unwrap_or_default();
-    write_account(toml, CASH_ID, "cash", &first.id, cash);
+    write_account(toml, CASH_ID, AccountKind::Cash, &first.id, cash);
     for member in members {
         let held = &member.held;
         if let Some(balance) = held.workplace {
             write_account(
                 toml,
                 &member.deferred_account(),
-                "401k",
+                AccountKind::K401k,
                 &member.id,
                 balance,
             );
@@ -63,22 +62,28 @@ pub(super) fn write_accounts(toml: &mut String, answers: &SetupAnswers, members:
             write_account(
                 toml,
                 &format!("{}-ira", member.id),
-                "ira",
+                AccountKind::Ira,
                 &member.id,
                 balance,
             );
         }
         if let Some(balance) = held.roth {
             let id = format!("{}-roth", member.id);
-            write_account(toml, &id, "ira", &member.id, balance);
+            write_account(toml, &id, AccountKind::Ira, &member.id, balance);
             let _ = writeln!(toml, "roth = true");
         }
     }
     if let Some(balance) = held(answers.has_hsa, answers.hsa) {
-        write_account(toml, "hsa", "hsa", &first.id, balance);
+        write_account(toml, "hsa", AccountKind::Hsa, &first.id, balance);
     }
     if let Some(balance) = held(answers.has_brokerage, answers.brokerage) {
-        write_account(toml, "brokerage", "brokerage", &first.id, balance);
+        write_account(
+            toml,
+            "brokerage",
+            AccountKind::Brokerage,
+            &first.id,
+            balance,
+        );
     }
 }
 
@@ -106,7 +111,8 @@ pub(super) fn write_contributions(toml: &mut String, members: &[Member]) {
         if let Some((rate, up_to)) = held.matched {
             let _ = write!(
                 toml,
-                "\n[[contributions]]\nid = \"{to}-match\"\nto = \"{to}\"\nby = \"employer\"\nmatch = {{ rate = {rate}, up_to = {up_to} }}\n{ending}"
+                "\n[[contributions]]\nid = \"{to}-match\"\nto = \"{to}\"\nby = \"{}\"\nmatch = {{ rate = {rate}, up_to = {up_to} }}\n{ending}",
+                Payer::Employer.as_str()
             );
         }
     }
@@ -121,8 +127,10 @@ pub(super) fn write_pensions(toml: &mut String, members: &[Member], start_year: 
         };
         let _ = write!(
             toml,
-            "\n[[income]]\nid = \"pension-{}\"\nkind = \"pension\"\nowner = \"{}\"\namount = {amount}\n",
-            member.id, member.id
+            "\n[[income]]\nid = \"pension-{}\"\nkind = \"{}\"\nowner = \"{}\"\namount = {amount}\n",
+            member.id,
+            IncomeKind::Pension.as_str(),
+            member.id
         );
         let _ = if start_year - member.birth.year() >= i16::from(age) {
             writeln!(toml, "start = {{ date = {start_year:04}-01-01 }}")
@@ -147,10 +155,12 @@ pub(super) fn write_expenses(
         ("transport", "Transport", answers.spending_transport),
         ("other", "Everything else", answers.spending_other),
     ];
-    let given = categories.map(|(id, name, amount)| (id, name, amount.unwrap_or_default()));
-    let by_category = answers.spending_by_category == Some(true);
-    if by_category && given.iter().any(|(_, _, amount)| *amount > 0) {
-        for (id, name, amount) in given.iter().filter(|(_, _, amount)| *amount > 0) {
+    let by_category = is(answers.spending_by_category);
+    let given: Vec<_> = (categories.iter())
+        .filter_map(|(id, name, amount)| Some((id, name, amount.filter(|amount| *amount > 0)?)))
+        .collect();
+    if by_category && !given.is_empty() {
+        for (id, name, amount) in given {
             let _ = write!(
                 toml,
                 "\n[[expenses]]\nid = \"{id}\"\nname = \"{name}\"\namount = {amount}\n"
