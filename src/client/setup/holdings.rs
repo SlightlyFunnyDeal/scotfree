@@ -140,8 +140,8 @@ pub(super) fn write_pensions(toml: &mut String, members: &[Member], start_year: 
     }
 }
 
-/// The household's spending: five expenses where it was given by category
-/// and any is above nothing, otherwise the one living expense.
+/// The household's spending: an expense for each category above nothing
+/// where it was given by category, otherwise the one living expense.
 pub(super) fn write_expenses(
     toml: &mut String,
     answers: &SetupAnswers,
