@@ -23,6 +23,8 @@ const {
   rebased,
   retirement,
   retirementWords,
+  setupFeatures,
+  setupStatementSource,
   setupSteps,
   statementPage,
   sortPressed,
@@ -140,10 +142,14 @@ assert.throws(() => Document.open("/plans/gone.toml", read), {
 });
 
 const steps = setupSteps();
-assert.deepEqual(
-  steps.map((step) => step.slug),
-  ["household", "you", "partner"],
-);
+assert.equal(steps.at(0).slug, "welcome");
+assert.equal(steps.at(-1).slug, "check");
+assert.deepEqual(steps.find((step) => step.slug === "household").keys, [
+  "filing",
+]);
+assert.ok(steps.every((step) => step.section && step.title && step.lead));
+assert.ok(setupFeatures().every(([heading, line]) => heading && line));
+assert.equal(setupStatementSource(), "statement");
 const answering = new NewPlan(null, first.year);
 answering.set("filing", undefined, "single");
 answering.set("name", undefined, "Jordan");
@@ -159,6 +165,11 @@ const statement = readFileSync(
   new URL("../../tests/fixtures/statement.xml", import.meta.url),
   "utf8",
 );
+assert.match(
+  resumed.importStatement(false, statement),
+  /^recorded 3 years of earnings for Jordan; birth date set to 1975-06-14$/,
+);
+assert.throws(() => resumed.importStatement(true, "<xml/>"));
 const [sam] = document.table("people", null).rows;
 assert.throws(
   () => document.importEarnings(0, sam.known, statement),
