@@ -19,12 +19,14 @@ birth = 1975
 retirement_age = 62
 salary = 150000
 social_security = 40000
+benefit_from = "figure"
 claim_age = 67
 partner_name = "Alex"
 partner_birth = 1979
 partner_retirement_age = 65
 partner_salary = 90000
 partner_social_security = 30000
+partner_benefit_from = "figure"
 partner_claim_age = 67
 state = "or"
 has_workplace = true
@@ -508,10 +510,16 @@ fn spending_is_the_total_given_its_categories_or_most_of_the_salary() {
 fn a_typed_benefit_counts_only_where_the_figure_is_its_source() {
     let figure = generated(FilingStatus::Single, LifeStage::Working, ANSWERED);
     assert_eq!(benefit_of(&figure, "jordanexample-1").amount, Some(40_000));
-    let from = |source: &str| ANSWERED.to_owned() + &format!("benefit_from = \"{source}\"\n");
-    let typed = generated(FilingStatus::Single, LifeStage::Working, &from("figure"));
-    assert_eq!(benefit_of(&typed, "jordanexample-1").amount, Some(40_000));
-    let unread = generated(FilingStatus::Single, LifeStage::Working, &from("statement"));
+    let from =
+        |source: &str| ANSWERED.replace("\nbenefit_from = \"figure\"\n", &format!("\n{source}"));
+    let estimated = generated(FilingStatus::Single, LifeStage::Working, &from(""));
+    assert_eq!(
+        benefit_of(&estimated, "jordanexample-1").amount,
+        None,
+        "a figure left behind by a switch to the estimate is not used"
+    );
+    let unread = "benefit_from = \"statement\"\n";
+    let unread = generated(FilingStatus::Single, LifeStage::Working, &from(unread));
     assert_eq!(benefit_of(&unread, "jordanexample-1").amount, None);
     let person = &unread.household.people[0];
     assert!(

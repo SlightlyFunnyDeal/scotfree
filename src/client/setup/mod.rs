@@ -271,14 +271,10 @@ impl SetupAnswers {
         }
     }
 
-    /// A typed benefit counts where it is the source picked, or where no
-    /// source is: a form that asks no source, as the terminal's does not
-    /// have to, still takes the figure.
-    const fn stated(from: Option<BenefitFrom>, figure: Option<Dollars>) -> Option<Dollars> {
-        match from {
-            Some(BenefitFrom::Figure) | None => figure,
-            Some(BenefitFrom::Statement) => None,
-        }
+    /// A typed benefit counts only where the figure is the source picked,
+    /// so one left behind by a switch to another is not used.
+    fn stated(from: Option<BenefitFrom>, figure: Option<Dollars>) -> Option<Dollars> {
+        figure.filter(|_| from == Some(BenefitFrom::Figure))
     }
 
     /// A statement's record counts where the statement is the source
