@@ -108,8 +108,9 @@ test(
   async ({ page }, testInfo) => {
     await page.goto("./");
     await expect(
-      page.getByText(/^ScotFree projects a household's finances/),
+      page.getByRole("heading", { name: "Welcome to ScotFree" }),
     ).toBeVisible();
+    await expect(page.getByText("Every year, taxed")).toBeVisible();
 
     const footer = page.getByRole("contentinfo");
     await expect(footer).toContainText("doesn't give financial advice");

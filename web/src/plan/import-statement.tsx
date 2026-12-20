@@ -18,6 +18,28 @@ export function ImportStatement({
   label?: string;
 }) {
   const session = useSession();
+  return (
+    <StatementPicker
+      label={label}
+      read={(xml) =>
+        session.change((document) => document.importEarnings(index, known, xml))
+      }
+    />
+  );
+}
+
+/**
+ * A button that picks an ssa.gov statement and hands its text to `read`,
+ * then says what `read` answered, or why it refused.
+ */
+export function StatementPicker({
+  label,
+  read,
+}: {
+  label: string;
+  /** Reads the statement, answering what it did; nothing where it did not. */
+  read: (xml: string) => string | undefined;
+}) {
   const [outcome, setOutcome] = useState<{
     said: string;
     isRefused: boolean;
@@ -27,10 +49,7 @@ export function ImportStatement({
     "Social Security statement",
     async (file) => {
       try {
-        const xml = await file.text();
-        const said = session.change((document) =>
-          document.importEarnings(index, known, xml),
-        );
+        const said = read(await file.text());
         if (said !== undefined) setOutcome({ said, isRefused: false });
       } catch (thrown) {
         setOutcome({ said: messageOf(thrown), isRefused: true });
@@ -40,7 +59,7 @@ export function ImportStatement({
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={picker.open}>
+      <Button type="button" size="sm" variant="outline" onClick={picker.open}>
         <FileUp aria-hidden />
         {label}
       </Button>

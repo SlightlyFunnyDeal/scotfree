@@ -19,13 +19,40 @@ birth = 1975
 retirement_age = 62
 salary = 150000
 social_security = 40000
+benefit_from = "figure"
 claim_age = 67
 partner_name = "Alex"
 partner_birth = 1979
 partner_retirement_age = 65
 partner_salary = 90000
 partner_social_security = 30000
+partner_benefit_from = "figure"
 partner_claim_age = 67
+state = "or"
+has_workplace = true
+has_ira = true
+has_roth = true
+has_hsa = true
+has_brokerage = true
+has_cash = true
+workplace = 250000
+partner_workplace = 90000
+workplace_saving = 0.08
+partner_workplace_saving = 0.05
+has_match = true
+partner_has_match = true
+partner_employer_match = 1.0
+partner_employer_match_up_to = 0.04
+ira = 40000
+roth = 30000
+partner_roth = 15000
+hsa = 12000
+brokerage = 60000
+cash = 25000
+has_pension = true
+pension_amount = 20000
+pension_age = 60
+spending = 90000
 "#;
 
 fn answered(filing: FilingStatus, stage: LifeStage, body: &str) -> SetupAnswers {
@@ -76,16 +103,10 @@ fn every_household_the_form_asks_about_validates_and_projects() {
             assert!(issues.is_empty(), "{filing:?} {stage:?}: {issues:?}");
             let projection = project(&plan, &tables);
             assert!(!projection.years.is_empty(), "{filing:?} {stage:?}");
-            let workplace = plan
-                .accounts
-                .iter()
-                .filter(|account| account.kind == crate::engine::plan::AccountKind::K401k);
+            let invested = plan.accounts.iter().filter(|account| account.id != "cash");
             assert!(
-                workplace.clone().count() > 0
-                    && workplace
-                        .clone()
-                        .all(|account| account.allocation.is_some()),
-                "a new workplace account holds a mix: {filing:?} {stage:?}"
+                invested.clone().all(|account| account.allocation.is_some()),
+                "a new invested account holds a mix: {filing:?} {stage:?}"
             );
         }
     }
@@ -247,7 +268,10 @@ fn a_retiree_s_benefit_is_computed_from_what_they_last_earned() {
     let unpaid = stopped.replace("salary = 150000\n", "");
     let retired = generated(FilingStatus::Single, LifeStage::Retired, &unpaid);
     assert!(
-        retired.income.is_empty(),
+        retired
+            .income
+            .iter()
+            .all(|income| !income.id.starts_with("ss-")),
         "no salary, so nothing to compute a benefit from"
     );
 }
@@ -309,4 +333,234 @@ fn a_birth_year_is_taken_as_mid_year_and_a_date_as_given() {
     assert_eq!(births(ANSWERED), [on(1975, 7, 2), on(1979, 7, 2)]);
     let dated = ANSWERED.replace("birth = 1975", "birth = 1975-01-01");
     assert_eq!(births(&dated), [on(1975, 1, 1), on(1979, 7, 2)]);
+}
+
+fn balances(plan: &Plan) -> Vec<(&str, i64, bool)> {
+    let held = plan.accounts.iter();
+    held.map(|account| (account.id.as_str(), account.balance, account.roth))
+        .collect()
+}
+
+#[test]
+fn each_kind_picked_is_an_account_holding_its_balance() {
+    let single = generated(FilingStatus::Single, LifeStage::Working, ANSWERED);
+    assert_eq!(
+        balances(&single),
+        [
+            ("cash", 25_000, false),
+            ("jordanexample-1-401k", 250_000, false),
+            ("jordanexample-1-ira", 40_000, false),
+            ("jordanexample-1-roth", 30_000, true),
+            ("hsa", 12_000, false),
+            ("brokerage", 60_000, false),
+        ]
+    );
+    let joint = generated(FilingStatus::MarriedJoint, LifeStage::Working, ANSWERED);
+    let ids: Vec<&str> = joint
+        .accounts
+        .iter()
+        .map(|account| account.id.as_str())
+        .collect();
+    assert!(
+        ids.contains(&"alex-1-401k") && ids.contains(&"alex-1-roth"),
+        "{ids:?}"
+    );
+    assert!(
+        !ids.contains(&"alex-1-ira"),
+        "a partner with nothing in a kind holds none"
+    );
+    let saving_only = ANSWERED.replace("partner_workplace = 90000\n", "");
+    let joint = generated(FilingStatus::MarriedJoint, LifeStage::Working, &saving_only);
+    let partner_401k = joint
+        .accounts
+        .iter()
+        .find(|account| account.id == "alex-1-401k");
+    assert_eq!(
+        partner_401k.map(|account| account.balance),
+        Some(0),
+        "saving into it opens it"
+    );
+}
+
+#[test]
+fn a_household_that_picks_no_kind_has_the_cash_account_alone() {
+    let plan = generated(
+        FilingStatus::MarriedJoint,
+        LifeStage::Working,
+        "salary = 80000",
+    );
+    assert_eq!(balances(&plan), [("cash", 0, false)]);
+    assert_eq!(plan.contributions, []);
+}
+
+#[test]
+fn saving_and_its_match_are_shares_of_the_salary_ending_with_it() {
+    let joint = generated(FilingStatus::MarriedJoint, LifeStage::Working, ANSWERED);
+    let said: Vec<(&str, Option<f64>, Option<(f64, f64)>, Option<&str>)> = (joint.contributions)
+        .iter()
+        .map(|paid| {
+            let matched = paid.matching.map(|matched| (matched.rate, matched.up_to));
+            (paid.id.as_str(), paid.rate, matched, paid.of.as_deref())
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [
+            (
+                "jordanexample-1-401k-saving",
+                Some(0.08),
+                None,
+                Some("salary-jordanexample-1")
+            ),
+            (
+                "jordanexample-1-401k-match",
+                None,
+                Some((0.5, 0.06)),
+                Some("salary-jordanexample-1")
+            ),
+            (
+                "alex-1-401k-saving",
+                Some(0.05),
+                None,
+                Some("salary-alex-1")
+            ),
+            (
+                "alex-1-401k-match",
+                None,
+                Some((1.0, 0.04)),
+                Some("salary-alex-1")
+            ),
+        ]
+    );
+    let ends = joint.contributions.iter().map(|paid| paid.end.as_ref());
+    assert!(
+        ends.into_iter()
+            .all(|end| end.and_then(|end| end.event.as_ref()).is_some())
+    );
+    let retired = generated(FilingStatus::MarriedJoint, LifeStage::Retired, ANSWERED);
+    assert!(
+        retired.contributions.is_empty(),
+        "a retiree saves nothing from a salary"
+    );
+}
+
+#[test]
+fn the_state_named_is_where_the_plan_is_taxed_from_its_start() {
+    let plan = generated(FilingStatus::Single, LifeStage::Working, ANSWERED);
+    let lived = crate::engine::project::state_lived_in(&plan, START_YEAR);
+    assert_eq!(lived, Some("or"));
+    let nowhere = generated(FilingStatus::Single, LifeStage::Working, "");
+    assert!(
+        nowhere.residency.is_empty(),
+        "another state is taxed federally alone"
+    );
+}
+
+#[test]
+fn a_pension_starts_at_its_age_or_at_once_for_someone_past_it() {
+    let pension = |plan: &Plan| {
+        let found = plan
+            .income
+            .iter()
+            .find(|income| income.id == "pension-jordanexample-1");
+        let found = found.expect("a pension");
+        (found.amount, found.start.clone().expect("a start"))
+    };
+    let (amount, start) = pension(&generated(
+        FilingStatus::Single,
+        LifeStage::Working,
+        ANSWERED,
+    ));
+    assert_eq!((amount, start.age), (Some(20_000), Some(60)));
+    let past = ANSWERED.replace("birth = 1975", "birth = 1950");
+    let (_, start) = pension(&generated(FilingStatus::Single, LifeStage::Retired, &past));
+    assert_eq!(start.date.map(PlanDate::year), Some(START_YEAR));
+}
+
+fn expenses(body: &str) -> Vec<(String, i64)> {
+    let plan = generated(FilingStatus::Single, LifeStage::Working, body);
+    let spent = plan.expenses.iter();
+    spent
+        .map(|expense| (expense.id.clone(), expense.amount))
+        .collect()
+}
+
+#[test]
+fn spending_is_the_total_given_its_categories_or_most_of_the_salary() {
+    let living = |amount: i64| vec![("living".to_owned(), amount)];
+    assert_eq!(expenses("salary = 100000"), living(70_000));
+    assert_eq!(
+        expenses("salary = 100000\nspending = 50000"),
+        living(50_000)
+    );
+    let parts = "spending_by_category = true\nspending = 50000\nspending_home = 24000\nspending_food = 9000";
+    assert_eq!(
+        expenses(parts),
+        [("home".to_owned(), 24_000), ("food".to_owned(), 9_000)]
+    );
+    let nothing = "salary = 100000\nspending_by_category = true";
+    assert_eq!(
+        expenses(nothing),
+        living(70_000),
+        "no category given falls back"
+    );
+}
+
+#[test]
+fn a_typed_benefit_counts_only_where_the_figure_is_its_source() {
+    let figure = generated(FilingStatus::Single, LifeStage::Working, ANSWERED);
+    assert_eq!(benefit_of(&figure, "jordanexample-1").amount, Some(40_000));
+    let from =
+        |source: &str| ANSWERED.replace("\nbenefit_from = \"figure\"\n", &format!("\n{source}"));
+    let estimated = generated(FilingStatus::Single, LifeStage::Working, &from(""));
+    assert_eq!(
+        benefit_of(&estimated, "jordanexample-1").amount,
+        None,
+        "a figure left behind by a switch to the estimate is not used"
+    );
+    let unread = "benefit_from = \"statement\"\n";
+    let unread = generated(FilingStatus::Single, LifeStage::Working, &from(unread));
+    assert_eq!(benefit_of(&unread, "jordanexample-1").amount, None);
+    let person = &unread.household.people[0];
+    assert!(
+        !person.earnings.is_empty(),
+        "with no statement yet it is estimated"
+    );
+}
+
+#[test]
+fn the_rest_of_the_answers_land_where_they_are_given() {
+    let more = ANSWERED.to_owned()
+        + "employer_match = 0.25\nemployer_match_up_to = 0.08\npartner_ira = 7000\n\
+           partner_has_pension = true\npartner_pension_amount = 12000\npartner_pension_age = 62\n";
+    let joint = generated(FilingStatus::MarriedJoint, LifeStage::Working, &more);
+    let matched = joint.contributions.iter().find_map(|paid| {
+        let matched = paid
+            .matching
+            .filter(|_| paid.id == "jordanexample-1-401k-match");
+        matched.map(|matched| (matched.rate, matched.up_to))
+    });
+    assert_eq!(matched, Some((0.25, 0.08)));
+    let ira = joint
+        .accounts
+        .iter()
+        .find(|account| account.id == "alex-1-ira");
+    assert_eq!(ira.map(|account| account.balance), Some(7_000));
+    let pension = joint
+        .income
+        .iter()
+        .find(|income| income.id == "pension-alex-1");
+    let pension = pension.expect("the partner's pension");
+    let start = pension.start.as_ref().expect("a start");
+    assert_eq!((pension.amount, start.age), (Some(12_000), Some(62)));
+    let parts = "spending_by_category = true\nspending_health = 8000\n\
+                 spending_transport = 6000\nspending_other = 15000";
+    assert_eq!(
+        expenses(parts),
+        [
+            ("health".to_owned(), 8_000),
+            ("transport".to_owned(), 6_000),
+            ("other".to_owned(), 15_000)
+        ]
+    );
 }

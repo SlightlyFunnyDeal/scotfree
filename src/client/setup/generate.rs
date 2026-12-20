@@ -15,18 +15,15 @@ use crate::engine::plan::{Dollars, FilingStatus, Plan, PlanDate, fresh_id};
 use crate::engine::tax::{FIRST_WORKING_AGE, earnings_at_wage};
 use jiff::civil::Date;
 
-use super::{Answered, Born, LifeStage, SetupAnswers};
-use super::{CASH_ID, HORIZON_AGE, INFLATION};
+use super::holdings;
+use super::{Answered, Born, Held, LifeStage, SetupAnswers};
+use super::{HORIZON_AGE, INFLATION};
 
 /// What a person whose name writes nothing down has their id numbered from.
 const FALLBACK_ID: &str = "person";
 
-/// The one expense every household has, which the spending step edits.
-const LIVING_ID: &str = "living";
-
-/// What a new workplace account is invested in: a balanced mix, so the
-/// market tools have something to vary from the first run.
-const STARTING_MIX: &str = "{ stocks = 0.6, bonds = 0.4 }";
+/// The expense a household's spending is, where it gives no categories.
+pub(super) const LIVING_ID: &str = "living";
 
 /// Of a salary, what the household is taken to spend.
 const SPENT_OF_SALARY: f64 = 0.7;
@@ -59,25 +56,30 @@ enum Benefit {
 }
 
 /// A person as the generator needs them: every blank answered.
-struct Member {
-    id: String,
+pub(super) struct Member {
+    pub(super) id: String,
     /// The name as typed, where one was.
     name: Option<String>,
-    birth: PlanDate,
+    pub(super) birth: PlanDate,
     retirement_age: u8,
-    salary: Dollars,
+    pub(super) salary: Dollars,
     claim_age: u8,
     benefit: Benefit,
+    pub(super) held: Held,
 }
 
 impl Member {
     /// The event the person's income and contributions end at.
-    fn retire_event(&self) -> String {
+    pub(super) fn retire_event(&self) -> String {
         format!("retire-{}", self.id)
     }
 
-    fn deferred_account(&self) -> String {
+    pub(super) fn deferred_account(&self) -> String {
         format!("{}-401k", self.id)
+    }
+
+    pub(super) fn salary_id(&self) -> String {
+        format!("salary-{}", self.id)
     }
 }
 
@@ -114,10 +116,11 @@ impl Answered<'_> {
                 .saturating_add(i16::from(retirement_age))
                 .min(household.start_year),
         };
-        let benefit = match self.social_security {
-            Some(figure) if figure > 0 => Benefit::Stated(figure),
-            Some(_) => Benefit::None,
-            None => career(household, salary, started..=stopped - 1),
+        let benefit = match (self.earnings, self.social_security) {
+            (Some(record), _) => Benefit::Computed(record.clone()),
+            (None, Some(figure)) if figure > 0 => Benefit::Stated(figure),
+            (None, Some(_)) => Benefit::None,
+            (None, None) => career(household, salary, started..=stopped - 1),
         };
         Member {
             id: id_of(self.name.unwrap_or_default(), taken),
@@ -131,6 +134,7 @@ impl Answered<'_> {
             salary,
             claim_age: self.claim_age.unwrap_or(DEFAULT_CLAIM_AGE),
             benefit,
+            held: self.held,
         }
     }
 }
@@ -204,16 +208,17 @@ fn document(answers: &SetupAnswers, members: &[Member], start_year: i16) -> Stri
         "schema = 1\n\n[plan]\nstart_year = {start_year}\nhorizon_age = {HORIZON_AGE}\ninflation = {INFLATION}\n"
     );
     write_household(&mut toml, answers.filing(), members);
+    holdings::write_residency(&mut toml, answers.state.as_deref());
     if stage == LifeStage::Working {
         write_events(&mut toml, members);
     }
-    write_accounts(&mut toml, members);
+    holdings::write_accounts(&mut toml, answers, members);
     write_income(&mut toml, members, stage, start_year);
-    let _ = write!(
-        toml,
-        "\n[[expenses]]\nid = \"{LIVING_ID}\"\namount = {}\n",
-        living(members, stage)
-    );
+    holdings::write_pensions(&mut toml, members, start_year);
+    if stage == LifeStage::Working {
+        holdings::write_contributions(&mut toml, members);
+    }
+    holdings::write_expenses(&mut toml, answers, members, stage);
     toml
 }
 
@@ -251,27 +256,6 @@ fn write_events(toml: &mut String, members: &[Member]) {
     }
 }
 
-/// A cash account for the household, and a deferred one per person,
-/// balances left for the savings step to fill in.
-fn write_accounts(toml: &mut String, members: &[Member]) {
-    let Some(first) = members.first() else {
-        return;
-    };
-    let _ = write!(
-        toml,
-        "\n[[accounts]]\nid = \"{CASH_ID}\"\nkind = \"cash\"\nowner = \"{}\"\nbalance = 0\n",
-        first.id
-    );
-    for member in members {
-        let _ = write!(
-            toml,
-            "\n[[accounts]]\nid = \"{}\"\nkind = \"401k\"\nowner = \"{}\"\nbalance = 0\nallocation = {STARTING_MIX}\n",
-            member.deferred_account(),
-            member.id
-        );
-    }
-}
-
 /// A salary ending the year before the person retires, and the benefit
 /// they claim - the figure typed, or none for the engine to compute from
 /// the career - at the age they gave, or from the plan's first year for a
@@ -282,8 +266,8 @@ fn write_income(toml: &mut String, members: &[Member], stage: LifeStage, start_y
         if stage == LifeStage::Working && member.salary > 0 {
             let _ = write!(
                 toml,
-                "\n[[income]]\nid = \"salary-{}\"\nkind = \"salary\"\nowner = \"{}\"\namount = {}\nend = {{ event = \"{}\", offset = -1 }}\n",
-                member.id,
+                "\n[[income]]\nid = \"{}\"\nkind = \"salary\"\nowner = \"{}\"\namount = {}\nend = {{ event = \"{}\", offset = -1 }}\n",
+                member.salary_id(),
                 member.id,
                 member.salary,
                 member.retire_event()
@@ -313,10 +297,10 @@ fn write_income(toml: &mut String, members: &[Member], stage: LifeStage, start_y
     }
 }
 
-/// What the household is taken to spend: most of what it earns, or at
-/// least what its benefits cover, and a round figure where it says
-/// neither.
-fn living(members: &[Member], stage: LifeStage) -> Dollars {
+/// What the household is taken to spend where it gives no figure: most of
+/// what it earns, or at least what its benefits cover, and a round figure
+/// where it says neither.
+pub(super) fn living(members: &[Member], stage: LifeStage) -> Dollars {
     let earned: Dollars = match stage {
         LifeStage::Working => members.iter().map(|member| member.salary).sum(),
         LifeStage::Retired => 0,

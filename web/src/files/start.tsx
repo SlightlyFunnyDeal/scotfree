@@ -6,13 +6,18 @@ import { useFileActions } from "@/files/actions";
 import { KeepPlans } from "@/files/manage";
 import { Unopened } from "@/files/unopened";
 import { NEW_PLAN_START } from "@/onboarding/steps";
+import { Welcome } from "@/onboarding/welcome";
 import { useSession } from "@/session";
 import { nameOf } from "@/workspace";
 
-/** What stands in for every page while no document is open. */
+/**
+ * What stands in for every page while no document is open: the welcome
+ * where no plan is kept yet, else the plans kept and the ways to start.
+ */
 export function Start() {
   const session = useSession();
-  const actions = useFileActions();
+  const isUnopened = session.failure !== null && session.path !== null;
+  if (session.files.length === 0 && !isUnopened) return <Welcome />;
 
   return (
     <section className="max-w-prose space-y-8">
@@ -20,14 +25,7 @@ export function Start() {
         <Unopened path={session.path} failure={session.failure} />
       )}
       <div className="space-y-2">
-        <p>
-          ScotFree projects a household&apos;s finances year by year under U.S.
-          federal and state income tax, runs the same plan through many random
-          or historical markets to show how surely the money lasts, and searches
-          for a better Roth conversion ladder, Social Security claim ages or
-          withdrawal order, and for the most you could spend.
-        </p>
-        <h1 className="pt-4 text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight">
           Start with a plan
         </h1>
         <p className="text-muted-foreground">
@@ -35,20 +33,6 @@ export function Start() {
           them.
         </p>
       </div>
-
-      <div className="space-y-3">
-        <h2 className="font-semibold">Make your own</h2>
-        <p className="text-muted-foreground text-sm">
-          A few questions about your household make a first plan to fill in.
-        </p>
-        <Button asChild>
-          <Link to="/new/$step" params={{ step: NEW_PLAN_START }}>
-            <FilePen aria-hidden />
-            Answer a few questions
-          </Link>
-        </Button>
-      </div>
-
       {session.files.length > 0 && (
         <div className="space-y-3">
           <h2 className="font-semibold">Your plans</h2>
@@ -71,6 +55,28 @@ export function Start() {
           <KeepPlans />
         </div>
       )}
+      <WaysToStart />
+    </section>
+  );
+}
+
+/** A plan from the questions, an example or an upload, each under its heading. */
+export function WaysToStart() {
+  const actions = useFileActions();
+  return (
+    <>
+      <div className="space-y-3">
+        <h2 className="font-semibold">Make your own</h2>
+        <p className="text-muted-foreground text-sm">
+          A few questions about your household make a first plan to fill in.
+        </p>
+        <Button asChild>
+          <Link to="/new/$step" params={{ step: NEW_PLAN_START }}>
+            <FilePen aria-hidden />
+            Answer a few questions
+          </Link>
+        </Button>
+      </div>
 
       <div className="space-y-3">
         <h2 className="font-semibold">Begin from an example</h2>
@@ -98,6 +104,6 @@ export function Start() {
           Upload a plan
         </Button>
       </div>
-    </section>
+    </>
   );
 }

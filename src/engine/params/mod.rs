@@ -398,11 +398,7 @@ impl TaxTables {
     /// at least one.
     #[must_use]
     pub fn params_for(&self, year: i16, inflation: &Inflation) -> TaxParams {
-        let tables = self.states.values();
-        let codes: BTreeSet<&str> = tables
-            .flat_map(|states| states.keys().map(String::as_str))
-            .collect();
-        self.params_with(year, inflation, codes)
+        self.params_with(year, inflation, self.states())
     }
 
     /// [`TaxTables::params_for`], holding of the states only `state`: what
@@ -460,6 +456,13 @@ impl TaxTables {
             fill_years(&mut benefit.wage_bases, &other.wage_bases);
         }
         filled
+    }
+
+    /// The code of every state some year's table holds.
+    #[must_use]
+    pub fn states(&self) -> BTreeSet<&str> {
+        let held = self.states.values().flat_map(BTreeMap::keys);
+        held.map(String::as_str).collect()
     }
 
     /// `code`'s table as `year` reads it: from the latest table up to

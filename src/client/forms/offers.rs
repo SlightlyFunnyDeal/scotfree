@@ -17,7 +17,9 @@ use super::contributions;
 use super::{BLANK, FieldKind, FieldSpec};
 use crate::client::codec::to_text;
 use crate::client::present;
-use crate::client::setup::{EXAMPLES, LifeStage};
+use crate::client::setup::{BenefitFrom, EXAMPLES, LifeStage};
+use crate::engine::params::TaxTables;
+use std::sync::OnceLock;
 
 /// A closed set the schema states, read from the schema rather than
 /// restated here.
@@ -41,6 +43,11 @@ pub enum Vocabulary {
     Country,
     /// A U.S. state.
     UsState,
+    /// The new plan's own: a U.S. state the embedded tax tables model.
+    ModeledState,
+    /// The new plan's own: where a person's Social Security benefit is
+    /// taken from.
+    BenefitFrom,
     /// The form's own: whether an item recurs or happens once.
     Timing,
     /// Who pays a contribution.
@@ -144,6 +151,8 @@ impl Vocabulary {
             Self::Example => offers(EXAMPLES, |example| example.0, |example| example.1),
             Self::Country => offers(COUNTRIES, |place| place.0, |place| place.1),
             Self::UsState => offers(US_STATES, |place| place.0, |place| place.1),
+            Self::ModeledState => modeled_states().to_vec(),
+            Self::BenefitFrom => offers(BenefitFrom::ALL, BenefitFrom::as_str, BenefitFrom::label),
             Self::Timing => offers(TIMINGS, |timing| timing.0, |timing| timing.1),
             Self::Payer => offers(Payer::ALL, Payer::as_str, present::payer),
             Self::ColaAnchor => offers(ColaAnchor::ALL, ColaAnchor::as_str, present::cola_anchor),
@@ -156,6 +165,24 @@ impl Vocabulary {
             Self::Lean => offers(&Lean::ALL, Lean::slug, present::lean),
         }
     }
+}
+
+/// The states the embedded tax tables model, in the order the states are
+/// listed. shortcut: a state only a user's own tables add is not offered;
+/// pass the session's tables in if someone models one of their own.
+fn modeled_states() -> &'static [Offer] {
+    static MODELED: OnceLock<Vec<Offer>> = OnceLock::new();
+    MODELED.get_or_init(|| {
+        let tables = TaxTables::embedded();
+        let modeled = tables.states();
+        let places = US_STATES.iter().filter(|place| modeled.contains(place.0));
+        places
+            .map(|place| Offer {
+                value: place.0.to_owned(),
+                label: place.1.to_owned(),
+            })
+            .collect()
+    })
 }
 
 /// What a payee's outcome field keeps where its rows are ignored.

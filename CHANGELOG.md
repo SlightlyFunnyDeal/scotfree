@@ -13,6 +13,16 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rather than an app store. Its plans live in the app's own folder, which a
   computer reaches over USB, and unsaved edits are saved when Android puts the
   app away.
+- A new plan in the web app is made one question at a time. A first visit opens
+  on a welcome saying what ScotFree does. The questions run through basics,
+  accounts, income, Social Security and spending, then a page to check the
+  answers, then the plan's headline figures and the tools to try next.
+- The new-plan questions ask the state you live in, which kinds of account you
+  hold and each balance, what you save at work and your employer's match, a
+  pension, and your spending as one total or by category. In the web app, your
+  Social Security statement from ssa.gov can be uploaded during the questions,
+  and it sets your earnings record and birth date. The terminal and window
+  planner's new-plan form asks the same questions.
 
 ## [1.1.0] - 2026-12-08
 

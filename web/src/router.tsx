@@ -30,6 +30,7 @@ const PAGES = {
   tools: lazyRouteComponent(() => import("@/tools/page"), "ToolPage"),
   plan: lazyRouteComponent(() => import("@/plan/page"), "DomainPage"),
   newPlan: lazyRouteComponent(() => import("@/onboarding/page"), "NewPlanPage"),
+  planMade: lazyRouteComponent(() => import("@/onboarding/finish"), "Finish"),
 };
 
 /**
@@ -112,6 +113,13 @@ const newPlan = createRoute({
   component: PAGES.newPlan,
 });
 
+const planMade = createRoute({
+  getParentRoute: () => root,
+  path: "/new/finish",
+  staticData: { isWithoutDocument: true },
+  component: PAGES.planMade,
+});
+
 export const router = createRouter({
   routeTree: root.addChildren([
     index,
@@ -121,6 +129,7 @@ export const router = createRouter({
     tools,
     plan,
     newPlan,
+    planMade,
   ]),
   history: createHashHistory(),
   defaultErrorComponent: Failed,
