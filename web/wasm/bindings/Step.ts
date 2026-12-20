@@ -9,10 +9,19 @@ export type Step = {
  */
 slug: string, 
 /**
- * What the step is headed.
+ * The part of the questions it belongs to.
+ */
+section: string, 
+/**
+ * The question, as it is asked.
  */
 title: string, 
 /**
- * The keys of the fields it asks, in the form's order.
+ * What leads into the question: why it is asked, or how to answer it.
+ */
+lead: string, 
+/**
+ * The keys of the fields it asks, in the form's order; none for the
+ * welcome and the check.
  */
 keys: Array<string>, };

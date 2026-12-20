@@ -2,12 +2,15 @@
 //! the new-plan form's answers, its fields, and the plan they make.
 
 pub mod examples;
+mod fields;
 pub mod generate;
 #[cfg(test)]
 mod generate_tests;
+mod holdings;
 pub mod steps;
 
 pub use examples::EXAMPLES;
+pub use fields::FIELDS;
 pub use steps::STEPS;
 
 use crate::engine::params::TaxTables;
@@ -16,8 +19,7 @@ use serde::Deserialize;
 use toml::Table;
 
 use crate::client::codec::from_table;
-use crate::client::forms::offers::Vocabulary;
-use crate::client::forms::{FieldSpec, ToolAnswers};
+use crate::client::forms::ToolAnswers;
 
 /// Where the household is in life. It decides only what the generated
 /// plan is pre-filled with; every question is asked of everyone.
@@ -54,6 +56,29 @@ impl LifeStage {
     }
 }
 
+/// Where a person's Social Security benefit comes from where it is not
+/// estimated from their salary.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
+pub enum BenefitFrom {
+    /// Their statement's earnings record.
+    Statement,
+    /// The figure their statement shows.
+    Figure,
+}
+
+/// The benefit's source as the form keeps it when read from a statement.
+pub const STATEMENT: &str = "statement";
+/// The benefit's source as the form keeps it when typed.
+pub const FIGURE: &str = "figure";
+
+/// Each source a benefit may be taken from, beside the words it is offered
+/// under; blank is an estimate from salary.
+pub const BENEFIT_SOURCES: &[(&str, &str)] = &[
+    (STATEMENT, "Your statement, uploaded"),
+    (FIGURE, "The figure on your statement"),
+];
+
 /// When someone was born, as the form takes it: the year alone, or the
 /// date where they give it.
 #[derive(Clone, Copy, Deserialize)]
@@ -83,18 +108,57 @@ pub struct SetupAnswers {
     stage: Option<LifeStage>,
     name: Option<String>,
     birth: Option<Born>,
-    retirement_age: Option<u8>,
-    working_since: Option<i16>,
-    salary: Option<Dollars>,
-    social_security: Option<Dollars>,
-    claim_age: Option<u8>,
     partner_name: Option<String>,
     partner_birth: Option<Born>,
+    state: Option<String>,
+    has_workplace: Option<bool>,
+    has_ira: Option<bool>,
+    has_roth: Option<bool>,
+    has_hsa: Option<bool>,
+    has_brokerage: Option<bool>,
+    has_cash: Option<bool>,
+    workplace: Option<Dollars>,
+    partner_workplace: Option<Dollars>,
+    workplace_saving: Option<f64>,
+    partner_workplace_saving: Option<f64>,
+    has_match: Option<bool>,
+    employer_match: Option<f64>,
+    employer_match_up_to: Option<f64>,
+    partner_has_match: Option<bool>,
+    partner_employer_match: Option<f64>,
+    partner_employer_match_up_to: Option<f64>,
+    ira: Option<Dollars>,
+    partner_ira: Option<Dollars>,
+    roth: Option<Dollars>,
+    partner_roth: Option<Dollars>,
+    hsa: Option<Dollars>,
+    brokerage: Option<Dollars>,
+    cash: Option<Dollars>,
+    retirement_age: Option<u8>,
     partner_retirement_age: Option<u8>,
-    partner_working_since: Option<i16>,
+    salary: Option<Dollars>,
     partner_salary: Option<Dollars>,
+    has_pension: Option<bool>,
+    pension_amount: Option<Dollars>,
+    pension_age: Option<u8>,
+    partner_has_pension: Option<bool>,
+    partner_pension_amount: Option<Dollars>,
+    partner_pension_age: Option<u8>,
+    benefit_from: Option<BenefitFrom>,
+    social_security: Option<Dollars>,
+    working_since: Option<i16>,
+    partner_benefit_from: Option<BenefitFrom>,
     partner_social_security: Option<Dollars>,
+    partner_working_since: Option<i16>,
+    claim_age: Option<u8>,
     partner_claim_age: Option<u8>,
+    spending_by_category: Option<bool>,
+    spending: Option<Dollars>,
+    spending_home: Option<Dollars>,
+    spending_food: Option<Dollars>,
+    spending_health: Option<Dollars>,
+    spending_transport: Option<Dollars>,
+    spending_other: Option<Dollars>,
 }
 
 /// One person's answers, so the two are asked and read the same way.
@@ -106,7 +170,26 @@ struct Answered<'a> {
     salary: Option<Dollars>,
     social_security: Option<Dollars>,
     claim_age: Option<u8>,
+    held: Held,
 }
+
+/// What one person holds and saves, and the pension they expect.
+#[derive(Clone, Copy, Default)]
+struct Held {
+    workplace: Option<Dollars>,
+    saving: Option<f64>,
+    /// The share matched and the share of salary it stops at.
+    matched: Option<(f64, f64)>,
+    ira: Option<Dollars>,
+    roth: Option<Dollars>,
+    /// What the pension pays a year and the age it starts.
+    pension: Option<(Dollars, u8)>,
+}
+
+/// A match the answers leave blank: half of what goes in, up to 6% of
+/// salary.
+const MATCH: (f64, f64) = (0.5, 0.06);
+const PENSION_AGE: u8 = 65;
 
 impl SetupAnswers {
     fn filing(&self) -> FilingStatus {
@@ -118,106 +201,75 @@ impl SetupAnswers {
     }
 
     fn first(&self) -> Answered<'_> {
+        let ticked = |flag: Option<bool>| flag == Some(true);
+        let workplace = ticked(self.has_workplace);
         Answered {
             name: self.name.as_deref(),
             born: self.birth,
             retirement_age: self.retirement_age,
             working_since: self.working_since,
             salary: self.salary,
-            social_security: self.social_security,
+            social_security: Self::stated(self.benefit_from, self.social_security),
             claim_age: self.claim_age,
+            held: Held {
+                workplace: workplace.then(|| self.workplace.unwrap_or_default()),
+                saving: workplace.then_some(self.workplace_saving).flatten(),
+                matched: (workplace && ticked(self.has_match)).then(|| {
+                    let (rate, up_to) = MATCH;
+                    let rate = self.employer_match.unwrap_or(rate);
+                    (rate, self.employer_match_up_to.unwrap_or(up_to))
+                }),
+                ira: ticked(self.has_ira).then(|| self.ira.unwrap_or_default()),
+                roth: ticked(self.has_roth).then(|| self.roth.unwrap_or_default()),
+                pension: ticked(self.has_pension)
+                    .then_some(self.pension_amount)
+                    .flatten()
+                    .map(|amount| (amount, self.pension_age.unwrap_or(PENSION_AGE))),
+            },
         }
     }
 
     fn partner(&self) -> Answered<'_> {
+        let ticked = |flag: Option<bool>| flag == Some(true);
+        let workplace = ticked(self.has_workplace);
         Answered {
             name: self.partner_name.as_deref(),
             born: self.partner_birth,
             retirement_age: self.partner_retirement_age,
             working_since: self.partner_working_since,
             salary: self.partner_salary,
-            social_security: self.partner_social_security,
+            social_security: Self::stated(self.partner_benefit_from, self.partner_social_security),
             claim_age: self.partner_claim_age,
+            held: Held {
+                workplace: workplace
+                    .then(|| self.partner_workplace.unwrap_or_default())
+                    .filter(|balance| *balance > 0 || self.partner_workplace_saving > Some(0.0)),
+                saving: workplace.then_some(self.partner_workplace_saving).flatten(),
+                matched: (workplace && ticked(self.partner_has_match)).then(|| {
+                    let (rate, up_to) = MATCH;
+                    let rate = self.partner_employer_match.unwrap_or(rate);
+                    (rate, self.partner_employer_match_up_to.unwrap_or(up_to))
+                }),
+                ira: ticked(self.has_ira).then_some(self.partner_ira).flatten(),
+                roth: ticked(self.has_roth).then_some(self.partner_roth).flatten(),
+                pension: ticked(self.partner_has_pension)
+                    .then_some(self.partner_pension_amount)
+                    .flatten()
+                    .map(|amount| (amount, self.partner_pension_age.unwrap_or(PENSION_AGE))),
+            },
+        }
+    }
+
+    /// A typed benefit counts where it is the source picked, or where no
+    /// source is: a form that asks no source, as the terminal's does not
+    /// have to, still takes the figure.
+    const fn stated(from: Option<BenefitFrom>, figure: Option<Dollars>) -> Option<Dollars> {
+        match from {
+            Some(BenefitFrom::Figure) | None => figure,
+            Some(BenefitFrom::Statement) => None,
         }
     }
 }
-
-/// Whether the household is described by the answers rather than taken
-/// from an example, which is when there is anything to answer.
-fn is_answered(answers: &Table) -> bool {
-    !answers.contains_key("example")
-}
-
-/// Whether the answers describe a household filing jointly, which is when
-/// there is a partner to ask about.
-fn is_joint(answers: &Table) -> bool {
-    is_answered(answers)
-        && answers.get("filing").and_then(toml::Value::as_str)
-            == Some(FilingStatus::MarriedJoint.as_str())
-}
-
-/// The new-plan form's fields.
-pub const FIELDS: &[FieldSpec] = &[
-    FieldSpec::choice("example", "Start from", Vocabulary::Example)
-        .blank("My own answers")
-        .help("An example household's plan to start from, or blank to answer for your own."),
-    FieldSpec::choice("filing", "Filing status", Vocabulary::FilingStatus)
-        .help("How you file your federal return. Married filing jointly adds a partner.")
-        .shown_when(is_answered),
-    FieldSpec::choice("stage", "Life stage", Vocabulary::LifeStage)
-        .help("Whether you are still earning or already retired.")
-        .shown_when(is_answered),
-    FieldSpec::text("name", "Your name")
-        .help("A first name is enough; it labels what is yours.")
-        .shown_when(is_answered),
-    FieldSpec::text("birth", "Birth year or date")
-        .help("The year you were born, such as 1975, or the date, such as 1975-06-14, which times Social Security exactly.")
-        .shown_when(is_answered),
-    FieldSpec::whole("retirement_age", "Retirement age")
-        .help("The age you stop working, or stopped. Your salary ends that year.")
-        .defaults_to("65")
-        .shown_when(is_answered),
-    FieldSpec::whole("working_since", "Working since")
-        .help("The year you started working. Blank means the year you turned 22.")
-        .blank("The year you turned 22")
-        .shown_when(is_answered),
-    FieldSpec::money("salary", "Salary")
-        .help("What you earn per year before tax, or last earned, in today's dollars.")
-        .shown_when(is_answered),
-    FieldSpec::money("social_security", "Social Security")
-        .help("Your yearly benefit at the age you claim, from your SSA statement. Blank computes it from your salary.")
-        .blank("Computed from your salary")
-        .shown_when(is_answered),
-    FieldSpec::whole("claim_age", "Claim age")
-        .help("The age you start Social Security, from 62 to 70. Blank means 67.")
-        .defaults_to("67")
-        .shown_when(is_answered),
-    FieldSpec::text("partner_name", "Partner's name")
-        .help("Your partner's first name.")
-        .shown_when(is_joint),
-    FieldSpec::text("partner_birth", "Partner's birth year or date")
-        .help("The year your partner was born, or the date.")
-        .shown_when(is_joint),
-    FieldSpec::whole("partner_retirement_age", "Partner's retirement age")
-        .help("The age your partner stops working, or stopped. Blank means the same age as you.")
-        .blank("The same as yours")
-        .shown_when(is_joint),
-    FieldSpec::whole("partner_working_since", "Partner's working since")
-        .help("The year your partner started working. Blank means the year they turned 22.")
-        .blank("The year they turned 22")
-        .shown_when(is_joint),
-    FieldSpec::money("partner_salary", "Partner's salary")
-        .help("What your partner earns per year before tax, or last earned, in today's dollars.")
-        .shown_when(is_joint),
-    FieldSpec::money("partner_social_security", "Partner's Social Security")
-        .help("Your partner's yearly benefit at the age they claim. Blank computes it from their salary.")
-        .blank("Computed from their salary")
-        .shown_when(is_joint),
-    FieldSpec::whole("partner_claim_age", "Partner's claim age")
-        .help("The age your partner starts Social Security. Blank means 67.")
-        .defaults_to("67")
-        .shown_when(is_joint),
-];
 
 impl ToolAnswers for SetupAnswers {
     const SLOT: &'static str = "new-plan";

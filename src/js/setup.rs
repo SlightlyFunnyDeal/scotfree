@@ -2,6 +2,7 @@
 
 use crate::client::draft::Draft;
 use crate::client::forms::Form;
+use crate::client::setup::steps::FEATURES;
 use crate::client::setup::{self, FIELDS, STEPS, SetupAnswers, blank_plan, starting_answers};
 use crate::engine::plan::{Item, Plan};
 use serde::Serialize;
@@ -170,6 +171,16 @@ impl JsNewPlan {
 #[wasm_bindgen(js_name = setupSteps, unchecked_return_type = "Step[]")]
 pub fn setup_steps() -> Result<JsValue, JsError> {
     to_js(&STEPS)
+}
+
+/// What the welcome says the planner does, each a heading and its line.
+///
+/// # Errors
+///
+/// Where they do not convert.
+#[wasm_bindgen(js_name = setupFeatures, unchecked_return_type = "[string, string][]")]
+pub fn setup_features() -> Result<JsValue, JsError> {
+    to_js(&FEATURES)
 }
 
 #[cfg(test)]

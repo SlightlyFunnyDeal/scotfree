@@ -17,22 +17,27 @@ expression: composed_frame(app)
                                                                                                                                                                                                         
                                                                                                                                                                                                         
                                                                                                                                                                                                         
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
                                                                   ╭ New plan ───────────────────────────────────────────────────────╮                                                                   
-                                                                  │Start from                     [ My own answers ▾ ]              │                                                                   
-                                                                  │Filing status                  [ None ▾ ]                        │                                                                   
-                                                                  │Life stage                     [ None ▾ ]                        │                                                                   
-                                                                  │Your name                      [                               ] │                                                                   
-                                                                  │Birth year or date             [                               ] │                                                                   
-                                                                  │Retirement age                 [                               ] │                                                                   
-                                                                  │Working since                  [                               ] │                                                                   
-                                                                  │Salary                         [                               ] │                                                                   
-                                                                  │Social Security                [                               ] │                                                                   
-                                                                  │Claim age                      [                               ] │                                                                   
+                                                                  │Start from                           [ My own answers ▾ ]        │                                                                   
+                                                                  │Filing status                        [ None ▾ ]                  │                                                                   
+                                                                  │Life stage                           [ None ▾ ]                  │                                                                   
+                                                                  │Your name                            [                         ] │                                                                   
+                                                                  │Birth year or date                   [                         ] │                                                                   
+                                                                  │State                                [ Another state, federal … ]│                                                                   
+                                                                  │401(k), 403(b) or 457(b)             [ ]                         │                                                                   
+                                                                  │Traditional IRA                      [ ]                         │                                                                   
+                                                                  │Roth IRA                             [ ]                         │                                                                   
+                                                                  │Health savings account               [ ]                         │                                                                   
+                                                                  │Brokerage                            [ ]                         │                                                                   
+                                                                  │Savings and checking                 [ ]                         │                                                                   
+                                                                  │Retirement age                       [                         ] │                                                                   
+                                                                  │Salary                               [                         ] │                                                                   
+                                                                  │A pension                            [ ]                         │                                                                   
+                                                                  │Social Security from                 [ An estimate from your s… ]│                                                                   
+                                                                  │Working since                        [                         ] │                                                                   
+                                                                  │Claim age                            [                         ] │                                                                   
+                                                                  │By category                          [ ]                         │                                                                   
+                                                                  │Spending                             [                         ] │                                                                   
                                                                   │─────────────────────────────────────────────────────────────────│                                                                   
                                                                   │                                                                 │                                                                   
                                                                   │                                                                 │                                                                   
@@ -40,11 +45,6 @@ expression: composed_frame(app)
                                                                   │─────────────────────────────────────────────────────────────────│                                                                   
                                                                   │                                                       [ Create ]│                                                                   
                                                                   ╰─────────────────────────────────────────────────────────────────╯                                                                   
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
-                                                                                                                                                                                                        
                                                                                                                                                                                                         
                                                                                                                                                                                                         
                                                                                                                                                                                                         

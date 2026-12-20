@@ -462,6 +462,13 @@ impl TaxTables {
         filled
     }
 
+    /// The code of every state some year's table holds.
+    #[must_use]
+    pub fn states(&self) -> BTreeSet<&str> {
+        let held = self.states.values().flat_map(BTreeMap::keys);
+        held.map(String::as_str).collect()
+    }
+
     /// `code`'s table as `year` reads it: from the latest table up to
     /// `base_year`'s that holds it, carried from that table's year.
     fn state(
