@@ -341,3 +341,26 @@ fn a_document_opened_over_the_questions_takes_the_body() {
     settle(&mut app);
     assert!(!composed_frame(&app).contains(STEPS[0].title));
 }
+
+#[test]
+fn a_pick_of_a_few_is_a_column_the_arrows_move_through() {
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("household"));
+    let frame = composed_frame(&app);
+    assert!(frame.contains("( ) Single"), "every offer on show: {frame}");
+    press_key(&mut app, Key::ArrowDown);
+    settle(&mut app);
+    assert!(composed_frame(&app).contains("(•) Single"));
+    press_key(&mut app, Key::ArrowDown);
+    settle(&mut app);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question("stage"), "Enter goes on");
+    assert_eq!(answers(&app)["filing"].as_str(), Some("married-joint"));
+    press_button(&mut app, BACK);
+    press_button(&mut app, "Single");
+    assert!(composed_frame(&app).contains("(•) Single"), "or a click");
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(answers(&app)["filing"].as_str(), Some("single"));
+}

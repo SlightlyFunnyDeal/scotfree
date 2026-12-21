@@ -10,8 +10,8 @@ expression: composed_frame(app)
 │2 Accounts          ││Who is this plan for?                                                                                   │
 │3 Income            ││Your filing status sets the tax brackets. A married couple filing jointly plans together.               │
 │4 Social Security   ││                                                                                                        │
-│5 Spending          ││Filing status   [ None ▾ ]                                                                              │
-│6 Review            ││                                                                                                        │
+│5 Spending          ││Filing status   ( ) Single                                                                              │
+│6 Review            ││                ( ) Married filing jointly                                                              │
 │                    ││                                                                                                        │
 │                    ││                                                                                                        │
 │                    ││                                                                                                        │

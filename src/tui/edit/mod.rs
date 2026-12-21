@@ -2,6 +2,7 @@
 //! it.
 
 mod build;
+mod choices;
 mod commands;
 mod details;
 mod domain;

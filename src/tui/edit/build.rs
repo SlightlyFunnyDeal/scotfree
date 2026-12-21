@@ -12,9 +12,9 @@ use plurimus::ratatui_core::text::Line;
 use plurimus::widgets::button;
 
 use super::domain::{FieldSpec, Ops};
-use super::field;
 use super::form::{handle_button, handle_form_key};
 use super::group::Dependent;
+use super::{choices, field};
 use crate::client::forms::heading;
 use crate::client::forms::lists::gate_of;
 use crate::tui::grid;
@@ -157,8 +157,9 @@ pub fn stepped() -> Node {
 }
 
 /// Makes `form` the form over `ops`: a row per field, and the buttons that
-/// apply or discard the item.
-pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops) {
+/// apply or discard the item. A form asked a step at a time lays out a
+/// pick of a few offers as a column.
+pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_stepped: bool) {
     let label_cols = label_cols(ops.fields);
     commands
         .entity(form)
@@ -186,7 +187,14 @@ pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops) {
         }
         before = spec.group;
         let gutter = gutter_cols(ops.fields, &spec);
-        let row = spawn_row(commands, column, spec, gutter, label_cols - gutter);
+        let (row, cell) = spawn_row(commands, column, spec, gutter, label_cols - gutter);
+        match choices::rows(&spec).filter(|_| is_stepped) {
+            Some(rows) => {
+                commands.entity(row).insert(fixed(f32::from(rows)));
+                choices::spawn(commands, cell, spec);
+            }
+            None => field::spawn_field(commands, cell, spec),
+        }
         if let Some(dependent) = Dependent::of(ops.fields, &spec) {
             commands.entity(row).insert(dependent);
         }
@@ -210,14 +218,14 @@ fn spawn_heading(commands: &mut Commands, column: Entity, heading: &'static str)
 }
 
 /// One field of a form: its label in `label_cols` behind a gutter of
-/// `gutter` cells, and the widget its kind is entered by.
+/// `gutter` cells, and the cell its widget is spawned in.
 fn spawn_row(
     commands: &mut Commands,
     column: Entity,
     spec: FieldSpec,
     gutter: u16,
     label_cols: u16,
-) -> Entity {
+) -> (Entity, Entity) {
     let row = commands
         .spawn((
             Node {
@@ -250,8 +258,7 @@ fn spawn_row(
             ChildOf(row),
         ))
         .id();
-    field::spawn_field(commands, value, spec);
-    row
+    (row, value)
 }
 
 /// The buttons at the form's foot; an action with no words is not

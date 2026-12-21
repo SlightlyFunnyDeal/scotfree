@@ -184,7 +184,7 @@ pub fn sync_item_form(
         };
         commands.entity(form).insert(hints);
         editing.form = Some(form);
-        build::spawn_form(&mut commands, form, editing.ops);
+        build::spawn_form(&mut commands, form, editing.ops, true);
         return;
     }
     let Some(form) = standing.open(&mut commands) else {
@@ -197,7 +197,7 @@ pub fn sync_item_form(
         ModalOpen,
         ITEM_HINTS,
     ));
-    build::spawn_form(&mut commands, form, editing.ops);
+    build::spawn_form(&mut commands, form, editing.ops, false);
 }
 
 /// Applies or discards the edits a question was asked about, as the

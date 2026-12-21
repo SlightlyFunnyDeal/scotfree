@@ -40,7 +40,12 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, search::register);
     app.add_systems(
         Update,
-        (sync_selects, open_on_the_chosen).in_set(super::EditSystems::Place),
+        (
+            sync_selects,
+            super::choices::sync_choices,
+            open_on_the_chosen,
+        )
+            .in_set(super::EditSystems::Place),
     );
 }
 
@@ -192,6 +197,11 @@ impl Select {
     /// it may.
     pub(super) fn offered(&self) -> (&[Offer], Option<&'static str>) {
         (&self.options, self.blank)
+    }
+
+    /// The option held, or `None` while the field is empty.
+    pub(super) const fn chosen(&self) -> Option<usize> {
+        self.chosen
     }
 
     /// Holds the option at `chosen`, or none; the value it then stands for.

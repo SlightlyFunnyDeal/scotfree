@@ -52,6 +52,7 @@ pub fn plugin(app: &mut App) {
             field::light_brackets,
             field::show_remainders,
             super::flag::paint,
+            super::choices::paint,
             super::slider::paint,
         )
             .in_set(Repainted),
