@@ -175,7 +175,6 @@ pub(super) fn rebuild(
     for rail in &parts.rails {
         fill_rail(&mut commands, rail, &asked, screen.section);
     }
-    // Each is said again only where it moved.
     let line = progress(*wizard, &asked);
     for mut said in &mut parts.progress {
         said.set_if_neq(Said(line.clone()));
