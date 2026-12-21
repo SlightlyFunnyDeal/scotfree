@@ -41,8 +41,6 @@ use super::nav::Page;
 use crate::client::forms::DOMAINS;
 
 pub use crate::client::issues::issue_words;
-#[cfg(test)]
-pub use build::EditForm;
 pub use build::Said;
 pub use build::{FormButton, SHORTEST_FORM_ROWS, help_fits};
 pub use commands::{Importing, add, delete, import_earnings, record_statement};

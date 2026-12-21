@@ -102,6 +102,20 @@ pub const FEATURES: &[(&str, &str)] = &[
     ),
 ];
 
+/// The welcome's ways to a plan, each a button's words and its line: the
+/// questions, an example, and a plan file already made, in that order.
+pub const WAYS: [(&str, &str); 3] = [
+    (
+        "Answer a few questions",
+        "Make a first plan from your own household.",
+    ),
+    (
+        "Start from an example",
+        "Pick an example household, then change it to fit.",
+    ),
+    ("Open a plan file", "Open a plan you already have."),
+];
+
 const BASICS: &str = "Basics";
 const ACCOUNTS: &str = "Accounts";
 const INCOME: &str = "Income";

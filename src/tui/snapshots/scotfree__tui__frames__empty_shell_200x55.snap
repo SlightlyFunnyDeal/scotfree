@@ -20,8 +20,9 @@ expression: composed_frame(app)
 │                    ││ Yours alone                                                                                                                                                                    │
 │                    ││ No account and no server: your plans stay on your own device.                                                                                                                  │
 │                    ││ Start with a plan ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
-│                    ││ [ Open a plan ]  a plan file you already have                                                                                                                                  │
-│                    ││ Start from   [ My own answers ▾ ]                                                                                                                                              │
+│                    ││ [ Answer a few questions ]  Make a first plan from your own household.                                                                                                         │
+│                    ││ [ Start from an example  ]  Pick an example household, then change it to fit.                                                                                                  │
+│                    ││ [ Open a plan file       ]  Open a plan you already have.                                                                                                                      │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
@@ -49,11 +50,10 @@ expression: composed_frame(app)
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
-│                    ││ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
-│                    ││ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
-│                    ││                                                                                                                                                                   [ Continue ] │
+│                    ││                                                                                                                                                                                │
+│                    ││                                                                                                                                                                                │
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ⇥ in  ⏎ continue  q quit                                                                                                                                                            : commands  ? help
+ ↑↓ move  ⏎ choose  ⇥ pane  q quit                                                                                                                                                   : commands  ? help

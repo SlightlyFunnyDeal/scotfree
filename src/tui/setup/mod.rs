@@ -7,6 +7,7 @@ mod check;
 mod finish;
 mod page;
 mod statement;
+mod welcome;
 
 pub use statement::read as read_statement;
 
@@ -14,6 +15,8 @@ use crate::client::setup::steps::{self, Step};
 use crate::client::setup::{self, FIELDS, SetupAnswers};
 
 use std::path::PathBuf;
+
+use toml::Table;
 
 use crate::engine::plan::Plan;
 use bevy_app::{App, Update};
@@ -33,7 +36,7 @@ use super::success::ShownBeside;
 pub fn plugin(app: &mut App) {
     app.init_resource::<Composed>();
     app.init_resource::<Wizard>();
-    app.add_plugins(page::plugin);
+    app.add_plugins((page::plugin, welcome::plugin));
     app.init_resource::<statement::Reading>();
     app.add_systems(
         Update,
@@ -53,7 +56,6 @@ const TITLE: &str = "New plan";
 const BACK: &str = "Back";
 const CONTINUE: &str = "Continue";
 const CANCEL: &str = "Cancel";
-const OPEN: &str = "Open a plan";
 const CREATE: &str = "Create";
 
 /// Where the questions stand: the welcome, a question, a question gone
@@ -82,15 +84,8 @@ impl Wizard {
         }
     }
 
-    /// The form the screen asks its answers in: the welcome's pick of a
-    /// start, which cancels back to a document where one is open, or the
-    /// question's fields.
-    fn ops(self, is_over_a_document: bool) -> Option<Ops> {
-        if self == Self::Welcome {
-            let start = Ops::tool::<SetupAnswers>(None, TITLE, &FIELDS[..1]);
-            let cancel = if is_over_a_document { CANCEL } else { "" };
-            return Some(start.acting([cancel, CONTINUE], act));
-        }
+    /// The form the screen asks its answers in: the question's fields.
+    fn ops(self) -> Option<Ops> {
         step_ops(self.step()?)
     }
 }
@@ -150,12 +145,11 @@ fn stands(shown: &ShownSurface) -> bool {
 /// the picker itself since it stands a frame after it is opened. A
 /// step's form whose page has gone leaves what it holds in the answers.
 fn keep_the_step_open(
-    (shown, wizard, overlays, browsing, session): (
+    (shown, wizard, overlays, browsing): (
         ShownSurface,
         Res<Wizard>,
         Res<overlay::Focus>,
         Res<Browsing>,
-        Res<Session>,
     ),
     (host, mut draft): (Res<page::Host>, ResMut<Draft>),
     mut editing: ResMut<EditSession>,
@@ -171,11 +165,8 @@ fn keep_the_step_open(
     if editing.is_open() || !overlays.is_clear() || browsing.is_open() {
         return;
     }
-    // The welcome rests on its form, so the shell's keys reach from the
-    // first screen; a question takes the keyboard into its fields.
-    let rests = *wizard == Wizard::Welcome;
-    if let (Some(ops), Some(host)) = (wizard.ops(!session.is_empty()), host.0) {
-        commands.run_system_cached_with(edit::open_stepped, (ops, host, rests));
+    if let (Some(ops), Some(host)) = (wizard.ops(), host.0) {
+        commands.run_system_cached_with(edit::open_stepped, (ops, host));
     }
 }
 
@@ -186,14 +177,6 @@ fn act(which: FormButton, commands: &mut Commands) {
         let answers = world.resource::<Draft>().answers::<SetupAnswers>();
         let asked = steps::asked(&answers);
         let next = match (wizard, which) {
-            (Wizard::Welcome, FormButton::Discard) => {
-                world.insert_resource(Composing(false));
-                return;
-            }
-            (Wizard::Welcome, FormButton::Apply) if answers.contains_key("example") => {
-                create(world);
-                return;
-            }
             (Wizard::Changing(_), _) => Wizard::Check,
             (_, FormButton::Apply) => to_next(wizard, &asked),
             (_, FormButton::Discard) => to_previous(wizard, &asked),
@@ -225,6 +208,11 @@ fn to_previous(wizard: Wizard, asked: &[&'static Step]) -> Wizard {
 /// Nothing reaches disk, and no document is left, before then.
 fn create(world: &mut World) {
     let answers = world.resource::<Draft>().answers::<SetupAnswers>();
+    create_from(world, answers);
+}
+
+/// Composes the plan `answers` make and asks what to name it.
+fn create_from(world: &mut World, answers: Table) {
     let start_year = world.resource::<Today>().0;
     let tables = &world.resource::<Session>().tables;
     match setup::compose(answers, start_year, tables) {

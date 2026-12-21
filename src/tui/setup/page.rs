@@ -6,23 +6,21 @@ use bevy_app::{App, Startup, Update};
 use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut, Ref};
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::prelude::{
-    Commands, Component, Entity, IntoScheduleConfigs, Local, Mut, On, Query, Res, ResMut, Resource,
-    With, Without, World,
+    Commands, Component, Entity, IntoScheduleConfigs, Local, Mut, Query, Res, ResMut, Resource,
+    With, Without,
 };
 use bevy_ecs::system::SystemParam;
 use bevy_ui::{ComputedNode, FlexDirection, Node, Val};
 use plurimus::ratatui_core::style::{Modifier, Style};
 use plurimus::ratatui_core::text::Line;
-use plurimus::ui::Activate;
-use plurimus::widgets::button;
 
-use super::{OPEN, SetupAnswers, Wizard, check, stands};
-use crate::client::setup::steps::{self, CHECK, FEATURES, FINISH, Screen, WELCOME};
-use crate::tui::documents;
+use super::{SetupAnswers, Wizard, check, stands, welcome};
+use crate::client::setup::steps::{self, CHECK, FINISH, Screen, WELCOME};
 use crate::tui::edit::{Draft, EditSession, Said};
-use crate::tui::layout::{self, Body, button_node, fixed, growing, placed, titled_rule};
+use crate::tui::layout::{self, Body, fixed, growing};
 use crate::tui::nav::{self, ShownSurface};
 use crate::tui::pane::{Framed, Pane};
+use crate::tui::session::Session;
 use crate::tui::theme::{Repainted, Theme, say, text};
 
 pub fn plugin(app: &mut App) {
@@ -58,10 +56,7 @@ pub(super) struct Lead;
 /// its mark.
 const RAIL_COLS: f32 = 22.0;
 const PROGRESS_COLS: usize = 24;
-const BOLD: Style = Style::new().add_modifier(Modifier::BOLD);
-/// The heading over the ways to start, as the web app's welcome says it.
-const START: &str = "Start with a plan";
-const OPEN_LEAD: &str = "  a plan file you already have";
+pub(super) const BOLD: Style = Style::new().add_modifier(Modifier::BOLD);
 
 /// Text wrapped to its node's width, a line a row.
 #[derive(Component, Debug)]
@@ -71,12 +66,12 @@ struct Paragraph {
 }
 
 /// A node of single `line`s.
-fn words(line: Line<'static>) -> impl bevy_ecs::bundle::Bundle {
+pub(super) fn words(line: Line<'static>) -> impl bevy_ecs::bundle::Bundle {
     (Said(line), text(), fixed(1.0))
 }
 
 /// A node as tall as `text` wraps to.
-fn paragraph(text: &str, style: Style) -> impl bevy_ecs::bundle::Bundle {
+pub(super) fn paragraph(text: &str, style: Style) -> impl bevy_ecs::bundle::Bundle {
     (
         Paragraph {
             text: text.to_owned(),
@@ -159,7 +154,7 @@ pub(super) struct Parts<'w, 's> {
 /// the lead whenever the answers or the screen move, and the content
 /// whenever the screen moves or the page comes back into view.
 pub(super) fn rebuild(
-    (shown, wizard, draft): (ShownSurface, Res<Wizard>, Res<Draft>),
+    (shown, wizard, draft, session): (ShownSurface, Res<Wizard>, Res<Draft>, Res<Session>),
     (host, mut editing): (Res<Host>, ResMut<EditSession>),
     mut was_shown: Local<bool>,
     mut parts: Parts,
@@ -200,7 +195,7 @@ pub(super) fn rebuild(
         }
         commands.entity(content).despawn_related::<Children>();
         match *wizard {
-            Wizard::Welcome => spawn_features(&mut commands, content),
+            Wizard::Welcome => welcome::spawn(&mut commands, content, !session.is_empty()),
             Wizard::Check => check::spawn(&mut commands, content),
             Wizard::Finish => super::finish::spawn(&mut commands, content),
             Wizard::Question(_) | Wizard::Changing(_) => {}
@@ -253,35 +248,6 @@ fn progress(wizard: Wizard, asked: &[&steps::Step]) -> Line<'static> {
         "question {} of {}  {bar}",
         place.place, place.count
     ))
-}
-
-/// What the planner does, each feature's heading over its line, then,
-/// under a heading of their own, the ways to start: the way to open a plan
-/// already made, over the form's pick of an example.
-fn spawn_features(commands: &mut Commands, content: Entity) {
-    for &(heading, line) in FEATURES {
-        commands.spawn((words(Line::styled(heading, BOLD)), ChildOf(content)));
-        let dimmed = Style::new().add_modifier(Modifier::DIM);
-        commands.spawn((paragraph(line, dimmed), ChildOf(content)));
-    }
-    commands.spawn((titled_rule(START), ChildOf(content)));
-    let row = commands
-        .spawn((
-            Node {
-                flex_direction: FlexDirection::Row,
-                ..fixed(1.0)
-            },
-            ChildOf(content),
-        ))
-        .id();
-    commands
-        .spawn((button(OPEN), button_node(OPEN), placed(), ChildOf(row)))
-        .observe(|_: On<Activate>, mut commands: Commands| {
-            commands.queue(|world: &mut World| {
-                let _ = world.run_system_cached(documents::open_picker);
-            });
-        });
-    commands.spawn((words(Line::from(OPEN_LEAD)), ChildOf(row)));
 }
 
 /// The width a paragraph was last wrapped to.

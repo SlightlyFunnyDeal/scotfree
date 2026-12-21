@@ -33,4 +33,4 @@ expression: composed_frame(app)
 │                    ││     Claim age                  67, the default                                                         │
 │                    ││                                                                                    [ Back ] [ Create ] │
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
- ↑↓ move  ⏎ change  q quit                                                                                   : commands  ? help
+ ↑↓ move  ⏎ change  ⇥ pane  q quit                                                                           : commands  ? help

@@ -15,9 +15,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   app away.
 - A new plan is made one question at a time, in the web app and in the terminal
   and window planner. A first visit, or a planner opened on a folder with no
-  plan, opens on a welcome saying what ScotFree does. The questions run through
-  basics, accounts, income, Social Security and spending, then a page to check
-  the answers, then the plan's headline figures and the tools to try next.
+  plan, opens on a welcome saying what ScotFree does and offering three ways to
+  a plan: answer the questions, start from an example, or open a plan file. The
+  questions run through basics, accounts, income, Social Security and spending,
+  then a page to check the answers, then the plan's headline figures and the
+  tools to try next.
 - The new-plan questions ask the state you live in, which kinds of account you
   hold and each balance, what you save at work and your employer's match, a
   pension, and your spending as one total or by category. Your Social Security

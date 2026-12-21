@@ -5,7 +5,7 @@ use bevy_app::App;
 use bevy_input::keyboard::Key;
 use toml::Table;
 
-use crate::client::setup::steps::{CHECK, FINISH, STEPS, WELCOME};
+use crate::client::setup::steps::{CHECK, FINISH, STEPS, WAYS, WELCOME};
 use crate::client::setup::{BenefitFrom, LifeStage};
 
 use super::{BACK, CANCEL, CONTINUE, CREATE, SetupAnswers, Wizard, statement};
@@ -210,9 +210,8 @@ fn creating_names_the_plan_writes_it_and_shows_its_figures() {
 #[test]
 fn an_example_picked_on_the_welcome_is_named_after_itself() {
     let (dir, mut app) = empty_shell();
-    press_key(&mut app, Key::Tab);
-    press_key(&mut app, Key::ArrowRight);
-    settle(&mut app);
+    press_button(&mut app, WAYS[1].0);
+    type_text(&mut app, "starter");
     press_key(&mut app, Key::Enter);
     settle(&mut app);
     assert!(
@@ -454,4 +453,48 @@ fn a_page_to_try_next_is_turned_to_from_the_finish() {
     press_button(&mut app, Page::MonteCarlo.title());
     assert_eq!(active_page(&app), Page::MonteCarlo);
     assert_eq!(at(&app), Wizard::Welcome);
+}
+
+#[test]
+fn the_welcome_s_ways_are_walked_by_the_arrows_and_each_goes_on() {
+    let (_, mut app) = empty_shell();
+    let frame = composed_frame(&app);
+    assert!(!frame.contains(CONTINUE), "the ways, not Continue: {frame}");
+    press_key(&mut app, Key::ArrowDown);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    let picking = app.world().resource::<crate::tui::picker::Picking>();
+    assert!(picking.is_open(), "the examples, to pick one");
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    press_key(&mut app, Key::ArrowDown);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert!(support::is_browsing(&app), "the plan files, to open one");
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    press_key(&mut app, Key::ArrowUp);
+    press_key(&mut app, Key::ArrowUp);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question(STEPS[0].slug), "the questions");
+}
+
+#[test]
+fn an_example_left_unnamed_leaves_the_questions_as_they_were() {
+    let (_, mut app) = empty_shell();
+    press_button(&mut app, WAYS[1].0);
+    type_text(&mut app, "starter");
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert!(support::is_browsing(&app), "asked what to name it");
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert!(
+        !answers(&app).contains_key("example"),
+        "{:?}",
+        answers(&app)
+    );
+    press_button(&mut app, WAYS[0].0);
+    assert_eq!(at(&app), Wizard::Question(STEPS[0].slug));
 }

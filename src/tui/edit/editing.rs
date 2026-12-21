@@ -49,9 +49,6 @@ pub(super) struct Editing {
     /// a time; `None` stands it over the page. A stepped form keeps what
     /// is typed whichever way it is left.
     pub(super) host: Option<Entity>,
-    /// Whether the keyboard rests on the stepped form itself rather than
-    /// in its fields, so the shell's plain keys reach until ⇥ goes in.
-    pub(super) rests: bool,
 }
 
 impl Deref for Editing {
@@ -82,7 +79,6 @@ impl Editing {
             is_seeded: false,
             takes_keyboard: false,
             host: None,
-            rests: false,
         }
     }
 }
@@ -93,7 +89,6 @@ pub struct ItemForm;
 
 pub(super) const ITEM_HINTS: Hints = Hints(&[("⇥", "next"), ("⏎", "apply"), ("esc", "close")]);
 const STEPPED_HINTS: Hints = Hints(&[("⇥", "next"), ("⏎", "continue"), ("esc", "back")]);
-const RESTING_HINTS: Hints = Hints(&[("⇥", "in"), ("⏎", "continue")]);
 
 impl EditSession {
     pub fn is_dirty(&self) -> bool {
@@ -148,17 +143,15 @@ pub fn open_item(
 }
 
 /// Opens `ops`'s one item a step at a time: its form drawn in `host`, a
-/// node of the page that asks it, the keyboard in its first field - or on
-/// the form itself where it `rests`.
+/// node of the page that asks it, the keyboard in its first field.
 pub fn open_stepped(
-    In((ops, host, rests)): In<(Ops, Entity, bool)>,
+    In((ops, host)): In<(Ops, Entity)>,
     draft: Res<Draft>,
     mut session: ResMut<EditSession>,
 ) {
     let mut editing = Editing::new(ops, None, Slot::At(Row(0)), &draft);
     editing.takes_keyboard = true;
     editing.host = Some(host);
-    editing.rests = rests;
     session.0 = Some(editing);
 }
 
@@ -196,12 +189,7 @@ pub fn sync_item_form(
         let form = commands
             .spawn((SteppedForm, build::stepped(), FocusStop, ChildOf(host)))
             .id();
-        let hints = if editing.rests {
-            RESTING_HINTS
-        } else {
-            STEPPED_HINTS
-        };
-        commands.entity(form).insert(hints);
+        commands.entity(form).insert(STEPPED_HINTS);
         editing.form = Some(form);
         build::spawn_form(&mut commands, form, editing.ops, true);
         return;

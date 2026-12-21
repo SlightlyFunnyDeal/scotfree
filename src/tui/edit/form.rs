@@ -328,18 +328,12 @@ fn seed_fields(
         }
     }
     // A stepped form is its page's pane, which the page hands the
-    // keyboard to as it is shown; the form passes it on to its fields
-    // unless it rests.
-    let is_handed = editing.host.is_some() && !editing.rests && focus.get() == Some(form);
-    if std::mem::take(&mut editing.takes_keyboard) || is_handed {
-        let held = if editing.rests {
-            Some(form)
-        } else {
-            fields.tree.first(form)
-        };
-        if let Some(held) = held {
-            focus.set(held, FocusCause::Navigated);
-        }
+    // keyboard to as it is shown; the form passes it on to its fields.
+    let is_handed = editing.host.is_some() && focus.get() == Some(form);
+    if (std::mem::take(&mut editing.takes_keyboard) || is_handed)
+        && let Some(held) = fields.tree.first(form)
+    {
+        focus.set(held, FocusCause::Navigated);
     }
     if is_hidden {
         session.set_changed();
