@@ -47,6 +47,10 @@ export interface Answering {
   views: FieldView[];
   changed: () => void;
   focus: (key: string | null) => void;
+  /** Marks every step asked as seen, before an answer is changed from the check. */
+  change: () => void;
+  /** The next step a changed answer newly asks, which is then seen. */
+  followUp: () => SetupStep | undefined;
   /** Forgets the answers and goes to the Overview. */
   leave: () => void;
   /** Forgets the answers and goes to the finish, the plan made. */
@@ -60,6 +64,7 @@ export function NewPlanPage() {
   const [answers] = useState(resume);
   const [changes, setChanges] = useState(0);
   const [focused, setFocused] = useState<string | null>(null);
+  const [seen, setSeen] = useState<string[] | null>(null);
   const { views, asked } = useMemo(
     () => ({
       views: answers.view(focused ?? undefined),
@@ -77,6 +82,15 @@ export function NewPlanPage() {
       setChanges((count) => count + 1);
     },
     focus: setFocused,
+    change: () => {
+      setSeen(asked.map((each) => each.slug));
+    },
+    followUp: () => {
+      const slug = seen && answers.followUp(seen);
+      if (!slug) return undefined;
+      setSeen([...seen, slug]);
+      return asked.find((each) => each.slug === slug);
+    },
     leave: () => {
       keepAnswers(sessionStorage, null);
       void navigate({ to: "/overview" });
@@ -168,6 +182,16 @@ function Step({ step, answering }: { step: SetupStep; answering: Answering }) {
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
+          const followUp =
+            field === undefined ? undefined : answering.followUp();
+          if (followUp) {
+            void navigate({
+              to: "/new/$step",
+              params: { step: followUp.slug },
+              search: { field: followUp.keys[0] },
+            });
+            return;
+          }
           const next = field === undefined ? after : CHECK;
           void navigate({ to: "/new/$step", params: { step: next ?? CHECK } });
         }}

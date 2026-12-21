@@ -20,7 +20,7 @@ use toml::Table;
 
 use crate::engine::plan::Plan;
 use bevy_app::{App, Update};
-use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut};
+use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut, Mut};
 use bevy_ecs::prelude::{Commands, In, IntoScheduleConfigs, Res, ResMut, Resource, World};
 
 use super::command::Outcome;
@@ -65,8 +65,9 @@ enum Wizard {
     #[default]
     Welcome,
     Question(&'static str),
-    /// A question asked again from the check, which either button
-    /// returns to.
+    /// A question asked again from the check, or one a changed answer
+    /// newly asks: Continue goes on to the next of those, then back to the
+    /// check, and Back straight to it.
     Changing(&'static str),
     Check,
     /// The plan just made.
@@ -120,12 +121,39 @@ struct Composed {
 pub fn compose(world: &mut World) -> Outcome {
     world.resource_mut::<EditSession>().close();
     world.insert_resource(Composing(true));
+    seed_answers(world);
     let asked = steps::asked(&world.resource::<Draft>().answers::<SetupAnswers>());
     let first = asked
         .first()
         .map_or(Wizard::Check, |step| Wizard::Question(step.slug));
     world.insert_resource(first);
     Outcome::Done
+}
+
+/// Blank answers start as the web app's do, with the picks a plan is made
+/// with where none is taken.
+fn seed_answers(world: &mut World) {
+    let mut draft = world.resource_mut::<Draft>();
+    if draft.answers::<SetupAnswers>().is_empty() {
+        draft.set_answers::<SetupAnswers>(setup::starting_answers());
+    }
+}
+
+/// Whether there are answers no plan has been made of, held or still being
+/// typed, which quitting would lose.
+pub fn holds_answers(draft: &Draft, editing: &EditSession) -> bool {
+    let held = draft.answers::<SetupAnswers>();
+    let answers = editing.stepped_answers().unwrap_or(&held);
+    !answers.is_empty() && *answers != setup::starting_answers()
+}
+
+/// Holds what the open step's form holds as the answers, less what does
+/// not read, and closes it; answers why that was left out.
+fn keep_typed(editing: &mut EditSession, draft: &mut Draft) -> Option<String> {
+    let (answers, refused) = setup::readable(editing.stepped_answers()?.clone());
+    draft.set_answers::<SetupAnswers>(answers);
+    editing.close();
+    refused
 }
 
 /// A document opened takes the body from the questions.
@@ -156,9 +184,10 @@ fn keep_the_step_open(
     mut commands: Commands,
 ) {
     if !stands(&shown) {
-        if let Some(answers) = editing.stepped_answers() {
-            draft.set_answers::<SetupAnswers>(answers.clone());
-            editing.close();
+        if editing.is_stepped()
+            && let Some(reason) = keep_typed(&mut editing, &mut draft)
+        {
+            journal::warn(format!("not kept: {reason}"));
         }
         return;
     }
@@ -170,14 +199,30 @@ fn keep_the_step_open(
     }
 }
 
-/// What a screen's buttons come to once the answers are held.
+/// What a screen's buttons come to once the answers are held. Continue
+/// asks a question again whose answer no plan could be made of; Back goes
+/// whatever was typed, and the form has said what did not read.
 fn act(which: FormButton, commands: &mut Commands) {
     commands.queue(move |world: &mut World| {
+        world.resource_scope(|world, mut editing: Mut<EditSession>| {
+            keep_typed(&mut editing, &mut world.resource_mut::<Draft>())
+        });
         let wizard = *world.resource::<Wizard>();
         let answers = world.resource::<Draft>().answers::<SetupAnswers>();
+        if which == FormButton::Apply
+            && let Some(step) = wizard.step()
+            && let Some(reason) = setup::refusal(&answers, step, world.resource::<Today>().0)
+        {
+            journal::warn(reason);
+            return;
+        }
         let asked = steps::asked(&answers);
         let next = match (wizard, which) {
-            (Wizard::Changing(_), _) => Wizard::Check,
+            (Wizard::Changing(_), FormButton::Apply) => world
+                .resource_mut::<check::Changed>()
+                .follow_up(&asked)
+                .map_or(Wizard::Check, Wizard::Changing),
+            (Wizard::Changing(_), FormButton::Discard) => Wizard::Check,
             (_, FormButton::Apply) => to_next(wizard, &asked),
             (_, FormButton::Discard) => to_previous(wizard, &asked),
         };
@@ -263,9 +308,11 @@ fn save_then_name(In(named): In<Option<&'static str>>, world: &mut World) {
 
 /// Writes the composed plan under `path` and makes it the document.
 pub fn write_new(In(path): In<PathBuf>, world: &mut World) {
-    let Some(plan) = world.resource_mut::<Composed>().plan.take() else {
+    let mut composed = world.resource_mut::<Composed>();
+    let Some(plan) = composed.plan.take() else {
         return;
     };
+    let is_example = composed.named.is_some();
     let draft = Draft::validated(plan, &world.resource::<Session>().tables, false);
     let store = world.resource::<Session>().store.as_ref();
     if let Err(refusal) = edit::write_draft(store, &draft, &path) {
@@ -274,6 +321,11 @@ pub fn write_new(In(path): In<PathBuf>, world: &mut World) {
     }
     if documents::land(path.clone().into(), world) {
         world.resource_mut::<Composed>().written = Some(path);
+        if !is_example {
+            let mut draft = world.resource_mut::<Draft>();
+            draft.set_answers::<SetupAnswers>(Table::new());
+            world.insert_resource(check::Changed::default());
+        }
     }
 }
 

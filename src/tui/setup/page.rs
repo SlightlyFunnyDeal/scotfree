@@ -10,6 +10,7 @@ use bevy_ecs::prelude::{
     With, Without,
 };
 use bevy_ecs::system::SystemParam;
+use bevy_input_focus::tab_navigation::TabGroup;
 use bevy_ui::{ComputedNode, FlexDirection, Node, Val};
 use plurimus::ratatui_core::style::{Modifier, Style};
 use plurimus::ratatui_core::text::Line;
@@ -112,7 +113,9 @@ fn spawn_page(bodies: Query<Entity, With<Body>>, mut host: ResMut<Host>, mut com
     commands.spawn((words(Line::default()), Question, ChildOf(asking)));
     commands.spawn((paragraph("", Style::new()), Lead, ChildOf(asking)));
     commands.spawn((fixed(1.0), ChildOf(asking)));
-    commands.spawn((super::statement::Slot, Node::default(), ChildOf(asking)));
+    // Tab reaches the slot's button beside the form's own group.
+    let slot = (super::statement::Slot, TabGroup::new(0), Node::default());
+    commands.spawn((slot, ChildOf(asking)));
     let content = commands
         .spawn((
             Node {

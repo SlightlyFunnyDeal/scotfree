@@ -36,10 +36,6 @@ const DEFAULT_AGE: i16 = 40;
 pub(crate) const DEFAULT_RETIREMENT_AGE: u8 = 65;
 pub(crate) const DEFAULT_CLAIM_AGE: u8 = 67;
 
-/// The oldest a person may be taken to be, which keeps a birth year a
-/// date the schema can parse.
-const OLDEST: i16 = 120;
-
 /// The birthday of someone given only a year: neither January nor the
 /// 1st, so no rule of SSA's moves the year or the month they are figured on.
 const UNKNOWN_BIRTHDAY: (i8, i8) = (7, 2);
@@ -96,10 +92,9 @@ impl Answered<'_> {
     fn filled(self, household: &Household<'_>, taken: Option<&str>) -> Member {
         let start_year = household.start_year;
         let born = start_year.saturating_sub(DEFAULT_AGE);
-        let birth_year = (self.born.map_or(born, Born::year))
-            .clamp(start_year.saturating_sub(OLDEST), start_year - 1);
+        let birth_year = self.born.map_or(born, Born::year);
         let birth = match self.born {
-            Some(Born::Date(date)) if date.year() == birth_year => date,
+            Some(Born::Date(date)) => date,
             _ => PlanDate(Date::constant(
                 birth_year,
                 UNKNOWN_BIRTHDAY.0,

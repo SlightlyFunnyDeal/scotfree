@@ -16,12 +16,15 @@ use crate::client::setup::statement::import;
 use crate::client::setup::steps::{STATEMENT_BY_FOLDER, Step};
 use crate::tui::documents::{Browsing, Pickers};
 use crate::tui::edit::{Draft, EditSession};
+use crate::tui::hints::Hints;
 use crate::tui::journal;
 use crate::tui::layout::{button_node, placed};
 use crate::tui::session::Session;
 
 /// What the button that reads a statement says.
 pub(super) const READ: &str = "Read a statement";
+
+const HINTS: Hints = Hints(&[("⇥", "next"), ("⏎", "read")]);
 
 /// Where a file reaches the planner only through its own folder, which
 /// the first person's statement step then says how to fill.
@@ -74,7 +77,13 @@ pub(super) fn offer(
         let is_offered = offered.is_some_and(|offered| !offered.is_empty());
         if is_wanted && !is_offered {
             commands
-                .spawn((button(READ), button_node(READ), placed(), ChildOf(slot)))
+                .spawn((
+                    button(READ),
+                    button_node(READ),
+                    placed(),
+                    HINTS,
+                    ChildOf(slot),
+                ))
                 .observe(ask);
         } else if !is_wanted && is_offered {
             commands.entity(slot).despawn_related::<Children>();

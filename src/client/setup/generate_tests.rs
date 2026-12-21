@@ -564,3 +564,44 @@ fn the_rest_of_the_answers_land_where_they_are_given() {
         ]
     );
 }
+
+#[test]
+fn an_answer_out_of_range_is_refused_by_name() {
+    let refused = |answers: &str| {
+        let answers = answers.parse().expect("a table");
+        super::compose(answers, 2026, &TaxTables::embedded()).err()
+    };
+    let said = |reason: &str| Some(reason.to_owned());
+    let born = "your birth year is from 1932 to 2025, not";
+    assert_eq!(refused("birth = 2050"), said(&format!("{born} 2050")));
+    assert_eq!(refused("birth = 75"), said(&format!("{born} 75")));
+    assert_eq!(refused("birth = 1931-06-14"), said(&format!("{born} 1931")));
+    for bound in [
+        "birth = 1932",
+        "birth = 2025",
+        "claim_age = 62",
+        "claim_age = 70",
+    ] {
+        assert_eq!(refused(bound), None, "{bound}");
+    }
+    assert_eq!(
+        refused("claim_age = 75"),
+        said("your claim age is from 62 to 70, not 75")
+    );
+    assert_eq!(refused("partner_claim_age = 75"), None, "no partner");
+    assert_eq!(
+        refused("filing = \"married-joint\"\npartner_claim_age = 75"),
+        said("your partner's claim age is from 62 to 70, not 75")
+    );
+}
+
+#[test]
+fn an_answer_that_does_not_read_is_left_out_and_said() {
+    let answers = "name = \"Sam\"\nbirth = \"July 1980\""
+        .parse()
+        .expect("a table");
+    let (held, refused) = super::readable(answers);
+    assert_eq!(held, "name = \"Sam\"".parse().expect("a table"));
+    let refused = refused.expect("said");
+    assert!(refused.contains("such as 1975-06-14"), "{refused}");
+}

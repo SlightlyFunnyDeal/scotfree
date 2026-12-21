@@ -172,6 +172,11 @@ assert.deepEqual(answering.around("household"), {
   after: "stage",
 });
 assert.ok(answering.sections().includes("Basics"));
+const seen = answering.asked().map((step) => step.slug);
+assert.equal(answering.followUp(seen), undefined);
+answering.set("filing", undefined, "married-joint");
+assert.equal(answering.followUp(seen), "partner-name");
+answering.set("filing", undefined, "single");
 const resumed = new NewPlan(answering.answers, first.year);
 assert.equal(resumed.answers, answering.answers);
 const made = resumed.create();

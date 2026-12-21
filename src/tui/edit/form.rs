@@ -473,7 +473,12 @@ pub(super) fn act(
     let after = state.session.0.as_ref().and_then(|held| held.ops.after);
     let is_done = match which {
         FormButton::Apply => state.apply(label, editor),
-        FormButton::Discard if state.session.is_stepped() => state.apply(label, editor),
+        // Back goes whatever is typed; what does not read is left to the
+        // page, which holds the rest.
+        FormButton::Discard if state.session.is_stepped() => {
+            state.apply(label, editor);
+            true
+        }
         FormButton::Discard => {
             state.discard();
             true

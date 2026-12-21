@@ -279,15 +279,15 @@ pub const STEPS: &[Step] = &[
     step(
         "retirement",
         INCOME,
-        "When do you stop working?",
-        "Your salary ends the year before. Tools can find the earliest age that still works.",
+        "What is your retirement age?",
+        "The age you stop working, or stopped. A salary ends the year before. Tools can find the earliest age that still works.",
         &["retirement_age"],
     ),
     step(
         "partner-retirement",
         INCOME,
-        "When does your partner stop working?",
-        "Their salary ends the year before.",
+        "What is your partner's retirement age?",
+        "The age they stop working, or stopped. A salary ends the year before.",
         &["partner_retirement_age"],
     ),
     step(
@@ -301,7 +301,7 @@ pub const STEPS: &[Step] = &[
         "partner-salary",
         INCOME,
         "What does your partner earn in a year?",
-        "Before tax, in today's dollars.",
+        "Before tax, in today's dollars; or what they last earned, if they have retired.",
         &["partner_salary"],
     ),
     step(
@@ -389,6 +389,14 @@ pub fn asked(answers: &Table) -> Vec<&'static Step> {
         .iter()
         .filter(|step| step.keys.iter().any(shown))
         .collect()
+}
+
+/// The first step of `asked` that is not among those `seen`: what a changed
+/// answer newly asks, such as a partner's name once the filing is joint.
+#[must_use]
+pub fn follow_up<S: AsRef<str>>(seen: &[S], asked: &[&'static Step]) -> Option<&'static Step> {
+    let is_seen = |step: &&&Step| seen.iter().any(|slug| slug.as_ref() == step.slug);
+    asked.iter().find(|step| !is_seen(step)).copied()
 }
 
 /// The sections `asked` falls in, each once, in the order they come.

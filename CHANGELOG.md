@@ -19,7 +19,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a plan: answer the questions, start from an example, or open a plan file. The
   questions run through basics, accounts, income, Social Security and spending,
   then a page to check the answers, then the plan's headline figures and the
-  tools to try next.
+  tools to try next. Changing an answer on the check asks whatever it adds, such
+  as a partner's questions. The planner asks before quitting loses the answers.
 - The new-plan questions ask the state you live in, which kinds of account you
   hold and each balance, what you save at work and your employer's match, a
   pension, and your spending as one total or by category. Your Social Security
@@ -34,6 +35,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   while the keyboard is on it.
 - A form in the terminal and window planner keeps a blank column inside each
   side of its frame.
+
+### Fixed
+
+- Space ticks a box and opens a pick in the window planner, as it does in the
+  terminal.
 
 ## [1.1.0] - 2026-12-08
 

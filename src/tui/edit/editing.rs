@@ -8,6 +8,7 @@ use bevy_ecs::prelude::{
     ChildOf, Commands, Component, Entity, In, Query, Res, ResMut, Resource, With, World,
 };
 use bevy_ecs::system::SystemParam;
+use bevy_input_focus::tab_navigation::TabGroup;
 use bevy_input_focus::{FocusCause, InputFocus};
 use plurimus::ui::modal::ModalOpen;
 
@@ -186,8 +187,15 @@ pub fn sync_item_form(
         return;
     }
     if let Some(host) = editing.host {
+        // Tab walks only widgets under a group; an item form's is its overlay's.
         let form = commands
-            .spawn((SteppedForm, build::stepped(), FocusStop, ChildOf(host)))
+            .spawn((
+                SteppedForm,
+                build::stepped(),
+                FocusStop,
+                TabGroup::new(0),
+                ChildOf(host),
+            ))
             .id();
         commands.entity(form).insert(STEPPED_HINTS);
         editing.form = Some(form);

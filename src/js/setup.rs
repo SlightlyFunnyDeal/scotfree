@@ -213,6 +213,18 @@ impl JsNewPlan {
         to_js(&self.0.around(slug))
     }
 
+    /// The first step asked that is not among those `seen`, which a changed
+    /// answer newly asks; none where there is none.
+    #[wasm_bindgen(js_name = followUp)]
+    #[must_use]
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "an array crosses the boundary owned"
+    )]
+    pub fn follow_up(&self, seen: Vec<String>) -> Option<String> {
+        steps::follow_up(&seen, &self.0.asked()).map(|step| step.slug.to_owned())
+    }
+
     /// The plan the answers make, and a name to offer it under.
     ///
     /// # Errors

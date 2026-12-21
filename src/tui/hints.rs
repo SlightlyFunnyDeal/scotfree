@@ -5,8 +5,8 @@ use bevy_app::{App, Update};
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::{
-    Commands, Component, Entity, FromWorld, Has, IntoScheduleConfigs, Local, Query, Res, With,
-    World,
+    Added, Commands, Component, Entity, FromWorld, Has, IntoScheduleConfigs, Local, Query,
+    RemovedComponents, Res, With, World,
 };
 use bevy_ecs::system::SystemParam;
 use bevy_input_focus::InputFocus;
@@ -18,6 +18,7 @@ use plurimus::ui::modal::ModalOpen;
 use super::command::{self, Keymap};
 use super::focus::Ring;
 use super::layout::HintRow;
+use super::nav::FocusStop;
 use super::scope::{KeyScope, Scoped};
 use super::theme::{Repainted, Theme, say};
 use super::tools::Idle;
@@ -158,13 +159,13 @@ struct Held<'w, 's> {
 impl Held<'_, '_> {
     /// What the keyboard is in, walked up from the widget holding it to
     /// the first modal ancestor or whatever stands over the page, and
-    /// whether it keeps every key from the shell.
+    /// whether it keeps the shell's plain keys, which are all that is hinted.
     fn hints(&self) -> (Vec<Shown>, bool) {
         let mut found = Vec::new();
         let Some(held) = self.focus.get() else {
             return (found, false);
         };
-        let owns_keys = self.scoped.of(held) == Some(KeyScope::All);
+        let owns_keys = self.scoped.of(held).is_some();
         for entity in std::iter::once(held).chain(self.parents.iter_ancestors(held)) {
             let Ok((hints, commands, is_modal, scope)) = self.hinted.get(entity) else {
                 continue;
@@ -192,18 +193,19 @@ struct Drawn {
 /// Worked out afresh each frame rather than when the keyboard moves: an
 /// overlay is given the keyboard on the frame it is queued, before it has
 /// the ancestors its hints are read from. The walk is a few entities. The
-/// page's panes are counted only as the page changes.
+/// page's panes are counted only as the page or its stops change.
 fn refresh_hints(
     held: Held,
     shell: (Ring, Idle, Res<TerminalSize>, Res<Theme>),
     rows: (Query<(Entity, &Node), With<HintRow>>, Commands),
-    mut drawn: Local<Drawn>,
-    mut has_many: Local<bool>,
+    (added, mut removed): (Query<(), Added<FocusStop>>, RemovedComponents<FocusStop>),
+    (mut drawn, mut has_many): (Local<Drawn>, Local<bool>),
 ) {
     let (ring, idle, size, theme) = shell;
     let (rows, mut commands) = rows;
     let Held { keymap, own, .. } = &held;
-    if ring.shown.is_changed() {
+    let has_moved = removed.read().count() > 0 || !added.is_empty();
+    if ring.shown.is_changed() || has_moved {
         *has_many = ring.has_many();
     }
     let (mut leading, owns_keys) = held.hints();

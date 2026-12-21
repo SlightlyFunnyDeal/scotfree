@@ -2,7 +2,7 @@ use toml::Table;
 
 use crate::engine::tax::FIRST_WORKING_AGE;
 
-use super::steps::{CHECK, STEPS, Step, WELCOME, around, asked, sections};
+use super::steps::{CHECK, STEPS, Step, WELCOME, around, asked, follow_up, sections};
 use crate::client::setup::FIELDS;
 use crate::client::setup::generate::{DEFAULT_CLAIM_AGE, DEFAULT_RETIREMENT_AGE};
 
@@ -57,6 +57,21 @@ fn a_step_is_asked_only_with_a_field_on_show() {
             "Spending"
         ]
     );
+}
+
+#[test]
+fn a_changed_answer_s_new_steps_follow_in_order() {
+    let mut seen: Vec<&str> = (asked(&answers("filing = \"single\"")).iter())
+        .map(|step| step.slug)
+        .collect();
+    let joint = asked(&answers("filing = \"married-joint\""));
+    let mut followed = Vec::new();
+    while let Some(step) = follow_up(&seen, &joint) {
+        seen.push(step.slug);
+        followed.push(step.slug);
+    }
+    assert_eq!(followed[..2], ["partner-name", "partner-birth"]);
+    assert_eq!(seen.len(), joint.len());
 }
 
 #[test]

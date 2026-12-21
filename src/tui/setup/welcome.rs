@@ -18,7 +18,7 @@ use plurimus::widgets::button;
 use toml::{Table, Value};
 
 use super::page::{BOLD, paragraph, words};
-use super::{CANCEL, SetupAnswers, Wizard, create_from, to_next};
+use super::{CANCEL, SetupAnswers, Wizard, create_from, seed_answers, to_next};
 use crate::client::setup::examples::EXAMPLES;
 use crate::client::setup::steps::{self, FEATURES, WAYS};
 use crate::tui::documents;
@@ -124,6 +124,7 @@ fn choose(activate: On<Activate>, ways: Query<&Way>, mut commands: Commands) {
     };
     commands.queue(move |world: &mut World| match way {
         Way::Questions => {
+            seed_answers(world);
             let answers = world.resource::<Draft>().answers::<SetupAnswers>();
             let next = to_next(Wizard::Welcome, &steps::asked(&answers));
             world.insert_resource(next);

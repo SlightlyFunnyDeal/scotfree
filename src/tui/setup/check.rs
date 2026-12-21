@@ -4,7 +4,7 @@
 use bevy_app::{App, Update};
 use bevy_ecs::change_detection::{DetectChanges, Ref};
 use bevy_ecs::hierarchy::ChildOf;
-use bevy_ecs::prelude::{Commands, Component, Entity, On, Query, Res, With, World};
+use bevy_ecs::prelude::{Commands, Component, Entity, On, Query, Res, Resource, With, World};
 use bevy_input::keyboard::KeyboardInput;
 use bevy_input_focus::{FocusCause, FocusedInput, InputFocus};
 use plurimus::input::HeldModifiers;
@@ -15,7 +15,7 @@ use plurimus::widgets::{ActiveDescendant, button};
 
 use super::{BACK, CREATE, SetupAnswers, Wizard, create, step_ops, to_previous};
 use crate::client::forms::details;
-use crate::client::setup::steps;
+use crate::client::setup::steps::{self, Step};
 use crate::tui::edit::{Draft, GATHERED, OPEN_KEYS, UNSTATED};
 use crate::tui::grid::{self, Grid};
 use crate::tui::hints::Hints;
@@ -24,6 +24,7 @@ use crate::tui::nav::FocusStop;
 use crate::tui::tabulate;
 
 pub fn plugin(app: &mut App) {
+    app.init_resource::<Changed>();
     app.add_systems(Update, fill);
 }
 
@@ -38,9 +39,28 @@ enum Pressed {
     Create,
 }
 
-/// The question a row of the answers is asked by.
-#[derive(Component, Debug)]
-struct AskedBy(&'static str);
+/// The question a row of the answers is asked by, and what the row is
+/// labelled, which tells it from the question's others.
+#[derive(Component, Clone, PartialEq, Eq, Debug)]
+struct AskedBy(&'static str, String);
+
+/// What changing an answer from the check comes back to: the row it was
+/// changed on, and the questions already asked, so one the change newly
+/// asks is told from them.
+#[derive(Resource, Default, Debug)]
+pub(super) struct Changed {
+    row: Option<AskedBy>,
+    seen: Vec<&'static str>,
+}
+
+impl Changed {
+    /// The next question of `asked` not asked before, which now is.
+    pub(super) fn follow_up(&mut self, asked: &[&'static Step]) -> Option<&'static str> {
+        let slug = steps::follow_up(&self.seen, asked)?.slug;
+        self.seen.push(slug);
+        Some(slug)
+    }
+}
 
 const HINTS: Hints = Hints(&[("↑↓", "move"), ("⏎", "change")]);
 const GAP: u16 = 2;
@@ -59,6 +79,7 @@ pub fn spawn(commands: &mut Commands, content: Entity) {
             pressed,
             button_node(label),
             placed(),
+            FocusStop,
             ChildOf(row),
         ));
         spawned.observe(press);
@@ -74,8 +95,13 @@ pub fn spawn(commands: &mut Commands, content: Entity) {
 }
 
 /// Reads every answer back, a section's heading over the fields of the
-/// questions in it.
-fn fill(draft: Res<Draft>, grids: Query<(Ref<Answers>, &Grid)>, mut commands: Commands) {
+/// questions in it, the cursor on the one last changed.
+fn fill(
+    draft: Res<Draft>,
+    changed: Res<Changed>,
+    grids: Query<(Ref<Answers>, &Grid)>,
+    mut commands: Commands,
+) {
     for (answers, grid) in &grids {
         if !answers.is_added() && !draft.is_changed() {
             continue;
@@ -87,27 +113,33 @@ fn fill(draft: Res<Draft>, grids: Query<(Ref<Answers>, &Grid)>, mut commands: Co
             let questions = asked.iter().filter(|step| step.section == section);
             let first = asked.iter().find(|step| step.section == section);
             cells.push(vec![section.to_owned(), String::new()]);
-            marks.push((Some(grid::HEADING), first.map(|step| step.slug)));
+            let heading = first.map(|step| AskedBy(step.slug, section.to_owned()));
+            marks.push((Some(grid::HEADING), heading));
             for step in questions {
                 let Some(ops) = step_ops(step) else {
                     continue;
                 };
                 for read in details::rows(&ops.form, &table, &draft.plan) {
                     cells.push(vec![format!("{GATHERED}{}", read.label), read.text]);
-                    marks.push((read.is_unstated.then_some(UNSTATED), Some(step.slug)));
+                    let asked_by = AskedBy(step.slug, read.label);
+                    marks.push((read.is_unstated.then_some(UNSTATED), Some(asked_by)));
                 }
             }
         }
         let columns = tabulate::labelled(&cells, GAP);
         let header = [String::new(), String::new()];
         let spawned = grid::refill(&mut commands, grid, columns, (&header, &cells), &[0, 1]);
-        for (row, (style, slug)) in spawned.into_iter().zip(marks) {
+        for (row, (style, asked_by)) in spawned.into_iter().zip(marks) {
+            if asked_by.is_some() && asked_by == changed.row {
+                let cursor = ActiveDescendant(Some(row));
+                commands.entity(grid.root).insert(cursor);
+            }
             let mut row = commands.entity(row);
             if let Some(style) = style {
                 row.insert(UiStyle(style));
             }
-            if let Some(slug) = slug {
-                row.insert(AskedBy(slug));
+            if let Some(asked_by) = asked_by {
+                row.insert(asked_by);
             }
         }
     }
@@ -117,8 +149,8 @@ fn fill(draft: Res<Draft>, grids: Query<(Ref<Answers>, &Grid)>, mut commands: Co
 fn change(
     mut input: On<FocusedInput<KeyboardInput>>,
     held: HeldModifiers,
-    grids: Query<&ActiveDescendant, With<Answers>>,
-    rows: Query<&AskedBy>,
+    (grids, rows): (Query<&ActiveDescendant, With<Answers>>, Query<&AskedBy>),
+    draft: Res<Draft>,
     mut commands: Commands,
 ) {
     let Ok(cursor) = grids.get(input.focused_entity) else {
@@ -128,8 +160,13 @@ fn change(
         return;
     }
     input.propagate(false);
-    if let Some(AskedBy(slug)) = cursor.0.and_then(|row| rows.get(row).ok()) {
-        commands.insert_resource(Wizard::Changing(slug));
+    if let Some(row) = cursor.0.and_then(|row| rows.get(row).ok()) {
+        let asked = steps::asked(&draft.answers::<SetupAnswers>());
+        commands.insert_resource(Changed {
+            row: Some(row.clone()),
+            seen: asked.iter().map(|step| step.slug).collect(),
+        });
+        commands.insert_resource(Wizard::Changing(row.0));
     }
 }
 

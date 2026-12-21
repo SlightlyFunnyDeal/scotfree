@@ -249,6 +249,11 @@ fn a_new_plan_over_a_document_leaves_it_untouched_and_a_tab_leaves_the_questions
     assert_eq!(at(&app), Wizard::Question(STEPS[0].slug));
     assert!(composed_frame(&app).contains(STEPS[0].title));
     assert_eq!(document(&app), held, "the document stays open beneath");
+    let frame = composed_frame(&app);
+    assert!(
+        frame.contains("(•) Single"),
+        "picked from the start: {frame}"
+    );
     press_key(&mut app, Key::ArrowRight);
     press_key(&mut app, Key::Enter);
     settle(&mut app);
@@ -263,9 +268,11 @@ fn a_new_plan_over_a_document_leaves_it_untouched_and_a_tab_leaves_the_questions
     let draft = app.world().resource::<Draft>();
     assert_eq!(draft.plan.accounts[0].balance, 1, "its draft as it was");
     assert!(draft.is_dirty(), "and still to be saved");
-    assert!(answers(&app).contains_key("filing"), "the answers wait");
-    assert!(
-        answers(&app).contains_key("stage"),
+    let held = answers(&app);
+    assert_eq!(held["filing"].as_str(), Some("married-joint"), "they wait");
+    assert_eq!(
+        held["stage"].as_str(),
+        Some("retired"),
         "the one not yet continued too"
     );
 }
@@ -497,4 +504,189 @@ fn an_example_left_unnamed_leaves_the_questions_as_they_were() {
     );
     press_button(&mut app, WAYS[0].0);
     assert_eq!(at(&app), Wizard::Question(STEPS[0].slug));
+}
+
+#[test]
+fn tab_reaches_back_and_continue_from_a_question() {
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("name"));
+    type_text(&mut app, "Pat");
+    press_key(&mut app, Key::Tab);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(
+        at(&app),
+        Wizard::Question("stage"),
+        "Back, under the keyboard"
+    );
+    assert_eq!(answers(&app)["name"].as_str(), Some("Pat"));
+    go(&mut app, Wizard::Question("name"));
+    press_key(&mut app, Key::Tab);
+    press_key(&mut app, Key::Tab);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(
+        at(&app),
+        Wizard::Question("birth"),
+        "Continue, under the keyboard"
+    );
+}
+
+#[test]
+fn tab_reaches_the_check_s_buttons_from_its_answers() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    go(&mut app, Wizard::Check);
+    press_key(&mut app, Key::Tab);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    let last = STEPS.last().map(|step| step.slug);
+    assert_eq!(at(&app).step().map(|step| step.slug), last, "Back");
+}
+
+#[test]
+fn shift_tab_walks_the_finish_s_buttons() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    create_as(&mut app, "ours");
+    support::press_key_with(&mut app, Key::Tab, support::SHIFT);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(active_page(&app), Page::MonteCarlo);
+}
+
+#[test]
+fn tab_reaches_the_statement_s_button() {
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("benefit"));
+    press_button(&mut app, BenefitFrom::Statement.label());
+    support::press_key_with(&mut app, Key::Tab, support::SHIFT);
+    settle(&mut app);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert!(support::is_browsing(&app), "{}", composed_frame(&app));
+}
+
+#[test]
+fn space_ticks_a_box_as_a_terminal_and_as_a_window_sends_it() {
+    for space in [Key::Space, Key::Character(" ".into())] {
+        let (_, mut app) = empty_shell();
+        go(&mut app, Wizard::Question("accounts"));
+        press_key(&mut app, space);
+        press_key(&mut app, Key::Enter);
+        settle(&mut app);
+        assert_eq!(answers(&app)["has_workplace"].as_bool(), Some(true));
+    }
+}
+
+#[test]
+fn an_answer_that_does_not_read_holds_continue_but_not_back() {
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("birth"));
+    type_text(&mut app, "July 1980");
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question("birth"));
+    let warned = said(&app).last().cloned().unwrap_or_default();
+    assert!(warned.contains("such as 1975-06-14"), "{warned}");
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question("name"));
+    assert!(!answers(&app).contains_key("birth"), "{:?}", answers(&app));
+}
+
+#[test]
+fn an_answer_out_of_range_is_asked_again() {
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("claim"));
+    type_text(&mut app, "75");
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Question("claim"));
+    let warned = said(&app).last().cloned().unwrap_or_default();
+    assert!(warned.contains("from 62 to 70"), "{warned}");
+    let frame = composed_frame(&app);
+    assert!(frame.contains("75"), "the answer to correct: {frame}");
+}
+
+#[test]
+fn a_change_on_the_check_asks_what_it_adds_and_comes_back_to_its_row() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    go(&mut app, Wizard::Check);
+    press_key(&mut app, Key::ArrowDown);
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    press_key(&mut app, Key::ArrowDown);
+    let mut asked = Vec::new();
+    while let Wizard::Changing(slug) = at(&app) {
+        asked.push(slug);
+        assert!(asked.len() <= STEPS.len(), "{asked:?}");
+        press_key(&mut app, Key::Enter);
+        settle(&mut app);
+    }
+    assert_eq!(at(&app), Wizard::Check);
+    assert_eq!(asked[..3], ["household", "partner-name", "partner-birth"]);
+    assert!(!asked.contains(&"name"), "asked already: {asked:?}");
+    let frame = composed_frame(&app);
+    let cursor = frame.lines().find(|line| line.contains('▌'));
+    let cursor = cursor.unwrap_or_default();
+    assert!(cursor.contains("Filing status"), "{cursor}");
+}
+
+#[test]
+fn quitting_asks_before_it_loses_the_answers() {
+    let (_, mut app) = empty_shell();
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    run_command(&mut app, "quit");
+    settle(&mut app);
+    assert!(!is_asking(&app), "nothing answered yet");
+    let (_, mut app) = empty_shell();
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    press_key(&mut app, Key::ArrowDown);
+    settle(&mut app);
+    support::invoke(&mut app, "quit");
+    settle(&mut app);
+    assert!(is_asking(&app), "a pick not yet continued");
+}
+
+#[test]
+fn opening_a_document_keeps_the_answers_and_making_their_plan_spends_them() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    crate::tui::documents::land(support::scratch_plan().into(), app.world_mut());
+    settle(&mut app);
+    assert_eq!(answers(&app)["name"].as_str(), Some("Sam"));
+    run_command(&mut app, "new");
+    go(&mut app, Wizard::Check);
+    // The toast that names the document opened stands over Create.
+    for key in [Key::Tab, Key::Tab, Key::Enter] {
+        press_key(&mut app, key);
+        settle(&mut app);
+    }
+    type_text(&mut app, "ours");
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Finish);
+    assert_eq!(answers(&app), Table::new());
+}
+
+#[test]
+fn the_pane_hint_follows_the_screen_s_stops() {
+    let mut app = headless_app_at(support::scratch_plan(), SIZE);
+    let hints = |app: &App| {
+        let frame = composed_frame(app);
+        frame.lines().last().unwrap_or_default().to_owned()
+    };
+    run_command(&mut app, "new");
+    settle(&mut app);
+    let question = hints(&app);
+    assert!(!question.contains("pane"), "one stop: {question}");
+    assert!(!question.contains("quit"), "q is typed: {question}");
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    let welcome = hints(&app);
+    assert!(welcome.contains("pane"), "the ways: {welcome}");
 }

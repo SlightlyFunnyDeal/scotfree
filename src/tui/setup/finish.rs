@@ -9,7 +9,7 @@ use plurimus::ui::Activate;
 use plurimus::widgets::button;
 
 use crate::tui::layout::{Emphasis, button_node, fixed, placed, spawn_button_row};
-use crate::tui::nav::{Page, Turn};
+use crate::tui::nav::{FocusStop, Page, Turn};
 use crate::tui::overview;
 
 /// What the button that leaves for the Overview says.
@@ -54,6 +54,7 @@ fn spawn_going(commands: &mut Commands, row: Entity, label: &'static str, page: 
             Goes(page),
             button_node(label),
             placed(),
+            FocusStop,
             ChildOf(row),
         ))
         .observe(go)

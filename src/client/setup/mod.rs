@@ -15,11 +15,14 @@ mod steps_tests;
 pub use examples::EXAMPLES;
 pub use fields::FIELDS;
 pub use steps::STEPS;
+use steps::Step;
 
 use crate::engine::params::TaxTables;
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 
 use crate::engine::plan::{Dollars, FilingStatus, Plan, PlanDate};
+use crate::engine::tax::{EARLIEST_CLAIM_AGE, LATEST_CREDIT_AGE};
 use serde::Deserialize;
 use toml::Table;
 
@@ -98,7 +101,10 @@ impl BenefitFrom {
 /// When someone was born, as the form takes it: the year alone, or the
 /// date where they give it.
 #[derive(Clone, Copy, Deserialize)]
-#[serde(untagged)]
+#[serde(
+    untagged,
+    expecting = "a birth date is a year, such as 1975, or a date, such as 1975-06-14"
+)]
 enum Born {
     Year(i16),
     Date(PlanDate),
@@ -213,6 +219,9 @@ struct Held {
 const MATCH: (f64, f64) = (0.5, 0.06);
 const PENSION_AGE: u8 = 65;
 
+/// The ages Social Security can be claimed at.
+const CLAIM_AGES: RangeInclusive<i16> = EARLIEST_CLAIM_AGE..=LATEST_CREDIT_AGE;
+
 impl SetupAnswers {
     fn filing(&self) -> FilingStatus {
         self.filing.unwrap_or(FilingStatus::Single)
@@ -220,6 +229,22 @@ impl SetupAnswers {
 
     fn stage(&self) -> LifeStage {
         self.stage.unwrap_or_default()
+    }
+
+    /// Why no plan starting `start_year` can be made of the answers: who is
+    /// born after it starts or past its end, or claims at an age no one can.
+    fn refusal(&self, start_year: i16) -> Option<String> {
+        let born = start_year - i16::from(HORIZON_AGE) + 1..=start_year - 1;
+        let refused = |whose: &str, birth: Option<Born>, claim: Option<u8>| {
+            let year = birth.map(Born::year);
+            within(whose, "birth year", year, &born)
+                .or_else(|| within(whose, "claim age", claim.map(i16::from), &CLAIM_AGES))
+        };
+        refused("your", self.birth, self.claim_age).or_else(|| {
+            let is_joint = self.filing() == FilingStatus::MarriedJoint;
+            let refused = refused("your partner's", self.partner_birth, self.partner_claim_age);
+            refused.filter(|_| is_joint)
+        })
     }
 
     fn first(&self) -> Answered<'_> {
@@ -285,6 +310,21 @@ impl SetupAnswers {
     }
 }
 
+/// Why `value`, what `whose` answer `named` holds, is not `within` its
+/// range, where it is not.
+fn within(
+    whose: &str,
+    named: &str,
+    value: Option<i16>,
+    within: &RangeInclusive<i16>,
+) -> Option<String> {
+    let value = value.filter(|value| !within.contains(value))?;
+    let (from, to) = (within.start(), within.end());
+    Some(format!(
+        "{whose} {named} is from {from} to {to}, not {value}"
+    ))
+}
+
 /// Whether a flag the form holds is ticked.
 pub(super) fn is(flag: Option<bool>) -> bool {
     flag == Some(true)
@@ -333,13 +373,43 @@ pub fn starting_answers() -> Table {
     answers
 }
 
+/// Why the `answers` to `step` make no plan starting `start_year`, where
+/// they read but do not.
+#[must_use]
+pub fn refusal(answers: &Table, step: &Step, start_year: i16) -> Option<String> {
+    let mut asked = answers.clone();
+    // Whether a partner's answers count hangs on the filing status.
+    asked.retain(|key, _| key == "filing" || step.keys.contains(&key));
+    let asked = from_table::<SetupAnswers>(asked).ok()?;
+    asked.refusal(start_year)
+}
+
+/// The `answers` that read, and why the first that does not is left out: a
+/// step may be left with one half typed.
+#[must_use]
+pub fn readable(answers: Table) -> (Table, Option<String>) {
+    let mut refused = None;
+    let mut held = Table::new();
+    for (key, value) in answers {
+        let alone = Table::from_iter([(key.clone(), value.clone())]);
+        match from_table::<SetupAnswers>(alone) {
+            Ok(_) => {
+                held.insert(key, value);
+            }
+            Err(reason) => refused = refused.or(Some(reason)),
+        }
+    }
+    (held, refused)
+}
+
 /// The plan the new-plan form's `answers` make, starting `start_year`: the
 /// example they name, beside the name it is offered under, or one built
 /// from the household they describe.
 ///
 /// # Errors
 ///
-/// Where the answers do not read, or the plan they make does not.
+/// Where the answers do not read or are out of range, or the plan they make
+/// does not read.
 pub fn compose(
     answers: Table,
     start_year: i16,
@@ -350,7 +420,10 @@ pub fn compose(
         Some(&(file, _, text)) => Plan::from_toml_str(text)
             .map(|plan| (plan, Some(file)))
             .map_err(|error| format!("{file}: {error}")),
-        None => generate::plan(&answers, start_year, tables).map(|plan| (plan, None)),
+        None => match answers.refusal(start_year) {
+            Some(reason) => Err(reason),
+            None => generate::plan(&answers, start_year, tables).map(|plan| (plan, None)),
+        },
     }
 }
 

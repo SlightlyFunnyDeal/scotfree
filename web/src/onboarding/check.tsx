@@ -68,6 +68,7 @@ export function CheckAnswers({ answering }: { answering: Answering }) {
                       to="/new/$step"
                       params={{ step: stepOf(view.key) }}
                       search={{ field: view.key }}
+                      onClick={answering.change}
                       className="underline underline-offset-4"
                     >
                       Change<span className="sr-only"> {view.label}</span>

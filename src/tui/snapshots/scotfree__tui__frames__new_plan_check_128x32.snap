@@ -12,8 +12,8 @@ expression: composed_frame(app)
 │✓ Social Security   ││                                                                                                        │
 │✓ Spending          ││                                                                                                        │
 │● Review            ││ ▌ Basics                                                                                               │
-│                    ││     Filing status                                                                                      │
-│                    ││     Life stage                                                                                         │
+│                    ││     Filing status              Single                                                                  │
+│                    ││     Life stage                 Working                                                                 │
 │                    ││     Your name                                                                                          │
 │                    ││     Birth year or date                                                                                 │
 │                    ││     State                      Another state, federal tax only                                         │

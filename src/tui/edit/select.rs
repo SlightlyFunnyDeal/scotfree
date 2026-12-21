@@ -30,6 +30,7 @@ use toml::Value;
 
 use super::build::FormField;
 use super::domain::{BLANK, FieldKind};
+use super::flag::space;
 use super::offers::{Offer, PickOffers, Vocabulary, held_word, ref_offers};
 use super::search;
 use crate::tui::hints::Hints;
@@ -405,8 +406,7 @@ fn handle_select_key(
     let Ok((mut select, children)) = selects.get_mut(entity) else {
         return;
     };
-    let open = [(KeyBinding::new(Key::Character(" ".into())), ())];
-    if first_bound(&open, &input.input, held.get()).is_some() {
+    if first_bound(&space(), &input.input, held.get()).is_some() {
         input.propagate(false);
         opening.open(entity, &select, children);
         return;
