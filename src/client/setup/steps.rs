@@ -72,6 +72,10 @@ pub const CHECK: Screen = Screen {
 /// select.
 pub const FEW_OFFERS: usize = 4;
 
+/// The first person's statement step's lead where a file reaches the
+/// planner only through its own folder, as on Android.
+pub const STATEMENT_BY_FOLDER: &str = "Your earnings record is on it, so the plan works out your benefit rather than estimating it. Download it from ssa.gov/myaccount on a computer (\"Your Social Security Statement\", then \"Download your Statement Data as an XML file\"), connect this device by USB, and copy the file into the planner's plans folder.";
+
 /// What the welcome says the planner does, each a heading and its line.
 pub const FEATURES: &[(&str, &str)] = &[
     (

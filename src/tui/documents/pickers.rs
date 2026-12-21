@@ -105,6 +105,8 @@ pub struct Pickers {
     new_plan: FilePick,
     /// The Social Security statement to record on a person.
     pub earnings: FilePick,
+    /// The Social Security statement to read into the new-plan answers.
+    pub statement: FilePick,
     /// A bank's export to estimate spending from.
     pub export: FilePick,
     pub estimate: FilePick,
@@ -139,13 +141,8 @@ pub fn register(world: &mut World) {
         spending: overlay(world, tools::spending::write_overlay),
         retirement: overlay(world, tools::retirement::write_overlay),
         new_plan: writing(world, "New plan as", setup::write_new, SAVE_OVER),
-        earnings: FilePick {
-            title: "Import earnings from",
-            extensions: &[STATEMENT_EXTENSION],
-            accepts_new: false,
-            badges: Badges::None,
-            chosen: world.register_system(edit::record_statement),
-        },
+        earnings: statement(world, "Import earnings from", edit::record_statement),
+        statement: statement(world, "Read statement from", setup::read_statement),
         export: FilePick {
             title: "Add export",
             extensions: &crate::client::estimate::EXTENSIONS,
@@ -240,6 +237,21 @@ fn is_the_document(session: &Session, path: &Path) -> bool {
 }
 
 /// A picker a tool writes its highlighted result through, as a scenario.
+/// A picker over the statements, the one chosen read by `read`.
+fn statement<M: 'static>(
+    world: &mut World,
+    title: &'static str,
+    read: impl IntoSystem<In<PathBuf>, (), M> + 'static,
+) -> FilePick {
+    FilePick {
+        title,
+        extensions: &[STATEMENT_EXTENSION],
+        accepts_new: false,
+        badges: Badges::None,
+        chosen: world.register_system(read),
+    }
+}
+
 fn overlay<M: 'static>(
     world: &mut World,
     write: impl IntoSystem<In<PathBuf>, (), M> + Copy + Send + Sync + 'static,

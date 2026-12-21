@@ -117,6 +117,7 @@ fn spawn_page(bodies: Query<Entity, With<Body>>, mut host: ResMut<Host>, mut com
     commands.spawn((words(Line::default()), Question, ChildOf(asking)));
     commands.spawn((paragraph("", Style::new()), Lead, ChildOf(asking)));
     commands.spawn((fixed(1.0), ChildOf(asking)));
+    commands.spawn((super::statement::Slot, Node::default(), ChildOf(asking)));
     let content = commands
         .spawn((
             Node {
@@ -136,7 +137,7 @@ fn screen_of(wizard: Wizard) -> Screen {
         (_, Some(step)) => Screen {
             section: step.section,
             title: step.title,
-            lead: step.lead,
+            lead: super::statement::lead(step),
         },
         (Wizard::Check, _) => CHECK,
         _ => WELCOME,

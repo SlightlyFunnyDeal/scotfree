@@ -5,10 +5,10 @@ use bevy_app::App;
 use bevy_input::keyboard::Key;
 use toml::Table;
 
-use crate::client::setup::LifeStage;
 use crate::client::setup::steps::{CHECK, STEPS, WELCOME};
+use crate::client::setup::{BenefitFrom, LifeStage};
 
-use super::{BACK, CANCEL, CONTINUE, CREATE, SetupAnswers, Wizard};
+use super::{BACK, CANCEL, CONTINUE, CREATE, SetupAnswers, Wizard, statement};
 use crate::tui::edit::Draft;
 use crate::tui::nav::Page;
 use crate::tui::session::Session;
@@ -363,4 +363,38 @@ fn a_pick_of_a_few_is_a_column_the_arrows_move_through() {
     press_key(&mut app, Key::Enter);
     settle(&mut app);
     assert_eq!(answers(&app)["filing"].as_str(), Some("single"));
+}
+
+#[test]
+fn a_statement_picked_on_its_step_is_read_into_the_answers() {
+    let statement =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/statement.xml");
+    let (_, mut app) = empty_shell();
+    go(&mut app, Wizard::Question("benefit"));
+    assert!(
+        !composed_frame(&app).contains(statement::READ),
+        "only once it is the source"
+    );
+    press_button(&mut app, BenefitFrom::Statement.label());
+    press_button(&mut app, statement::READ);
+    let frame = composed_frame(&app);
+    assert!(frame.contains("Read statement from"), "{frame}");
+    type_text(&mut app, statement.to_str().unwrap());
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(
+        at(&app),
+        Wizard::Question("benefit"),
+        "the step asked again"
+    );
+    let answers = answers(&app);
+    assert!(
+        answers.get("birth").is_some_and(toml::Value::is_datetime),
+        "{answers:?}"
+    );
+    assert_eq!(
+        answers["earnings"].as_table().map(toml::Table::len),
+        Some(3)
+    );
+    assert!(composed_frame(&app).contains("(•) Your statement"));
 }

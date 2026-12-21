@@ -22,6 +22,7 @@ use crate::tui::journal;
 use crate::tui::nav::FocusStop;
 use crate::tui::overlay::{self, Standing};
 use crate::tui::pane::Framed;
+use toml::Table;
 
 /// What is opened: the item at a row, or a new one.
 #[derive(Clone, Copy)]
@@ -115,6 +116,13 @@ impl EditSession {
     }
 
     /// Drops the item, edits and all: for a form whose page has gone.
+    /// What a stepped form's fields hold, typed but not yet applied.
+    #[must_use]
+    pub fn stepped_answers(&self) -> Option<&Table> {
+        let editing = self.0.as_ref().filter(|editing| editing.host.is_some())?;
+        Some(editing.snapshot())
+    }
+
     pub fn close(&mut self) {
         self.0 = None;
     }

@@ -5,6 +5,9 @@
 
 mod check;
 mod page;
+mod statement;
+
+pub use statement::read as read_statement;
 
 use crate::client::setup::steps::{self, Step};
 use crate::client::setup::{self, FIELDS, SetupAnswers};
@@ -30,13 +33,14 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Composed>();
     app.init_resource::<Wizard>();
     app.add_plugins(page::plugin);
+    app.init_resource::<statement::Reading>();
     app.add_systems(
         Update,
         (leave_for_a_document, land_in_the_plan).in_set(PageSystems::Turn),
     );
     app.add_systems(
         Update,
-        (page::rebuild, keep_the_step_open)
+        (page::rebuild, keep_the_step_open, statement::offer)
             .chain()
             .before(edit::EditSystems::Seed),
     );
