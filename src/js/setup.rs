@@ -2,7 +2,9 @@
 
 use crate::client::draft::Draft;
 use crate::client::forms::Form;
-use crate::client::setup::steps::{self, CHECK, FEATURES, FEW_OFFERS, Step, StepPlace, WELCOME};
+use crate::client::setup::steps::{
+    self, CHECK, FEATURES, FEW_OFFERS, FINISH, Step, StepPlace, WELCOME,
+};
 use crate::client::setup::{self, FIELDS, STEPS, SetupAnswers, blank_plan, starting_answers};
 use crate::engine::plan::{Item, Plan};
 use serde::Serialize;
@@ -273,6 +275,16 @@ pub fn setup_welcome() -> Result<JsValue, JsError> {
 #[wasm_bindgen(js_name = setupCheck, unchecked_return_type = "Screen")]
 pub fn setup_check() -> Result<JsValue, JsError> {
     to_js(&CHECK)
+}
+
+/// What the finish says over the plan just made.
+///
+/// # Errors
+///
+/// Where it does not convert.
+#[wasm_bindgen(js_name = setupFinish, unchecked_return_type = "Screen")]
+pub fn setup_finish() -> Result<JsValue, JsError> {
+    to_js(&FINISH)
 }
 
 /// The most offers a choice is laid out as a column of.

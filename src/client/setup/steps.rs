@@ -68,6 +68,13 @@ pub const CHECK: Screen = Screen {
     lead: "Change anything before the plan is made; all of it can be changed later too.",
 };
 
+/// The plan just made, over its headline figures and where to go next.
+pub const FINISH: Screen = Screen {
+    section: "Done",
+    title: "Your plan is made",
+    lead: "Here is how it looks so far, in today's dollars. Every answer can be changed on the Plan tab.",
+};
+
 /// The most offers a choice is laid out as a column of, rather than a
 /// select.
 pub const FEW_OFFERS: usize = 4;

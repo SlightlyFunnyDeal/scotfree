@@ -24,9 +24,15 @@ use crate::tui::tools::{Keyed, Searches, redraw_while};
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Successes>();
+    app.init_resource::<ShownBeside>();
     app.add_systems(Update, work_through.before(Repainted));
     app.add_systems(Last, redraw_while(Successes::is_running));
 }
+
+/// Whether a screen beside the pages shows the document's success, as a
+/// new plan's finish does.
+#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct ShownBeside(pub bool);
 
 /// What the page knows of each plan's success.
 #[derive(Resource, Default)]
@@ -160,11 +166,12 @@ fn count_runs(successes: &mut ResMut<Successes>) {
 
 /// How many of the document and the compared plans, in that order, the
 /// page on show wants run: every one on Compare, the document on the
-/// Overview while it runs its searches.
-fn wanted(shown: Option<Page>, searches: Searches, plans: usize) -> usize {
+/// Overview, or beside the pages, while it runs its searches.
+fn wanted(shown: Option<Page>, (searches, beside): (Searches, ShownBeside), plans: usize) -> usize {
     match shown {
         Some(Page::Compare) => plans,
         Some(Page::Overview) if searches.0 => 1,
+        None if searches.0 && beside.0 => 1,
         _ => 0,
     }
 }
@@ -175,7 +182,7 @@ fn wanted(shown: Option<Page>, searches: Searches, plans: usize) -> usize {
 pub(crate) fn work_through(
     (projected, compared, shown): (Res<Projected>, Res<Compared>, ShownSurface),
     (session, history, searches): (Res<Session>, Res<MarketHistory>, Res<Searches>),
-    mut successes: ResMut<Successes>,
+    (beside, mut successes): (Res<ShownBeside>, ResMut<Successes>),
 ) {
     let has_answered = successes.has_answered();
     if has_answered {
@@ -184,13 +191,14 @@ pub(crate) fn work_through(
     let is_moved = projected.is_changed()
         || compared.is_changed()
         || shown.is_changed()
-        || searches.is_changed();
+        || searches.is_changed()
+        || beside.is_changed();
     if !has_answered && !is_moved {
         count_runs(&mut successes);
         return;
     }
     let document = std::iter::once(&projected.plan);
     let kept: Vec<&Plan> = document.chain(compared.plans()).collect();
-    let wanted = wanted(shown.surface(), *searches, kept.len());
+    let wanted = wanted(shown.surface(), (*searches, *beside), kept.len());
     successes.queue((&kept, &kept[..wanted]), &session.tables, &history.0);
 }

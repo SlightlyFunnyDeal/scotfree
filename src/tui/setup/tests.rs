@@ -5,13 +5,14 @@ use bevy_app::App;
 use bevy_input::keyboard::Key;
 use toml::Table;
 
-use crate::client::setup::steps::{CHECK, STEPS, WELCOME};
+use crate::client::setup::steps::{CHECK, FINISH, STEPS, WELCOME};
 use crate::client::setup::{BenefitFrom, LifeStage};
 
 use super::{BACK, CANCEL, CONTINUE, CREATE, SetupAnswers, Wizard, statement};
 use crate::tui::edit::Draft;
 use crate::tui::nav::Page;
 use crate::tui::session::Session;
+use crate::tui::success::ShownBeside;
 use crate::tui::support::{
     self, SETTLING_TICKS, SIZE, active_page, cell_of, click, commit_edit, composed_frame,
     headless_app_at, is_asking, press_key, run_command, said, scratch_workspace, type_text,
@@ -177,7 +178,7 @@ fn enter_on_an_answer_asks_it_again_and_continue_returns_to_the_check() {
 }
 
 #[test]
-fn creating_names_the_plan_writes_it_and_lands_in_its_accounts() {
+fn creating_names_the_plan_writes_it_and_shows_its_figures() {
     let (dir, mut app) = empty_shell();
     answer(&mut app, FilingStatus::Single, SAM);
     create_as(&mut app, "ours");
@@ -190,12 +191,20 @@ fn creating_names_the_plan_writes_it_and_lands_in_its_accounts() {
         "as a plan that validates"
     );
     assert_eq!(document(&app), Some(written), "which the shell now holds");
-    assert_eq!(active_page(&app), Page::Accounts);
+    assert_eq!(at(&app), Wizard::Finish);
     let frame = composed_frame(&app);
+    assert!(frame.contains(FINISH.title), "{frame}");
     assert!(
-        frame.contains("╭ Plan ") && frame.contains("│▌ Accounts"),
-        "{frame}"
+        frame.contains(crate::client::overview::STRIP[0]),
+        "the Overview's figures: {frame}"
     );
+    assert_eq!(*app.world().resource::<ShownBeside>(), ShownBeside(true));
+    press_key(&mut app, Key::Enter);
+    settle(&mut app);
+    assert_eq!(active_page(&app), Page::Overview, "Enter goes on to it");
+    assert!(!composed_frame(&app).contains(FINISH.title));
+    assert_eq!(at(&app), Wizard::Welcome, "a new plan starts over");
+    assert_eq!(*app.world().resource::<ShownBeside>(), ShownBeside(false));
 }
 
 #[test]
@@ -397,4 +406,14 @@ fn a_statement_picked_on_its_step_is_read_into_the_answers() {
         Some(3)
     );
     assert!(composed_frame(&app).contains("(•) Your statement"));
+}
+
+#[test]
+fn a_page_to_try_next_is_turned_to_from_the_finish() {
+    let (_, mut app) = empty_shell();
+    answer(&mut app, FilingStatus::Single, SAM);
+    create_as(&mut app, "ours");
+    press_button(&mut app, Page::MonteCarlo.title());
+    assert_eq!(active_page(&app), Page::MonteCarlo);
+    assert_eq!(at(&app), Wizard::Welcome);
 }

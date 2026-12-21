@@ -32,7 +32,7 @@ pub(crate) use key::ChartKey;
 pub(crate) use key::KeyMarks;
 use rows::List;
 pub(crate) use rows::edit_row;
-pub(crate) use verdict::{SUCCESS_AT, TileAt, success_text};
+pub(crate) use verdict::{SUCCESS_AT, TileAt, spawn as spawn_verdict, success_text};
 
 use super::layout::{self, Body};
 use super::nav::{self, Page};

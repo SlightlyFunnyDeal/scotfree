@@ -4,6 +4,7 @@
 //! for. Creating the plan names it, writes it and opens it.
 
 mod check;
+mod finish;
 mod page;
 mod statement;
 
@@ -24,10 +25,10 @@ use super::confirm::{Answer, Confirm};
 use super::documents::{self, Browsing};
 use super::edit::{self, Draft, EditSession, FormButton, Ops};
 use super::journal;
-use super::nav::{Composing, Group, LastShown, PageSystems, ShownSurface};
+use super::nav::{Composing, LastShown, PageSystems, ShownSurface};
 use super::overlay;
 use super::session::{Session, Today};
-use super::sidebar;
+use super::success::ShownBeside;
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Composed>();
@@ -36,7 +37,9 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<statement::Reading>();
     app.add_systems(
         Update,
-        (leave_for_a_document, land_in_the_plan).in_set(PageSystems::Turn),
+        (leave_for_a_document, land_in_the_plan, follow_the_finish)
+            .chain()
+            .in_set(PageSystems::Turn),
     );
     app.add_systems(
         Update,
@@ -64,6 +67,8 @@ enum Wizard {
     /// returns to.
     Changing(&'static str),
     Check,
+    /// The plan just made.
+    Finish,
 }
 
 impl Wizard {
@@ -73,7 +78,7 @@ impl Wizard {
             Self::Question(slug) | Self::Changing(slug) => {
                 steps::STEPS.iter().find(|step| step.slug == slug)
             }
-            Self::Welcome | Self::Check => None,
+            Self::Welcome | Self::Check | Self::Finish => None,
         }
     }
 
@@ -295,10 +300,21 @@ fn land_in_the_plan(
     }
     *composed = Composed::default();
     *last = LastShown::default();
-    commands.insert_resource(Wizard::Welcome);
-    commands.queue(|world: &mut World| {
-        let _ = sidebar::enter(world, Group::Plan);
-    });
+    commands.insert_resource(Wizard::Finish);
+    commands.insert_resource(Composing(true));
+}
+
+/// The finish stands until a page is turned to, and asks for the
+/// document's success while it stands.
+fn follow_the_finish(
+    composing: Res<Composing>,
+    mut wizard: ResMut<Wizard>,
+    mut beside: ResMut<ShownBeside>,
+) {
+    if !composing.0 && *wizard == Wizard::Finish {
+        *wizard = Wizard::Welcome;
+    }
+    beside.set_if_neq(ShownBeside(*wizard == Wizard::Finish));
 }
 
 #[cfg(test)]

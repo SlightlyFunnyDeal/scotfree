@@ -17,7 +17,7 @@ use plurimus::ui::Activate;
 use plurimus::widgets::button;
 
 use super::{OPEN, SetupAnswers, Wizard, check, stands};
-use crate::client::setup::steps::{self, CHECK, FEATURES, Screen, WELCOME};
+use crate::client::setup::steps::{self, CHECK, FEATURES, FINISH, Screen, WELCOME};
 use crate::tui::documents;
 use crate::tui::edit::{Draft, EditSession};
 use crate::tui::layout::{self, Body, button_node, fixed, growing, placed};
@@ -140,6 +140,7 @@ fn screen_of(wizard: Wizard) -> Screen {
             lead: super::statement::lead(step),
         },
         (Wizard::Check, _) => CHECK,
+        (Wizard::Finish, _) => FINISH,
         _ => WELCOME,
     }
 }
@@ -198,6 +199,7 @@ pub(super) fn rebuild(
         match *wizard {
             Wizard::Welcome => spawn_features(&mut commands, content),
             Wizard::Check => check::spawn(&mut commands, content),
+            Wizard::Finish => super::finish::spawn(&mut commands, content),
             Wizard::Question(_) | Wizard::Changing(_) => {}
         }
     }
@@ -208,7 +210,12 @@ pub(super) fn rebuild(
 fn fill_rail(commands: &mut Commands, rail: Entity, asked: &[&steps::Step], on_show: &str) {
     let mut sections = steps::sections(asked);
     sections.push(CHECK.section);
-    let current = sections.iter().position(|section| *section == on_show);
+    // The finish follows every section, so each is ticked.
+    let current = if on_show == FINISH.section {
+        Some(sections.len())
+    } else {
+        sections.iter().position(|section| *section == on_show)
+    };
     commands.entity(rail).despawn_related::<Children>();
     for (at, section) in sections.into_iter().enumerate() {
         let (mark, style) = match current {

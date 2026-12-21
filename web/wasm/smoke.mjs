@@ -26,6 +26,7 @@ const {
   setupCheck,
   setupFeatures,
   setupFewOffers,
+  setupFinish,
   setupStatementSource,
   setupSteps,
   setupWelcome,
@@ -152,7 +153,7 @@ assert.deepEqual(
   steps.filter((step) => step.statement !== null).map((step) => step.slug),
   ["benefit", "partner-benefit"],
 );
-for (const screen of [setupWelcome(), setupCheck()]) {
+for (const screen of [setupWelcome(), setupCheck(), setupFinish()]) {
   assert.ok(screen.section && screen.title && screen.lead);
 }
 assert.ok(setupFeatures().every(([heading, line]) => heading && line));

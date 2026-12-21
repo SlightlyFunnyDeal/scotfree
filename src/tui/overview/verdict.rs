@@ -8,7 +8,7 @@ use crate::client::searches::markets::{self, Markets};
 use crate::engine::market::MonteCarlo;
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::hierarchy::ChildOf;
-use bevy_ecs::prelude::{Commands, Component, Entity, Query, Res};
+use bevy_ecs::prelude::{Commands, Component, Entity, Query, Ref, Res};
 use bevy_ui::{FlexDirection, Node};
 use plurimus::ratatui_core::style::{Modifier, Style};
 use plurimus::ratatui_core::text::Line;
@@ -35,7 +35,8 @@ pub(crate) const SUCCESS_AT: usize = 1;
 #[derive(Component, Clone, Copy)]
 pub(crate) struct TileAt(pub(crate) usize);
 
-pub(super) fn spawn(commands: &mut Commands, view: Entity) {
+/// The strip, at the top of `view`.
+pub(crate) fn spawn(commands: &mut Commands, view: Entity) {
     let strip = Node {
         flex_direction: FlexDirection::Row,
         ..fixed(STRIP_ROWS)
@@ -107,14 +108,15 @@ fn tiles(view: &View, success: (Success, String), theme: &Theme) -> [Tile; TILE_
 
 /// Says each tile again whenever what it reads moves: the page as the
 /// client says it and the theme for every one, and the Success tile also
-/// its answer.
+/// its answer. A strip spawned since says all of it.
 pub(super) fn refresh(
     (viewed, projected, theme): (Res<Viewed>, Res<Projected>, Res<Theme>),
     successes: Res<Successes>,
-    parts: Query<(&Hung, &TileAt)>,
+    parts: Query<(&Hung, Ref<TileAt>)>,
     mut commands: Commands,
 ) {
-    let is_moved = viewed.is_changed() || theme.is_changed();
+    let is_new = parts.iter().any(|(_, place)| place.is_added());
+    let is_moved = viewed.is_changed() || theme.is_changed() || is_new;
     let is_success_moved = is_moved || successes.is_changed();
     let Some(view) = &viewed.0 else {
         return;
@@ -124,7 +126,8 @@ pub(super) fn refresh(
     }
     let success = successes.of(&projected.plan);
     let tiles = tiles(view, (success, success_text(success, &projected)), &theme);
-    for (Hung(tile), &TileAt(place)) in &parts {
+    for (Hung(tile), at) in &parts {
+        let TileAt(place) = *at;
         let is_stale = if place == SUCCESS_AT {
             is_success_moved
         } else {

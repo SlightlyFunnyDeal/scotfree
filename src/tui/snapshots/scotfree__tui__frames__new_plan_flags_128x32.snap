@@ -1,0 +1,36 @@
+---
+source: src/tui/frames.rs
+expression: composed_frame(app)
+---
+╭──────────╮╭────────╮╭─────────╮╭───────╮╭──────╮                                                                              
+│1 Overview││2 Ledger││3 Compare││4 Tools││5 Plan│                                                                 no document  
+┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────
+╭ New plan ──────────╮╭ Accounts ──────────────────────────────────────────────────────────────────────────────────────────────╮
+│✓ Basics            ││question 6 of 12  ━━━━━━━━━━━━────────────                                                              │
+│● Accounts          ││Which of these do you have?                                                                             │
+│3 Income            ││Pick every kind the household has. A balance for each comes next.                                       │
+│4 Social Security   ││                                                                                                        │
+│5 Spending          ││401(k), 403(b) or 457(b)   [ ]                                                                          │
+│6 Review            ││Traditional IRA            [ ]                                                                          │
+│                    ││Roth IRA                   [ ]                                                                          │
+│                    ││Health savings account     [ ]                                                                          │
+│                    ││Brokerage                  [ ]                                                                          │
+│                    ││Savings and checking       [ ]                                                                          │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││A retirement plan through work.                                                                         │
+│                    ││                                                                                                        │
+│                    ││                                                                                                        │
+│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││                                                                                   [ Back ] [ Continue ]│
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ⇥ next  ⏎ continue  esc back  q quit                                                                        : commands  ? help

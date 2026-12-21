@@ -29,12 +29,12 @@ expression: composed_frame(app)
 │                    ││    Salary                                                                                                                                                                      │
 │                    ││    A pension                                                                                                                                                                   │
 │                    ││  Social Security                                                                                                                                                               │
-│                    ││    Social Security from       An estimate from your salary                                                                                                                     │
-│                    ││    Working since              The year you turned 22                                                                                                                           │
+│                    ││    Social Security from       Your statement, uploaded                                                                                                                         │
 │                    ││    Claim age                  67, the default                                                                                                                                  │
 │                    ││  Spending                                                                                                                                                                      │
 │                    ││    By category                                                                                                                                                                 │
 │                    ││    Spending                   Estimated from your income                                                                                                                       │
+│                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
