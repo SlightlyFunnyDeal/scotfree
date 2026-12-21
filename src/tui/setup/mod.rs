@@ -91,12 +91,17 @@ impl Wizard {
             let cancel = if is_over_a_document { CANCEL } else { "" };
             return Some(start.acting([cancel, CONTINUE], act));
         }
-        let step = self.step()?;
-        let first = FIELDS.iter().position(|spec| spec.key == step.keys[0])?;
-        let fields = &FIELDS[first..first + step.keys.len()];
-        let ops = Ops::tool::<SetupAnswers>(None, step.title, fields);
-        Some(ops.acting([BACK, CONTINUE], act))
+        step_ops(self.step()?)
     }
+}
+
+/// The form `step` is asked in: its fields, a run of the answers', over
+/// Back and Continue.
+fn step_ops(step: &Step) -> Option<Ops> {
+    let first = FIELDS.iter().position(|spec| spec.key == step.keys[0])?;
+    let fields = &FIELDS[first..first + step.keys.len()];
+    let ops = Ops::tool::<SetupAnswers>(None, step.title, fields);
+    Some(ops.acting([BACK, CONTINUE], act))
 }
 
 /// Every field's help says what it means in the rows a form keeps.

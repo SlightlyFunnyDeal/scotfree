@@ -115,24 +115,24 @@ pub(super) fn refresh(
     parts: Query<(&Hung, Ref<TileAt>)>,
     mut commands: Commands,
 ) {
-    let is_new = parts.iter().any(|(_, place)| place.is_added());
-    let is_moved = viewed.is_changed() || theme.is_changed() || is_new;
+    let is_moved = viewed.is_changed() || theme.is_changed();
     let is_success_moved = is_moved || successes.is_changed();
     let Some(view) = &viewed.0 else {
         return;
     };
-    if !is_success_moved {
+    if !is_success_moved && !parts.iter().any(|(_, at)| at.is_added()) {
         return;
     }
     let success = successes.of(&projected.plan);
     let tiles = tiles(view, (success, success_text(success, &projected)), &theme);
     for (Hung(tile), at) in &parts {
         let TileAt(place) = *at;
-        let is_stale = if place == SUCCESS_AT {
-            is_success_moved
-        } else {
-            is_moved
-        };
+        let is_stale = at.is_added()
+            || if place == SUCCESS_AT {
+                is_success_moved
+            } else {
+                is_moved
+            };
         if is_stale {
             say(&mut commands, *tile, tiles[place].line(), &theme);
         }

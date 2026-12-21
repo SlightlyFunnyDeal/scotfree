@@ -13,7 +13,7 @@ use crate::tui::nav::{Page, Turn};
 use crate::tui::overview;
 
 /// What the button that leaves for the Overview says.
-pub(super) const OVERVIEW: &str = "Go to the Overview";
+const OVERVIEW: &str = "Go to the Overview";
 
 /// The pages a new plan is taken to next, in the order offered.
 const NEXT: [Page; 4] = [

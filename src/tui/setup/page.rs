@@ -3,7 +3,7 @@
 //! leads into it, over what the screen asks or shows.
 
 use bevy_app::{App, Startup, Update};
-use bevy_ecs::change_detection::{DetectChanges, Ref};
+use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut, Ref};
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::prelude::{
     Commands, Component, Entity, IntoScheduleConfigs, Local, Mut, On, Query, Res, ResMut, Resource,
@@ -19,7 +19,7 @@ use plurimus::widgets::button;
 use super::{OPEN, SetupAnswers, Wizard, check, stands};
 use crate::client::setup::steps::{self, CHECK, FEATURES, FINISH, Screen, WELCOME};
 use crate::tui::documents;
-use crate::tui::edit::{Draft, EditSession};
+use crate::tui::edit::{Draft, EditSession, Said};
 use crate::tui::layout::{self, Body, button_node, fixed, growing, placed};
 use crate::tui::nav::{self, ShownSurface};
 use crate::tui::pane::{Framed, Pane};
@@ -29,7 +29,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Host>();
     app.add_plugins(check::plugin);
     app.add_systems(Startup, spawn_page.after(layout::spawn_frame));
-    app.add_systems(Update, (say_words, wrap_paragraphs).in_set(Repainted));
+    app.add_systems(Update, wrap_paragraphs.in_set(Repainted));
 }
 
 /// The node a screen's content is drawn in, once the page is spawned.
@@ -60,24 +60,20 @@ const RAIL_COLS: f32 = 22.0;
 const PROGRESS_COLS: usize = 24;
 const BOLD: Style = Style::new().add_modifier(Modifier::BOLD);
 
-/// One line said in the theme's ink, again as either moves.
-#[derive(Component, Debug)]
-pub struct Words(pub Line<'static>);
-
 /// Text wrapped to its node's width, a line a row.
 #[derive(Component, Debug)]
-pub struct Paragraph {
-    pub text: String,
-    pub style: Style,
+struct Paragraph {
+    text: String,
+    style: Style,
 }
 
 /// A node of single `line`s.
-pub fn words(line: Line<'static>) -> impl bevy_ecs::bundle::Bundle {
-    (Words(line), text(), fixed(1.0))
+fn words(line: Line<'static>) -> impl bevy_ecs::bundle::Bundle {
+    (Said(line), text(), fixed(1.0))
 }
 
 /// A node as tall as `text` wraps to.
-pub fn paragraph(text: &str, style: Style) -> impl bevy_ecs::bundle::Bundle {
+fn paragraph(text: &str, style: Style) -> impl bevy_ecs::bundle::Bundle {
     (
         Paragraph {
             text: text.to_owned(),
@@ -150,8 +146,8 @@ fn screen_of(wizard: Wizard) -> Screen {
 pub(super) struct Parts<'w, 's> {
     asking: Query<'w, 's, Mut<'static, Framed>, With<Asking>>,
     rails: Query<'w, 's, Entity, With<Rail>>,
-    progress: Query<'w, 's, Mut<'static, Words>, (With<Progress>, Without<Question>)>,
-    titles: Query<'w, 's, Mut<'static, Words>, (With<Question>, Without<Progress>)>,
+    progress: Query<'w, 's, Mut<'static, Said>, (With<Progress>, Without<Question>)>,
+    titles: Query<'w, 's, Mut<'static, Said>, (With<Question>, Without<Progress>)>,
     leads: Query<'w, 's, Mut<'static, Paragraph>, With<Lead>>,
 }
 
@@ -179,14 +175,18 @@ pub(super) fn rebuild(
     for rail in &parts.rails {
         fill_rail(&mut commands, rail, &asked, screen.section);
     }
-    for mut words in &mut parts.progress {
-        words.0 = progress(*wizard, &asked);
+    // Each is said again only where it moved.
+    let line = progress(*wizard, &asked);
+    for mut said in &mut parts.progress {
+        said.set_if_neq(Said(line.clone()));
     }
-    for mut words in &mut parts.titles {
-        words.0 = Line::styled(screen.title, BOLD);
+    for mut said in &mut parts.titles {
+        said.set_if_neq(Said(Line::styled(screen.title, BOLD)));
     }
     for mut lead in &mut parts.leads {
-        screen.lead.clone_into(&mut lead.text);
+        if lead.text != screen.lead {
+            screen.lead.clone_into(&mut lead.text);
+        }
     }
     if let Some(content) = host.0
         && (is_back || wizard.is_changed())
@@ -280,14 +280,6 @@ fn spawn_features(commands: &mut Commands, content: Entity) {
 }
 
 /// Says each line as it or the theme moves.
-fn say_words(theme: Res<Theme>, words: Query<(Entity, Ref<Words>)>, mut commands: Commands) {
-    for (entity, line) in &words {
-        if line.is_changed() || theme.is_changed() {
-            say(&mut commands, entity, line.0.clone(), &theme);
-        }
-    }
-}
-
 /// The width a paragraph was last wrapped to.
 #[derive(Component, Debug, PartialEq, Eq)]
 struct Wrapped(u16);

@@ -405,7 +405,17 @@ fn a_statement_picked_on_its_step_is_read_into_the_answers() {
         answers["earnings"].as_table().map(toml::Table::len),
         Some(3)
     );
-    assert!(composed_frame(&app).contains("(•) Your statement"));
+    let frame = composed_frame(&app);
+    assert!(frame.contains("(•) Your statement"), "{frame}");
+    let field = crate::client::setup::FIELDS
+        .iter()
+        .find(|spec| spec.key == "benefit_from");
+    let label = field.expect("the source's field").label;
+    assert_eq!(
+        frame.matches(label).count(),
+        1,
+        "the step's one form: {frame}"
+    );
 }
 
 #[test]

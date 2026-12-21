@@ -143,9 +143,9 @@ pub struct FieldLabel {
 #[derive(Component)]
 pub struct HelpFoot;
 
-/// A line a form says once and never changes - a heading, a gutter - said
-/// again only as the theme changes its ink.
-#[derive(Component, Debug)]
+/// A line said in the theme's ink - a form's heading or gutter, a page's
+/// title - and said again as it or the ink changes.
+#[derive(Component, Debug, PartialEq)]
 pub struct Said(pub Line<'static>);
 
 /// The node a stepped form is drawn in, filling what its page leaves it.
@@ -188,12 +188,8 @@ pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_stepped: b
         before = spec.group;
         let gutter = gutter_cols(ops.fields, &spec);
         let (row, cell) = spawn_row(commands, column, spec, gutter, label_cols - gutter);
-        match choices::rows(&spec).filter(|_| is_stepped) {
-            Some(rows) => {
-                commands.entity(row).insert(fixed(f32::from(rows)));
-                choices::spawn(commands, cell, spec);
-            }
-            None => field::spawn_field(commands, cell, spec),
+        if !(is_stepped && choices::spawn(commands, row, cell, spec)) {
+            field::spawn_field(commands, cell, spec);
         }
         if let Some(dependent) = Dependent::of(ops.fields, &spec) {
             commands.entity(row).insert(dependent);

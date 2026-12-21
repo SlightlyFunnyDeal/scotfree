@@ -193,10 +193,10 @@ fn mark_issues(
     }
 }
 
-/// What a form says once is said again in the theme's ink as it changes.
+/// A line said is said again as it or the theme's ink changes.
 fn paint_said(theme: Res<Theme>, said: Query<(Entity, Ref<Said>)>, mut commands: Commands) {
     for (entity, line) in &said {
-        if line.is_added() || theme.is_changed() {
+        if line.is_changed() || theme.is_changed() {
             say(&mut commands, entity, line.0.clone(), &theme);
         }
     }

@@ -5,7 +5,7 @@ use std::ops::{Deref, DerefMut};
 
 use bevy_ecs::change_detection::{DetectChanges, DetectChangesMut, Mut};
 use bevy_ecs::prelude::{
-    ChildOf, Commands, Component, Entity, In, Query, Res, ResMut, Resource, World,
+    ChildOf, Commands, Component, Entity, In, Query, Res, ResMut, Resource, With, World,
 };
 use bevy_ecs::system::SystemParam;
 use bevy_input_focus::{FocusCause, InputFocus};
@@ -115,7 +115,6 @@ impl EditSession {
             .is_some_and(|editing| editing.host.is_some())
     }
 
-    /// Drops the item, edits and all: for a form whose page has gone.
     /// What a stepped form's fields hold, typed but not yet applied.
     #[must_use]
     pub fn stepped_answers(&self) -> Option<&Table> {
@@ -123,6 +122,7 @@ impl EditSession {
         Some(editing.snapshot())
     }
 
+    /// Drops the item, edits and all: for a form whose page has gone.
     pub fn close(&mut self) {
         self.0 = None;
     }
@@ -167,12 +167,23 @@ pub fn open_stepped(
 pub fn sync_item_form(
     mut session: ResMut<EditSession>,
     mut standing: Standing<ItemForm>,
+    stepped: Query<Entity, With<SteppedForm>>,
     mut commands: Commands,
 ) {
     if !session.is_changed() {
         return;
     }
-    let Some(editing) = session.bypass_change_detection().0.as_mut() else {
+    let editing = session.bypass_change_detection().0.as_mut();
+    // A stepped form goes with its session, or with the one it gives way to.
+    if editing
+        .as_ref()
+        .is_none_or(|editing| editing.form.is_none())
+    {
+        for form in &stepped {
+            commands.entity(form).try_despawn();
+        }
+    }
+    let Some(editing) = editing else {
         if standing.is_open() {
             standing.close(&mut commands);
         }
@@ -183,7 +194,7 @@ pub fn sync_item_form(
     }
     if let Some(host) = editing.host {
         let form = commands
-            .spawn((build::stepped(), FocusStop, ChildOf(host)))
+            .spawn((SteppedForm, build::stepped(), FocusStop, ChildOf(host)))
             .id();
         let hints = if editing.rests {
             RESTING_HINTS
@@ -207,6 +218,10 @@ pub fn sync_item_form(
     ));
     build::spawn_form(&mut commands, form, editing.ops, false);
 }
+
+/// A form drawn in a node of a page rather than over it.
+#[derive(Component, Debug)]
+pub struct SteppedForm;
 
 /// Applies or discards the edits a question was asked about, as the
 /// form's own buttons would.

@@ -8,16 +8,15 @@ use bevy_ecs::prelude::{Commands, Component, Entity, On, Query, Res, With, World
 use bevy_input::keyboard::KeyboardInput;
 use bevy_input_focus::{FocusCause, FocusedInput, InputFocus};
 use plurimus::input::HeldModifiers;
-use plurimus::ratatui_core::style::{Modifier, Style};
 use plurimus::ui::Activate;
 use plurimus::ui::keys::first_bound;
 use plurimus::ui::style::UiStyle;
 use plurimus::widgets::{ActiveDescendant, button};
 
-use super::{BACK, CREATE, SetupAnswers, Wizard, create, to_previous};
+use super::{BACK, CREATE, SetupAnswers, Wizard, create, step_ops, to_previous};
 use crate::client::forms::details;
 use crate::client::setup::steps;
-use crate::tui::edit::{Draft, OPEN_KEYS};
+use crate::tui::edit::{Draft, GATHERED, OPEN_KEYS, UNSTATED};
 use crate::tui::grid::{self, Grid};
 use crate::tui::hints::Hints;
 use crate::tui::layout::{Emphasis, button_node, placed, spawn_button_row};
@@ -44,10 +43,6 @@ enum Pressed {
 struct AskedBy(&'static str);
 
 const HINTS: Hints = Hints(&[("↑↓", "move"), ("⏎", "change")]);
-/// A field read out as what its blank stands for, dimmed beside the
-/// values given.
-const UNSTATED: Style = Style::new().add_modifier(Modifier::DIM);
-const GATHERED: &str = "  ";
 const GAP: u16 = 2;
 
 /// The answers' grid in `content`, over Back and Create.
@@ -87,31 +82,26 @@ fn fill(draft: Res<Draft>, grids: Query<(Ref<Answers>, &Grid)>, mut commands: Co
         }
         let table = draft.answers::<SetupAnswers>();
         let asked = steps::asked(&table);
-        let mut rows = Vec::new();
+        let (mut cells, mut marks) = (Vec::new(), Vec::new());
         for section in steps::sections(&asked) {
-            let mut questions = asked.iter().filter(|step| step.section == section);
-            let first = questions.clone().next().map(|step| step.slug);
-            rows.push((
-                vec![section.to_owned(), String::new()],
-                Some(grid::HEADING),
-                first,
-            ));
-            for step in questions.by_ref() {
-                let Some(ops) = Wizard::Question(step.slug).ops(false) else {
+            let questions = asked.iter().filter(|step| step.section == section);
+            let first = asked.iter().find(|step| step.section == section);
+            cells.push(vec![section.to_owned(), String::new()]);
+            marks.push((Some(grid::HEADING), first.map(|step| step.slug)));
+            for step in questions {
+                let Some(ops) = step_ops(step) else {
                     continue;
                 };
                 for read in details::rows(&ops.form, &table, &draft.plan) {
-                    let style = read.is_unstated.then_some(UNSTATED);
-                    let label = format!("{GATHERED}{}", read.label);
-                    rows.push((vec![label, read.text], style, Some(step.slug)));
+                    cells.push(vec![format!("{GATHERED}{}", read.label), read.text]);
+                    marks.push((read.is_unstated.then_some(UNSTATED), Some(step.slug)));
                 }
             }
         }
-        let cells: Vec<Vec<String>> = rows.iter().map(|(cells, _, _)| cells.clone()).collect();
         let columns = tabulate::labelled(&cells, GAP);
         let header = [String::new(), String::new()];
         let spawned = grid::refill(&mut commands, grid, columns, (&header, &cells), &[0, 1]);
-        for (row, (_, style, slug)) in spawned.into_iter().zip(rows) {
+        for (row, (style, slug)) in spawned.into_iter().zip(marks) {
             let mut row = commands.entity(row);
             if let Some(style) = style {
                 row.insert(UiStyle(style));

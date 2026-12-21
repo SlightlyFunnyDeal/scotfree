@@ -43,8 +43,10 @@ use crate::client::forms::DOMAINS;
 pub use crate::client::issues::issue_words;
 #[cfg(test)]
 pub use build::EditForm;
+pub use build::Said;
 pub use build::{FormButton, SHORTEST_FORM_ROWS, help_fits};
 pub use commands::{Importing, add, delete, import_earnings, record_statement};
+pub use details::{GATHERED, UNSTATED};
 pub use domain::{Ops, page_of};
 pub use draft::{Draft, DraftEditor, redo, save, undo, write_draft};
 pub use editing::{EditSession, Slot, open_item, open_stepped};

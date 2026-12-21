@@ -49,13 +49,13 @@ pub(super) fn lead(step: &Step) -> &'static str {
 /// Whose statement the step on show would read: the person its benefit's
 /// source is the statement for, while the form holds that source.
 fn whose(wizard: Wizard, session: &EditSession) -> Option<bool> {
-    let is_partner = wizard.step()?.statement?;
-    let key = if is_partner {
-        "partner_benefit_from"
-    } else {
-        "benefit_from"
-    };
-    let source = session.stepped_answers()?.get(key).and_then(Value::as_str);
+    let step = wizard.step()?;
+    let is_partner = step.statement?;
+    // A statement step asks where the benefit comes from first.
+    let source = session
+        .stepped_answers()?
+        .get(step.keys[0])
+        .and_then(Value::as_str);
     (source == Some(BenefitFrom::Statement.as_str())).then_some(is_partner)
 }
 

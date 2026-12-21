@@ -21,8 +21,8 @@ use plurimus::widget::UiArea;
 use super::build::FormField;
 use super::domain::{FieldKind, FieldSpec};
 use super::select::{PickChanged, Select};
+use crate::client::forms::offers::FEW_OFFERS;
 use crate::client::forms::offers::offered;
-use crate::client::setup::steps::FEW_OFFERS;
 use crate::tui::layout::{fixed, placed};
 use crate::tui::theme::{Theme, say, text};
 
@@ -38,27 +38,24 @@ pub(super) struct Choice {
 
 const MARKS: [&str; 2] = ["( ) ", "(•) "];
 
-/// The rows `spec` is drawn in as a column: one an option, the blank's
-/// last; none where it is not a pick of so few.
-#[must_use]
-pub fn rows(spec: &FieldSpec) -> Option<u16> {
+/// Spawns `spec`'s column in `cell`, and makes its `row` an option's row
+/// tall for each, the blank's last; its options are drawn once the form
+/// fills its select. Answers whether `spec` is a pick of so few.
+pub fn spawn(commands: &mut Commands, row: Entity, cell: Entity, spec: FieldSpec) -> bool {
     let FieldKind::Choice(vocabulary) = spec.kind else {
-        return None;
+        return false;
     };
-    let count = vocabulary.offers().len() + usize::from(!spec.is_required());
-    (count <= FEW_OFFERS).then_some(count as u16)
-}
-
-/// Spawns `spec`'s column in `cell`; its options are drawn once the form
-/// fills its select.
-pub fn spawn(commands: &mut Commands, cell: Entity, spec: FieldSpec) {
-    let FieldKind::Choice(vocabulary) = spec.kind else {
-        return;
-    };
-    let select = Select::new(spec.kind, offered(&spec, vocabulary.offers(), None));
+    let offers = vocabulary.offers();
+    let count = offers.len() + usize::from(!spec.is_required());
+    if count > FEW_OFFERS {
+        return false;
+    }
+    let height = fixed(count as f32);
+    commands.entity(row).insert(height.clone());
+    let select = Select::new(spec.kind, offered(&spec, offers, None));
     let node = Node {
         flex_direction: FlexDirection::Column,
-        ..fixed(f32::from(rows(&spec).unwrap_or(1)))
+        ..height
     };
     commands
         .spawn((
@@ -71,6 +68,7 @@ pub fn spawn(commands: &mut Commands, cell: Entity, spec: FieldSpec) {
             ChildOf(cell),
         ))
         .observe(pick);
+    true
 }
 
 /// A column whose select moved draws its options again where they

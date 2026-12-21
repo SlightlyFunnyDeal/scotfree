@@ -75,9 +75,7 @@ pub const FINISH: Screen = Screen {
     lead: "Here is how it looks so far, in today's dollars. Every answer can be changed on the Plan tab.",
 };
 
-/// The most offers a choice is laid out as a column of, rather than a
-/// select.
-pub const FEW_OFFERS: usize = 4;
+pub use crate::client::forms::offers::FEW_OFFERS;
 
 /// The first person's statement step's lead where a file reaches the
 /// planner only through its own folder, as on Android.
