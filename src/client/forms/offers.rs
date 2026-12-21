@@ -320,6 +320,10 @@ fn holding(mut candidates: Vec<Offer>, held: Option<&str>) -> Vec<Offer> {
     candidates
 }
 
+/// The most offers a choice is laid out as a column of, rather than a
+/// select, where a form asks one question at a time.
+pub const FEW_OFFERS: usize = 4;
+
 /// `candidates`, holding `held` whatever it is since the file stated it, and
 /// `spec`'s blank word unless it may not be emptied.
 #[must_use]

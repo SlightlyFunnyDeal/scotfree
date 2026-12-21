@@ -47,6 +47,11 @@ pub fn spawn(commands: &mut Commands, row: Entity, field: FormField) {
         .observe(toggle_on_click);
 }
 
+/// Space, as a terminal sends it and as a window does.
+pub(super) fn space() -> [(KeyBinding, ()); 2] {
+    [Key::Character(" ".into()), Key::Space].map(|key| (KeyBinding::new(key), ()))
+}
+
 fn toggle_on_key(
     mut input: On<FocusedInput<KeyboardInput>>,
     held: HeldModifiers,
@@ -57,8 +62,7 @@ fn toggle_on_key(
     let Ok(is_checked) = boxes.get(entity) else {
         return;
     };
-    let tick = [(KeyBinding::new(Key::Character(" ".into())), ())];
-    if first_bound(&tick, &input.input, held.get()).is_none() {
+    if first_bound(&space(), &input.input, held.get()).is_none() {
         return;
     }
     input.propagate(false);

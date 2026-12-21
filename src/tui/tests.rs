@@ -23,6 +23,7 @@ use super::support::{
     composed_frame, headless_app, headless_app_at, is_browsing, let_pass, press_key,
     press_key_with, said, show,
 };
+use crate::client::setup::steps::WAYS;
 
 /// The pages whose root takes room in the body.
 fn shown_pages(app: &mut App) -> BTreeSet<Page> {
@@ -50,14 +51,12 @@ fn a_directory_launches_the_shell_empty() {
     assert!(frame.contains("no document"), "{frame}");
     assert!(!frame.contains("Income / Taxes"), "{frame}");
     assert!(
-        frame.contains("New plan") && frame.contains("Filing status"),
+        frame.contains("New plan") && frame.contains(WAYS[0].0),
         "and offers to build one: {frame}"
     );
     assert!(shown_pages(&mut app).is_empty(), "no page of a plan");
-    assert!(
-        app.world().resource::<InputFocus>().get().is_some(),
-        "the new plan's form takes the keyboard"
-    );
+    let held = app.world().resource::<InputFocus>().get();
+    assert!(held.is_some(), "the welcome's first way takes the keyboard");
     assert_eq!(
         support::lit_tab(&mut app),
         Some(nav::Group::Plan.tab()),
@@ -72,9 +71,11 @@ fn a_directory_launches_the_shell_empty() {
         shown_pages(&mut app).is_empty(),
         "a page shown draws nothing"
     );
-    let held = app.world().resource::<InputFocus>().get();
-    let is_form = held.is_some_and(|held| app.world().get::<super::edit::EditForm>(held).is_some());
-    assert!(is_form, "and its table takes no keyboard from the form");
+    assert_eq!(
+        app.world().resource::<InputFocus>().get(),
+        held,
+        "and its table takes no keyboard from the welcome"
+    );
     let frame = composed_frame(&app);
     assert!(!frame.contains("save"), "no hint for what refuses: {frame}");
     support::run_command(&mut app, "save");

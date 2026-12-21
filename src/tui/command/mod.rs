@@ -38,6 +38,10 @@ use super::nav::{Page, PageSystems, ShownSurface};
 use super::overlay;
 use super::scope::{KeyScope, Scoped};
 use super::session::NO_DOCUMENT;
+
+/// What a document's command says while a new plan's questions stand over
+/// the document.
+const ASKING: &str = "leave the new plan's questions first";
 use super::settings::Settings;
 
 /// The commands the shell names by itself: the one that walks a page's
@@ -223,7 +227,8 @@ impl Registry {
             let shown = super::nav::shown_in(world);
             // Where no page is shown only what acts on the shell can.
             if shown.is_none() && !spec.scope.covers(shown) {
-                journal::warn(NO_DOCUMENT);
+                let is_open = !world.resource::<super::session::Session>().is_empty();
+                journal::warn(if is_open { ASKING } else { NO_DOCUMENT });
                 return;
             }
             if let Ok(Outcome::Refused(reason)) = world.run_system(system) {

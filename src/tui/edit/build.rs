@@ -12,9 +12,9 @@ use plurimus::ratatui_core::text::Line;
 use plurimus::widgets::button;
 
 use super::domain::{FieldSpec, Ops};
-use super::field;
 use super::form::{handle_button, handle_form_key};
 use super::group::Dependent;
+use super::{choices, field};
 use crate::client::forms::heading;
 use crate::client::forms::lists::gate_of;
 use crate::tui::grid;
@@ -47,9 +47,9 @@ pub enum FormButton {
     Apply,
 }
 
-/// Columns a form takes, borders included: beside the longest label, a
+/// Columns a form takes, frame included: beside the longest label, a
 /// trigger's longest sentence with a pick of 15 in it.
-pub const FORM_COLS: u16 = 67;
+pub const FORM_COLS: u16 = 69;
 
 /// Cells kept after the longest label: a gap, the issue mark, a gap.
 const LABEL_MARGIN: u16 = 3;
@@ -60,8 +60,9 @@ const HELP_ROWS: u16 = 3;
 /// Rows the foot takes beside the help: a rule either side, the buttons.
 const FOOT_ROWS: u16 = 3;
 
-/// Columns a form's frame takes of its width: a border each side.
-const FRAME_COLS: usize = 2;
+/// Columns a form's frame takes of its width: a border and a blank cell
+/// each side.
+const FRAME_COLS: u16 = 4;
 
 /// Cells a wrapped row may leave unused where a word would not fit.
 const WRAP_SLACK: usize = 10;
@@ -69,7 +70,7 @@ const WRAP_SLACK: usize = 10;
 /// Whether every field of `ops` says what it means in the rows a form
 /// keeps for that; help is ASCII, so bytes are cells.
 pub const fn help_fits(fields: &[FieldSpec]) -> bool {
-    let room = (FORM_COLS as usize - FRAME_COLS - WRAP_SLACK) * HELP_ROWS as usize;
+    let room = ((FORM_COLS - FRAME_COLS) as usize - WRAP_SLACK) * HELP_ROWS as usize;
     let mut at = 0;
     while at < fields.len() {
         let spec = fields[at];
@@ -84,7 +85,11 @@ pub const fn help_fits(fields: &[FieldSpec]) -> bool {
 /// The box a form is centred in, as tall as its foot until its rows on
 /// show are counted.
 pub fn centred() -> (Node, Centred) {
-    overlay::centred(FORM_COLS, BELOW_FIELDS)
+    let (mut node, centred) = overlay::centred(FORM_COLS, BELOW_FIELDS);
+    let inset = Val::Em(f32::from(FRAME_COLS / 2));
+    node.padding.left = inset;
+    node.padding.right = inset;
+    (node, centred)
 }
 
 /// Rows a form takes inside its frame below its fields: help and foot.
@@ -143,15 +148,23 @@ pub struct FieldLabel {
 #[derive(Component)]
 pub struct HelpFoot;
 
-/// A line a form says once and never changes - a heading, a gutter - said
-/// again only as the theme changes its ink.
-#[derive(Component, Debug)]
+/// A line said in the theme's ink - a form's heading or gutter, a page's
+/// title - and said again as it or the ink changes.
+#[derive(Component, Debug, PartialEq)]
 pub struct Said(pub Line<'static>);
 
+/// The node a stepped form is drawn in, filling what its page leaves it.
+pub fn stepped() -> Node {
+    Node {
+        flex_direction: FlexDirection::Column,
+        ..growing()
+    }
+}
+
 /// Makes `form` the form over `ops`: a row per field, and the buttons that
-/// apply or discard the item - `is_alone` where it stands with nothing to
-/// cancel back to.
-pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_alone: bool) {
+/// apply or discard the item. A form asked a step at a time lays out a
+/// pick of a few offers as a column.
+pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_stepped: bool) {
     let label_cols = label_cols(ops.fields);
     commands
         .entity(form)
@@ -179,7 +192,10 @@ pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_alone: boo
         }
         before = spec.group;
         let gutter = gutter_cols(ops.fields, &spec);
-        let row = spawn_row(commands, column, spec, gutter, label_cols - gutter);
+        let (row, cell) = spawn_row(commands, column, spec, gutter, label_cols - gutter);
+        if !(is_stepped && choices::spawn(commands, row, cell, spec)) {
+            field::spawn_field(commands, cell, spec);
+        }
         if let Some(dependent) = Dependent::of(ops.fields, &spec) {
             commands.entity(row).insert(dependent);
         }
@@ -193,7 +209,7 @@ pub fn spawn_form(commands: &mut Commands, form: Entity, ops: Ops, is_alone: boo
         ChildOf(form),
     ));
     commands.spawn((rule(), ChildOf(form)));
-    spawn_buttons(commands, form, ops.actions, is_alone);
+    spawn_buttons(commands, form, ops.actions);
 }
 
 /// A row naming the group of the fields below it, which takes no focus.
@@ -203,14 +219,14 @@ fn spawn_heading(commands: &mut Commands, column: Entity, heading: &'static str)
 }
 
 /// One field of a form: its label in `label_cols` behind a gutter of
-/// `gutter` cells, and the widget its kind is entered by.
+/// `gutter` cells, and the cell its widget is spawned in.
 fn spawn_row(
     commands: &mut Commands,
     column: Entity,
     spec: FieldSpec,
     gutter: u16,
     label_cols: u16,
-) -> Entity {
+) -> (Entity, Entity) {
     let row = commands
         .spawn((
             Node {
@@ -243,23 +259,17 @@ fn spawn_row(
             ChildOf(row),
         ))
         .id();
-    field::spawn_field(commands, value, spec);
-    row
+    (row, value)
 }
 
-/// The buttons at the form's foot; a form standing alone has nothing to
-/// discard back to, so only the one that applies.
-fn spawn_buttons(
-    commands: &mut Commands,
-    form: Entity,
-    actions: [&'static str; 2],
-    is_alone: bool,
-) {
+/// The buttons at the form's foot; an action with no words is not
+/// offered.
+fn spawn_buttons(commands: &mut Commands, form: Entity, actions: [&'static str; 2]) {
     let row = spawn_button_row(commands, form);
     for (which, label) in [FormButton::Discard, FormButton::Apply]
         .into_iter()
         .zip(actions)
-        .filter(|(which, _)| !(is_alone && *which == FormButton::Discard))
+        .filter(|(_, label)| !label.is_empty())
     {
         let mut spawned = commands.spawn((
             button(label),

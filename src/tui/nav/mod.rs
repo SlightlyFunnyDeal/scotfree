@@ -10,10 +10,11 @@ use bevy_ecs::system::SystemParam;
 
 pub(super) mod surface;
 
-pub use surface::{FocusStop, ShownSurface, SurfaceRoot, shown_in, spawn_surface};
+pub use surface::{Composing, FocusStop, ShownSurface, SurfaceRoot, shown_in, spawn_surface};
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<ActivePage>();
+    app.init_resource::<Composing>();
     app.init_resource::<LastShown>();
     app.configure_sets(Update, (PageSystems::Turn, PageSystems::Show).chain());
     app.add_systems(Update, remember_the_page.in_set(PageSystems::Turn));
@@ -414,10 +415,12 @@ impl ActivePage {
     }
 }
 
-/// The one way a system turns the page.
+/// The one way a system turns the page, which leaves a new plan being
+/// made.
 #[derive(SystemParam)]
 pub struct Turn<'w> {
     active: ResMut<'w, ActivePage>,
+    composing: ResMut<'w, Composing>,
 }
 
 impl Turn<'_> {
@@ -428,6 +431,7 @@ impl Turn<'_> {
 
     pub fn to(&mut self, page: Page) {
         self.active.set_if_neq(ActivePage(page));
+        self.composing.set_if_neq(Composing(false));
     }
 }
 
@@ -443,6 +447,9 @@ pub fn turn_in(world: &mut World, page: Page) {
     world
         .resource_mut::<ActivePage>()
         .set_if_neq(ActivePage(page));
+    world
+        .resource_mut::<Composing>()
+        .set_if_neq(Composing(false));
 }
 
 /// The page each group's tab shows: the one last shown through it, and

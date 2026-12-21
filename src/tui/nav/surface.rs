@@ -1,9 +1,10 @@
 //! What the body draws one of at a time: a page of the open document, or
-//! nothing, while there is no document.
+//! the new plan's questions, while there is no document or a new plan is
+//! being made.
 
 use bevy_ecs::change_detection::DetectChanges;
 use bevy_ecs::hierarchy::ChildOf;
-use bevy_ecs::prelude::{Commands, Component, Entity, Query, Res, World};
+use bevy_ecs::prelude::{Commands, Component, Entity, Query, Res, Resource, World};
 use bevy_ecs::system::SystemParam;
 use bevy_ui::{Display, FlexDirection, Node};
 
@@ -11,39 +12,45 @@ use super::{ActivePage, Page};
 use crate::tui::layout::{filling, set_display};
 use crate::tui::session::Session;
 
+/// Whether a new plan is being made over the open document; turning a
+/// page leaves it.
+#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Composing(pub bool);
+
 /// What the body is showing, which is the one question the shell asks of
-/// its document: the active page while one is open, and nothing while
-/// none is, which is what the new plan's form stands over.
+/// its document: the active page while one is open, and no page - the new
+/// plan's questions - while none is or a new plan is being made.
 #[derive(SystemParam)]
 pub struct ShownSurface<'w> {
     active: Res<'w, ActivePage>,
     session: Res<'w, Session>,
+    composing: Res<'w, Composing>,
 }
 
 /// What is drawn, for a caller holding the world rather than running as
 /// a system of its own.
 pub fn shown_in(world: &World) -> Option<Page> {
     showing(
-        world.resource::<Session>().is_empty(),
+        world.resource::<Session>().is_empty() || world.resource::<Composing>().0,
         *world.resource::<ActivePage>(),
     )
 }
 
 /// The one rule, whichever way its inputs were reached.
-const fn showing(is_empty: bool, active: ActivePage) -> Option<Page> {
-    if is_empty { None } else { Some(active.0) }
+const fn showing(is_asking: bool, active: ActivePage) -> Option<Page> {
+    if is_asking { None } else { Some(active.0) }
 }
 
 impl ShownSurface<'_> {
     #[must_use]
     pub fn surface(&self) -> Option<Page> {
-        showing(self.session.is_empty(), *self.active)
+        showing(self.session.is_empty() || self.composing.0, *self.active)
     }
 
     /// Whether anything the surface is read from moved this frame.
     #[must_use]
     pub fn is_changed(&self) -> bool {
-        self.active.is_changed() || self.session.is_changed()
+        self.active.is_changed() || self.session.is_changed() || self.composing.is_changed()
     }
 }
 

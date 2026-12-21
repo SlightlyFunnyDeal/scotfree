@@ -13,16 +13,33 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rather than an app store. Its plans live in the app's own folder, which a
   computer reaches over USB, and unsaved edits are saved when Android puts the
   app away.
-- A new plan in the web app is made one question at a time. A first visit opens
-  on a welcome saying what ScotFree does. The questions run through basics,
-  accounts, income, Social Security and spending, then a page to check the
-  answers, then the plan's headline figures and the tools to try next.
+- A new plan is made one question at a time, in the web app and in the terminal
+  and window planner. A first visit, or a planner opened on a folder with no
+  plan, opens on a welcome saying what ScotFree does and offering three ways to
+  a plan: answer the questions, start from an example, or open a plan file. The
+  questions run through basics, accounts, income, Social Security and spending,
+  then a page to check the answers, then the plan's headline figures and the
+  tools to try next. Changing an answer on the check asks whatever it adds, such
+  as a partner's questions. The planner asks before quitting loses the answers.
 - The new-plan questions ask the state you live in, which kinds of account you
   hold and each balance, what you save at work and your employer's match, a
-  pension, and your spending as one total or by category. In the web app, your
-  Social Security statement from ssa.gov can be uploaded during the questions,
-  and it sets your earnings record and birth date. The terminal and window
-  planner's new-plan form asks the same questions.
+  pension, and your spending as one total or by category. Your Social Security
+  statement from ssa.gov can be read in during the questions, and it sets your
+  earnings record and birth date. On Android, the question says how to copy the
+  statement into the plans folder first.
+
+### Changed
+
+- In the terminal, the button that goes on (Continue, Apply, Create) is filled
+  with the theme's accent, as it is in the window, and with the text colour
+  while the keyboard is on it.
+- A form in the terminal and window planner keeps a blank column inside each
+  side of its frame.
+
+### Fixed
+
+- Space ticks a box and opens a pick in the window planner, as it does in the
+  terminal.
 
 ## [1.1.0] - 2026-12-08
 

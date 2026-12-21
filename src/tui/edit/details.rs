@@ -35,9 +35,9 @@ const HEADER: [&str; 2] = ["", ""];
 const TEXT_COLUMNS: [usize; 2] = [0, 1];
 /// A field read out as what its blank stands for, dimmed beside the
 /// values the plan states.
-const UNSTATED: Style = Style::new().add_modifier(Modifier::DIM);
+pub const UNSTATED: Style = Style::new().add_modifier(Modifier::DIM);
 /// What sets a field in under the heading that gathers it.
-const GATHERED: &str = "  ";
+pub const GATHERED: &str = "  ";
 const BESIDE_HINTS: Hints = Hints(&[("↑↓", "scroll"), ("⏎", "edit")]);
 
 /// The table an item's details are rows of: of the domain `ops`, and of

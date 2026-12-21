@@ -6,14 +6,17 @@ use bevy_ecs::prelude::Mut;
 use bevy_input::keyboard::Key;
 use plurimus::terminal::TerminalSize;
 
+use crate::client::setup::BenefitFrom;
+use crate::client::setup::steps::{CHECK, STEPS};
+
 use super::compare::Compared;
 use super::edit::tests::open;
 use super::nav::Page;
 use super::session::Session;
 use super::support::{
-    CTRL, FEW_TRIALS, Headless, ROOMY, SETTLING_TICKS, SIZE, TALL, character, commit_edit,
-    composed_frame, headless_app_at, let_pass, press_key, press_key_with, scratch_workspace,
-    searched_app, show, type_text,
+    CTRL, FEW_TRIALS, Headless, ROOMY, SETTLING_TICKS, SIZE, TALL, cell_of, character, click,
+    commit_edit, composed_frame, headless_app_at, let_pass, press_key, press_key_with,
+    scratch_workspace, searched_app, show, type_text,
 };
 
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/full.toml");
@@ -106,17 +109,53 @@ fn the_overview_draws_what_needs_attention() {
     }
 }
 
-/// The form a new plan is composed in, with no document beneath it.
+/// The new plan's first question, past the welcome, a set of flags, the
+/// statement step with the statement picked, the check its last question
+/// continues to, and the finish once the plan is made, with no document
+/// beneath them.
 #[test]
-fn the_new_plan_form_draws_its_frame() {
+fn the_new_plan_questions_draw_their_frames() {
     for size in [SIZE, ROOMY] {
         let mut app = headless_app_at(scratch_workspace(super::support::TEST_PLAN), size);
         press_key(&mut app, Key::Escape);
-        for _ in 0..SETTLING_TICKS {
-            app.update();
-        }
+        settle(&mut app);
+        press_key(&mut app, Key::Enter);
+        settle(&mut app);
         assert_frame("new_plan", size, &app);
+        walk_to(&mut app, step_titled("accounts"));
+        assert_frame("new_plan_flags", size, &app);
+        walk_to(&mut app, step_titled("benefit"));
+        let (x, y) = cell_of(&app, BenefitFrom::Statement.label());
+        click(&mut app, x, y);
+        settle(&mut app);
+        assert_frame("new_plan_statement", size, &app);
+        walk_to(&mut app, CHECK.title);
+        assert_frame("new_plan_check", size, &app);
+        let (x, y) = cell_of(&app, "Create");
+        click(&mut app, x, y);
+        settle(&mut app);
+        type_text(&mut app, "ours");
+        press_key(&mut app, Key::Enter);
+        settle(&mut app);
+        assert_frame("new_plan_finish", size, &app);
     }
+}
+
+fn step_titled(slug: &str) -> &'static str {
+    let step = STEPS.iter().find(|step| step.slug == slug);
+    step.expect("a step of that slug").title
+}
+
+/// Continues through the questions until the one titled `title`.
+fn walk_to(app: &mut App, title: &str) {
+    for _ in 0..STEPS.len() {
+        if composed_frame(app).contains(title) {
+            return;
+        }
+        press_key(app, Key::Enter);
+        settle(app);
+    }
+    panic!("never asked {title}");
 }
 
 #[test]

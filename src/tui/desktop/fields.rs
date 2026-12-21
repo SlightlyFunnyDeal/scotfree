@@ -162,7 +162,7 @@ mod tests {
     use bevy_ecs::world::World;
     use bevy_input::ButtonState;
 
-    use crate::tui::support::{CTRL, SIZE, character, headless_app, press_key_with};
+    use crate::tui::support::{SIZE, character, headless_app, press_key};
 
     fn pressed(logical_key: Key, key_code: KeyCode) -> KeyboardInput {
         KeyboardInput {
@@ -217,11 +217,12 @@ mod tests {
     }
 
     #[test]
-    fn the_new_plan_form_s_text_fields_are_dressed_for_the_window() {
+    fn a_form_s_text_fields_are_dressed_for_the_window() {
         let mut app = headless_app(SIZE);
         app.init_resource::<Clipboard>();
         app.add_plugins(plugin);
-        press_key_with(&mut app, character('n'), CTRL);
+        crate::tui::support::show(&mut app, crate::tui::nav::Page::People);
+        press_key(&mut app, Key::Enter);
         app.update();
         let world = app.world_mut();
         let boxes: Vec<&Node> = world

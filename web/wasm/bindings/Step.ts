@@ -21,7 +21,11 @@ title: string,
  */
 lead: string, 
 /**
- * The keys of the fields it asks, in the form's order; none for the
- * welcome and the check.
+ * The keys of the fields it asks, in the form's order.
  */
-keys: Array<string>, };
+keys: Array<string>, 
+/**
+ * Whose Social Security statement the step can upload, where it can:
+ * `true` the partner's, `false` the first person's.
+ */
+statement: boolean | null, };

@@ -183,8 +183,11 @@ fn the_rows_a_tick_reveals_are_ruled_under_it() {
         let row = row.unwrap_or_else(|| panic!("{label}: {frame}"));
         row.find('[').map(|at| row[..at].chars().count())
     };
-    assert!(frame.contains(" │ Include Part D"), "{frame}");
-    assert!(!frame.contains(" │ Medicare surcharges"), "the tick itself");
+    assert!(frame.contains("│  │ Include Part D"), "{frame}");
+    assert!(
+        !frame.contains("│  │ Medicare surcharges"),
+        "the tick itself"
+    );
     assert_eq!(
         column_of("Include Part D"),
         column_of("Filing status"),

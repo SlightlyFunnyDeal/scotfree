@@ -16,7 +16,7 @@ use crate::tui::compare::{self, Compared};
 use crate::tui::confirm::Confirm;
 use crate::tui::documents;
 use crate::tui::drawer;
-use crate::tui::edit::{self, Draft, DraftEditor};
+use crate::tui::edit::{self, Draft, DraftEditor, EditSession};
 use crate::tui::focus;
 use crate::tui::issues;
 use crate::tui::motion;
@@ -355,14 +355,17 @@ pub static COMMANDS: LazyLock<Vec<CommandSpec>> = LazyLock::new(|| {
 });
 
 const UNSAVED: &str = "Quit and lose the unsaved changes?";
+const UNMADE: &str = "Quit and lose the new plan's answers?";
 
 fn quit(
-    draft: Res<Draft>,
+    (draft, editing): (Res<Draft>, Res<EditSession>),
     mut confirm: ResMut<Confirm>,
     mut exit: MessageWriter<AppExit>,
 ) -> Outcome {
-    if draft.is_dirty() {
-        confirm.ask(UNSAVED, "Quit", |commands| {
+    let is_dirty = draft.is_dirty();
+    if is_dirty || setup::holds_answers(&draft, &editing) {
+        let lost = if is_dirty { UNSAVED } else { UNMADE };
+        confirm.ask(lost, "Quit", |commands| {
             commands.queue(|world: &mut World| {
                 world.write_message(AppExit::Success);
             });

@@ -8,6 +8,7 @@ mod pickers;
 mod tests;
 
 use crate::client::session::load_projected;
+use crate::client::setup::SetupAnswers;
 use std::path::PathBuf;
 
 use bevy_app::{App, PostStartup, Startup};
@@ -148,11 +149,15 @@ pub fn land(opening: Opening, world: &mut World) -> bool {
 }
 
 /// Everything a document takes with it when it goes: the draft it is
-/// seeded into, what is watched for it, and what ran over it.
+/// seeded into, what is watched for it, and what ran over it. The answers
+/// to a new plan's questions are no document's, and stay.
 fn reset_session(world: &mut World, projected: Projected, watch: Watch) {
     world.insert_resource(projected);
     world.insert_resource(watch);
+    let answers = world.resource::<Draft>().answers::<SetupAnswers>();
     edit::seed_draft(world);
+    let mut draft = world.resource_mut::<Draft>();
+    draft.set_answers::<SetupAnswers>(answers);
     world.insert_resource(YearCursor::default());
     world.insert_resource(ActivePage::default());
     world.insert_resource(Compared::default());

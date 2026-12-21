@@ -2,7 +2,9 @@
 
 use crate::client::draft::Draft;
 use crate::client::forms::Form;
-use crate::client::setup::steps::FEATURES;
+use crate::client::setup::steps::{
+    self, CHECK, FEATURES, FEW_OFFERS, FINISH, Step, StepPlace, WELCOME,
+};
 use crate::client::setup::{self, FIELDS, STEPS, SetupAnswers, blank_plan, starting_answers};
 use crate::engine::plan::{Item, Plan};
 use serde::Serialize;
@@ -73,6 +75,18 @@ impl NewPlan {
         let name = plan.household.people[0].display_name().to_owned();
         let text = plan.to_toml_string().map_err(|error| error.to_string())?;
         Ok(NewPlanMade { text, name })
+    }
+
+    /// The steps asked of the answers as they stand.
+    fn asked(&self) -> Vec<&'static Step> {
+        steps::asked(self.editor.edit().snapshot())
+    }
+
+    /// Where the step `slug` stands among those asked; none where it is
+    /// not asked.
+    #[must_use]
+    pub fn around(&self, slug: &str) -> Option<StepPlace> {
+        steps::around(&self.asked(), slug)
     }
 
     /// Reads the statement `xml` into the answers as the partner's where
@@ -168,6 +182,49 @@ impl JsNewPlan {
         self.0.answers().map_err(refused)
     }
 
+    /// The steps asked of the answers as they stand.
+    ///
+    /// # Errors
+    ///
+    /// Where they do not convert.
+    #[wasm_bindgen(unchecked_return_type = "Step[]")]
+    pub fn asked(&self) -> Result<JsValue, JsError> {
+        to_js(&self.0.asked())
+    }
+
+    /// The sections of the steps asked, each once, in order.
+    #[must_use]
+    pub fn sections(&self) -> Vec<String> {
+        let asked = self.0.asked();
+        steps::sections(&asked)
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// Where the step `slug` stands among those asked; null where it is
+    /// not asked.
+    ///
+    /// # Errors
+    ///
+    /// Where it does not convert.
+    #[wasm_bindgen(unchecked_return_type = "StepPlace | null")]
+    pub fn around(&self, slug: &str) -> Result<JsValue, JsError> {
+        to_js(&self.0.around(slug))
+    }
+
+    /// The first step asked that is not among those `seen`, which a changed
+    /// answer newly asks; none where there is none.
+    #[wasm_bindgen(js_name = followUp)]
+    #[must_use]
+    #[expect(
+        clippy::needless_pass_by_value,
+        reason = "an array crosses the boundary owned"
+    )]
+    pub fn follow_up(&self, seen: Vec<String>) -> Option<String> {
+        steps::follow_up(&seen, &self.0.asked()).map(|step| step.slug.to_owned())
+    }
+
     /// The plan the answers make, and a name to offer it under.
     ///
     /// # Errors
@@ -210,6 +267,43 @@ pub fn setup_steps() -> Result<JsValue, JsError> {
 #[must_use]
 pub fn setup_statement_source() -> String {
     setup::BenefitFrom::Statement.as_str().to_owned()
+}
+
+/// What the welcome says before anything is asked.
+///
+/// # Errors
+///
+/// Where it does not convert.
+#[wasm_bindgen(js_name = setupWelcome, unchecked_return_type = "Screen")]
+pub fn setup_welcome() -> Result<JsValue, JsError> {
+    to_js(&WELCOME)
+}
+
+/// What the check says over the answers it reads back.
+///
+/// # Errors
+///
+/// Where it does not convert.
+#[wasm_bindgen(js_name = setupCheck, unchecked_return_type = "Screen")]
+pub fn setup_check() -> Result<JsValue, JsError> {
+    to_js(&CHECK)
+}
+
+/// What the finish says over the plan just made.
+///
+/// # Errors
+///
+/// Where it does not convert.
+#[wasm_bindgen(js_name = setupFinish, unchecked_return_type = "Screen")]
+pub fn setup_finish() -> Result<JsValue, JsError> {
+    to_js(&FINISH)
+}
+
+/// The most offers a choice is laid out as a column of.
+#[wasm_bindgen(js_name = setupFewOffers)]
+#[must_use]
+pub fn setup_few_offers() -> usize {
+    FEW_OFFERS
 }
 
 /// What the welcome says the planner does, each a heading and its line.
@@ -314,5 +408,17 @@ mod tests {
         };
         let mut document = Document::open("/early.toml", &mut read).expect("opens");
         assert!(document.import_earnings(0, "me", STATEMENT).is_err());
+    }
+
+    #[test]
+    fn the_steps_asked_follow_what_is_typed_before_it_is_applied() {
+        let mut new_plan = NewPlan::new(None, TODAY).expect("blank");
+        assert_eq!(new_plan.around("partner-name"), None);
+        new_plan
+            .editor
+            .set("filing", None, "married-joint")
+            .expect("a field");
+        let partner = new_plan.around("partner-name").expect("asked");
+        assert_eq!(partner.before, Some("birth"));
     }
 }

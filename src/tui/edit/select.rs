@@ -30,6 +30,7 @@ use toml::Value;
 
 use super::build::FormField;
 use super::domain::{BLANK, FieldKind};
+use super::flag::space;
 use super::offers::{Offer, PickOffers, Vocabulary, held_word, ref_offers};
 use super::search;
 use crate::tui::hints::Hints;
@@ -40,7 +41,12 @@ pub fn plugin(app: &mut App) {
     app.add_systems(Startup, search::register);
     app.add_systems(
         Update,
-        (sync_selects, open_on_the_chosen).in_set(super::EditSystems::Place),
+        (
+            sync_selects,
+            super::choices::sync_choices,
+            open_on_the_chosen,
+        )
+            .in_set(super::EditSystems::Place),
     );
 }
 
@@ -192,6 +198,11 @@ impl Select {
     /// it may.
     pub(super) fn offered(&self) -> (&[Offer], Option<&'static str>) {
         (&self.options, self.blank)
+    }
+
+    /// The option held, or `None` while the field is empty.
+    pub(super) const fn chosen(&self) -> Option<usize> {
+        self.chosen
     }
 
     /// Holds the option at `chosen`, or none; the value it then stands for.
@@ -395,8 +406,7 @@ fn handle_select_key(
     let Ok((mut select, children)) = selects.get_mut(entity) else {
         return;
     };
-    let open = [(KeyBinding::new(Key::Character(" ".into())), ())];
-    if first_bound(&open, &input.input, held.get()).is_some() {
+    if first_bound(&space(), &input.input, held.get()).is_some() {
         input.propagate(false);
         opening.open(entity, &select, children);
         return;

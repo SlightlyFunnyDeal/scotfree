@@ -87,9 +87,20 @@ test("a first visit is welcomed, then a plan is made a question at a time", asyn
   await page.getByRole("link", { name: "Change Filing status" }).click();
   await page.waitForURL(/#\/new\/household\?.*field=filing/);
   await page.getByLabel("Married filing jointly").check();
-  await next(page, "check");
-  await page.getByRole("link", { name: "Change Partner's name" }).click();
+  await next(page, "partner-name");
   await page.getByLabel("Partner's name").fill("Alex");
+  for (const step of [
+    "partner-birth",
+    "partner-retirement",
+    "partner-salary",
+    "partner-pension",
+    "partner-benefit",
+    "partner-claim",
+    "check",
+  ]) {
+    await next(page, step);
+  }
+  await page.getByRole("link", { name: "Change Partner's name" }).click();
   await next(page, "check");
   await expect(page.getByText("Alex", { exact: true })).toBeVisible();
 

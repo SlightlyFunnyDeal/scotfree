@@ -235,6 +235,16 @@ impl Pane {
         self
     }
 
+    /// The same pane with a blank cell inside each side border, for
+    /// contents that would otherwise run up against it.
+    #[must_use]
+    pub fn padded(mut self) -> Self {
+        let inset = Val::Em(FRAME_INSET + 1.0);
+        self.node.padding.left = inset;
+        self.node.padding.right = inset;
+        self
+    }
+
     /// Draws the pane under `parent`, answering with the node its contents
     /// are spawned into.
     pub fn spawn(self, commands: &mut Commands, parent: Entity) -> Entity {

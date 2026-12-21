@@ -1,4 +1,5 @@
 import { Link, Navigate } from "@tanstack/react-router";
+import { setupFinish } from "@wasm/scotfree.js";
 import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,18 +25,16 @@ export function Finish() {
     [reading],
   );
   const plan = useMemo(() => reading.document?.planText() ?? null, [reading]);
+  const screen = useMemo(() => setupFinish(), []);
   if (!reading.document) return <Navigate to="/overview" />;
 
   return (
     <section className="max-w-3xl space-y-8">
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Your plan is made
+          {screen.title}
         </h1>
-        <p className="text-muted-foreground">
-          Here is how it looks so far, in today&apos;s dollars. Every answer can
-          be changed on the Plan tab.
-        </p>
+        <p className="text-muted-foreground">{screen.lead}</p>
       </div>
       {view?.shortfall && <Shortfall shortfall={view.shortfall} />}
       {view && <Strip view={view} basis="today" plan={plan} />}

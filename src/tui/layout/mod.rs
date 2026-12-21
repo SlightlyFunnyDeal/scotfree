@@ -10,10 +10,12 @@ use bevy_ecs::prelude::{
     Bundle, Changed, Commands, Component, Entity, Has, IntoScheduleConfigs, Mut, Query, Ref, Res,
     Resource, SystemSet,
 };
+use bevy_input_focus::InputFocus;
 use bevy_ui::{
     ComputedNode, ComputedUiTargetCamera, Display, FlexDirection, JustifyContent, Node, UiSystems,
     Val,
 };
+
 use plurimus::ratatui_core::layout::Rect;
 use plurimus::ratatui_core::style::{Modifier, Style};
 use plurimus::ratatui_core::text::Line;
@@ -172,13 +174,31 @@ pub enum Emphasis {
     Destructive,
 }
 
-fn emphasise(theme: Res<Theme>, buttons: Query<(Entity, Ref<Emphasis>)>, mut commands: Commands) {
+/// A primary answer is filled, as the window fills it: the ground on the
+/// accent, or on the ink while the keyboard is on it, since its fill hides
+/// the accent the keyboard would otherwise wear.
+fn emphasise(
+    theme: Res<Theme>,
+    focus: Res<InputFocus>,
+    buttons: Query<(Entity, Ref<Emphasis>)>,
+    mut commands: Commands,
+) {
     for (button, emphasis) in &buttons {
-        if !theme.is_changed() && !emphasis.is_added() {
+        if !theme.is_changed() && !focus.is_changed() && !emphasis.is_added() {
             continue;
         }
         let style = match *emphasis {
-            Emphasis::Primary => Style::new().add_modifier(Modifier::BOLD),
+            Emphasis::Primary => {
+                let fill = if focus.get() == Some(button) {
+                    theme.fg
+                } else {
+                    theme.accent
+                };
+                Style::new()
+                    .fg(theme.bg)
+                    .bg(fill)
+                    .add_modifier(Modifier::BOLD)
+            }
             Emphasis::Destructive => theme.exceeded(),
         };
         commands.entity(button).try_insert(UiStyle(style));
@@ -396,5 +416,20 @@ mod tests {
             ..dense
         };
         assert_eq!((node_cols(&plain), node_rows(&plain)), (154, 15));
+    }
+
+    #[test]
+    fn a_primary_button_is_filled_with_the_accent_and_with_the_ink_while_held() {
+        let mut app = crate::tui::support::headless_app(crate::tui::support::SIZE);
+        let primary = app.world_mut().spawn(Emphasis::Primary).id();
+        app.update();
+        let theme = app.world().resource::<Theme>().clone();
+        let fill = |app: &App| app.world().get::<UiStyle>(primary).and_then(|s| s.0.bg);
+        assert_eq!(fill(&app), Some(theme.accent));
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(primary, bevy_input_focus::FocusCause::Navigated);
+        app.update();
+        assert_eq!(fill(&app), Some(theme.fg), "the keyboard still shows on it");
     }
 }
