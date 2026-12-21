@@ -139,7 +139,7 @@ fn stepping_to_a_kind_with_more_operands_shows_them() {
     let frame = composed_frame(&app);
     let row = frame
         .lines()
-        .find(|line| line.contains("│Starts "))
+        .find(|line| line.contains("│ Starts "))
         .expect("the row of the start");
     assert!(
         row.contains("[ Age ▾ ]") && row.contains("70"),
@@ -154,7 +154,7 @@ fn a_form_an_odd_number_of_cells_narrower_than_the_body_keeps_its_border() {
     let frame = composed_frame(&app);
     let (_, from_the_form) = frame
         .lines()
-        .find_map(|line| line.split_once("│Starts  "))
+        .find_map(|line| line.split_once("│ Starts  "))
         .expect("the row of a trigger whose last operand is typed");
     let borders = from_the_form.matches('│').count();
     assert_eq!(borders, 2, "the form's, then the pane's: {frame}");

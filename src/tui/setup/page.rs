@@ -20,7 +20,7 @@ use super::{OPEN, SetupAnswers, Wizard, check, stands};
 use crate::client::setup::steps::{self, CHECK, FEATURES, FINISH, Screen, WELCOME};
 use crate::tui::documents;
 use crate::tui::edit::{Draft, EditSession, Said};
-use crate::tui::layout::{self, Body, button_node, fixed, growing, placed};
+use crate::tui::layout::{self, Body, button_node, fixed, growing, placed, titled_rule};
 use crate::tui::nav::{self, ShownSurface};
 use crate::tui::pane::{Framed, Pane};
 use crate::tui::theme::{Repainted, Theme, say, text};
@@ -59,6 +59,9 @@ pub(super) struct Lead;
 const RAIL_COLS: f32 = 22.0;
 const PROGRESS_COLS: usize = 24;
 const BOLD: Style = Style::new().add_modifier(Modifier::BOLD);
+/// The heading over the ways to start, as the web app's welcome says it.
+const START: &str = "Start with a plan";
+const OPEN_LEAD: &str = "  a plan file you already have";
 
 /// Text wrapped to its node's width, a line a row.
 #[derive(Component, Debug)]
@@ -107,6 +110,7 @@ fn spawn_page(bodies: Query<Entity, With<Body>>, mut host: ResMut<Host>, mut com
     commands.entity(rail).insert(Rail);
     let asking = Pane::new(WELCOME.section)
         .stretching()
+        .padded()
         .spawn(&mut commands, row);
     commands.entity(asking).insert(Asking);
     commands.spawn((words(Line::default()), Progress, ChildOf(asking)));
@@ -251,14 +255,16 @@ fn progress(wizard: Wizard, asked: &[&steps::Step]) -> Line<'static> {
     ))
 }
 
-/// What the planner does, each feature's heading over its line, then the
-/// way to open a plan already made.
+/// What the planner does, each feature's heading over its line, then,
+/// under a heading of their own, the ways to start: the way to open a plan
+/// already made, over the form's pick of an example.
 fn spawn_features(commands: &mut Commands, content: Entity) {
     for &(heading, line) in FEATURES {
         commands.spawn((words(Line::styled(heading, BOLD)), ChildOf(content)));
         let dimmed = Style::new().add_modifier(Modifier::DIM);
         commands.spawn((paragraph(line, dimmed), ChildOf(content)));
     }
+    commands.spawn((titled_rule(START), ChildOf(content)));
     let row = commands
         .spawn((
             Node {
@@ -275,7 +281,7 @@ fn spawn_features(commands: &mut Commands, content: Entity) {
                 let _ = world.run_system_cached(documents::open_picker);
             });
         });
-    commands.spawn((fixed(1.0), ChildOf(content)));
+    commands.spawn((words(Line::from(OPEN_LEAD)), ChildOf(row)));
 }
 
 /// The width a paragraph was last wrapped to.

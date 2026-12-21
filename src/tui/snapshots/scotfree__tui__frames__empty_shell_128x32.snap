@@ -7,30 +7,30 @@ expression: composed_frame(app)
 ┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────
 ╭ New plan ──────────╮╭ Welcome ───────────────────────────────────────────────────────────────────────────────────────────────╮
 │1 Basics            ││                                                                                                        │
-│2 Accounts          ││Welcome to ScotFree                                                                                     │
-│3 Income            ││A retirement planner that runs on your own device. Describe your household once, and ScotFree works out │
-│4 Social Security   ││every year from now to the end of the plan, taxes and all. A few short questions make a first plan; skip│
-│5 Spending          ││any you are unsure of, and change anything later.                                                       │
+│2 Accounts          ││ Welcome to ScotFree                                                                                    │
+│3 Income            ││ A retirement planner that runs on your own device. Describe your household once, and ScotFree works    │
+│4 Social Security   ││ out every year from now to the end of the plan, taxes and all. A few short questions make a first      │
+│5 Spending          ││ plan; skip any you are unsure of, and change anything later.                                           │
 │6 Review            ││                                                                                                        │
-│                    ││Every year, taxed                                                                                       │
-│                    ││Federal and state income tax and Social Security, worked out year by year to the plan's end.            │
-│                    ││Many markets                                                                                            │
-│                    ││Your plan run through many random markets and every stretch of market history, to show how surely the   │
-│                    ││money lasts.                                                                                            │
-│                    ││Better choices                                                                                          │
-│                    ││Searches for a Roth conversion ladder, Social Security claim ages, a withdrawal order, the most you     │
-│                    ││could spend and the earliest you could retire.                                                          │
-│                    ││Yours alone                                                                                             │
-│                    ││No account and no server: your plans stay on your own device.                                           │
-│                    ││[ Open a plan ]                                                                                         │
+│                    ││ Every year, taxed                                                                                      │
+│                    ││ Federal and state income tax and Social Security, worked out year by year to the plan's end.           │
+│                    ││ Many markets                                                                                           │
+│                    ││ Your plan run through many random markets and every stretch of market history, to show how surely the  │
+│                    ││ money lasts.                                                                                           │
+│                    ││ Better choices                                                                                         │
+│                    ││ Searches for a Roth conversion ladder, Social Security claim ages, a withdrawal order, the most you    │
+│                    ││ could spend and the earliest you could retire.                                                         │
+│                    ││ Yours alone                                                                                            │
+│                    ││ No account and no server: your plans stay on your own device.                                          │
+│                    ││ Start with a plan ──────────────────────────────────────────────────────────────────────────────────── │
+│                    ││ [ Open a plan ]  a plan file you already have                                                          │
+│                    ││ Start from   [ My own answers ▾ ]                                                                      │
 │                    ││                                                                                                        │
-│                    ││Start from   [ My own answers ▾ ]                                                                       │
-│                    ││                                                                                                        │
-│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
+│                    ││ ────────────────────────────────────────────────────────────────────────────────────────────────────── │
 │                    ││                                                                                                        │
 │                    ││                                                                                                        │
 │                    ││                                                                                                        │
-│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────│
-│                    ││                                                                                            [ Continue ]│
+│                    ││ ────────────────────────────────────────────────────────────────────────────────────────────────────── │
+│                    ││                                                                                           [ Continue ] │
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ⇥ in  ⏎ continue  q quit                                                                                    : commands  ? help

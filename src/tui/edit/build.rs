@@ -47,9 +47,9 @@ pub enum FormButton {
     Apply,
 }
 
-/// Columns a form takes, borders included: beside the longest label, a
+/// Columns a form takes, frame included: beside the longest label, a
 /// trigger's longest sentence with a pick of 15 in it.
-pub const FORM_COLS: u16 = 67;
+pub const FORM_COLS: u16 = 69;
 
 /// Cells kept after the longest label: a gap, the issue mark, a gap.
 const LABEL_MARGIN: u16 = 3;
@@ -60,8 +60,9 @@ const HELP_ROWS: u16 = 3;
 /// Rows the foot takes beside the help: a rule either side, the buttons.
 const FOOT_ROWS: u16 = 3;
 
-/// Columns a form's frame takes of its width: a border each side.
-const FRAME_COLS: usize = 2;
+/// Columns a form's frame takes of its width: a border and a blank cell
+/// each side.
+const FRAME_COLS: u16 = 4;
 
 /// Cells a wrapped row may leave unused where a word would not fit.
 const WRAP_SLACK: usize = 10;
@@ -69,7 +70,7 @@ const WRAP_SLACK: usize = 10;
 /// Whether every field of `ops` says what it means in the rows a form
 /// keeps for that; help is ASCII, so bytes are cells.
 pub const fn help_fits(fields: &[FieldSpec]) -> bool {
-    let room = (FORM_COLS as usize - FRAME_COLS - WRAP_SLACK) * HELP_ROWS as usize;
+    let room = ((FORM_COLS - FRAME_COLS) as usize - WRAP_SLACK) * HELP_ROWS as usize;
     let mut at = 0;
     while at < fields.len() {
         let spec = fields[at];
@@ -84,7 +85,11 @@ pub const fn help_fits(fields: &[FieldSpec]) -> bool {
 /// The box a form is centred in, as tall as its foot until its rows on
 /// show are counted.
 pub fn centred() -> (Node, Centred) {
-    overlay::centred(FORM_COLS, BELOW_FIELDS)
+    let (mut node, centred) = overlay::centred(FORM_COLS, BELOW_FIELDS);
+    let inset = Val::Em(f32::from(FRAME_COLS / 2));
+    node.padding.left = inset;
+    node.padding.right = inset;
+    (node, centred)
 }
 
 /// Rows a form takes inside its frame below its fields: help and foot.

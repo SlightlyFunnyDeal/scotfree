@@ -129,7 +129,7 @@ pub(super) fn form_box(frame: &str) -> (usize, usize) {
 /// widget - a bracket or a slider - and nothing else between.
 pub(super) fn shows_row(frame: &str, label: &str) -> bool {
     let is_row = |cell: &str| {
-        cell.strip_prefix(label).is_some_and(|rest| {
+        cell.trim_start().strip_prefix(label).is_some_and(|rest| {
             rest.starts_with(' ') && rest.trim_start().starts_with(['[', '█', '━', '─'])
         })
     };

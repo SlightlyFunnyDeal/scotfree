@@ -6,15 +6,15 @@ expression: composed_frame(app)
 │1 Overview││2 Ledger││3 Compare││4 Tools││5 Plan│                                                                                                                                         no document  
 ┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 ╭ New plan ──────────╮╭ Social Security ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│✓ Basics            ││question 10 of 12  ━━━━━━━━━━━━━━━━━━━━────                                                                                                                                     │
-│✓ Accounts          ││Do you have your Social Security statement?                                                                                                                                     │
-│✓ Income            ││Your earnings record is on it, so the plan works out your benefit rather than estimating it. To get it, sign in to my Social Security at ssa.gov/myaccount, click "Your Social  │
-│● Social Security   ││Security Statement", then click "Download your Statement Data as an XML file".                                                                                                  │
+│✓ Basics            ││ question 10 of 12  ━━━━━━━━━━━━━━━━━━━━────                                                                                                                                    │
+│✓ Accounts          ││ Do you have your Social Security statement?                                                                                                                                    │
+│✓ Income            ││ Your earnings record is on it, so the plan works out your benefit rather than estimating it. To get it, sign in to my Social Security at ssa.gov/myaccount, click "Your Social │
+│● Social Security   ││ Security Statement", then click "Download your Statement Data as an XML file".                                                                                                 │
 │5 Spending          ││                                                                                                                                                                                │
-│6 Review            ││[ Read a statement ]                                                                                                                                                            │
-│                    ││Social Security from   (•) Your statement, uploaded                                                                                                                             │
-│                    ││                       ( ) The figure on your statement                                                                                                                         │
-│                    ││                       ( ) An estimate from your salary                                                                                                                         │
+│6 Review            ││ [ Read a statement ]                                                                                                                                                           │
+│                    ││ Social Security from   (•) Your statement, uploaded                                                                                                                            │
+│                    ││                        ( ) The figure on your statement                                                                                                                        │
+│                    ││                        ( ) An estimate from your salary                                                                                                                        │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
@@ -49,11 +49,11 @@ expression: composed_frame(app)
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
-│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
-│                    ││Your statement from ssa.gov gives your benefit exactly. Until one is uploaded, it is estimated from your salary; a plan can import one later too.                               │
+│                    ││ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
+│                    ││ Your statement from ssa.gov gives your benefit exactly. Until one is uploaded, it is estimated from your salary; a plan can import one later too.                              │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
-│                    ││────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│
-│                    ││                                                                                                                                                           [ Back ] [ Continue ]│
+│                    ││ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── │
+│                    ││                                                                                                                                                          [ Back ] [ Continue ] │
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
  ⇥ next  ⏎ continue  esc back  q quit                                                                                                                                                : commands  ? help

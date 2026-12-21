@@ -25,6 +25,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   earnings record and birth date. On Android, the question says how to copy the
   statement into the plans folder first.
 
+### Changed
+
+- In the terminal, the button that goes on (Continue, Apply, Create) is filled
+  with the theme's accent, as it is in the window, and with the text colour
+  while the keyboard is on it.
+- A form in the terminal and window planner keeps a blank column inside each
+  side of its frame.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

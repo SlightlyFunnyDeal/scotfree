@@ -234,10 +234,10 @@ fn a_field_reads_plainly_while_typed_in_and_dressed_once_left() {
         let held = row.unwrap_or_else(|| panic!("{label}: {frame}"));
         held.split('│').next().unwrap_or_default().to_owned()
     };
-    assert!(form_row(&app, "│Balance").contains("$300,000"));
+    assert!(form_row(&app, "│ Balance").contains("$300,000"));
     tab_to_field(&mut app, BALANCE_FIELD);
     app.update();
-    let typed_in = form_row(&app, "│Balance");
+    let typed_in = form_row(&app, "│ Balance");
     assert!(
         typed_in.contains("300000") && !typed_in.contains('$'),
         "{typed_in}"
@@ -245,7 +245,7 @@ fn a_field_reads_plainly_while_typed_in_and_dressed_once_left() {
     press_key(&mut app, Key::Tab);
     app.update();
     assert!(
-        form_row(&app, "│Balance").contains("$300,000"),
+        form_row(&app, "│ Balance").contains("$300,000"),
         "dressed again"
     );
     // From the cost basis: how it is invested, the rate's slider, then its
@@ -256,7 +256,7 @@ fn a_field_reads_plainly_while_typed_in_and_dressed_once_left() {
     press_key(&mut app, Key::Tab);
     app.update();
     assert!(
-        form_row(&app, "│Expected return").contains("7%"),
+        form_row(&app, "│ Expected return").contains("7%"),
         "a bare rate is a percent"
     );
 }

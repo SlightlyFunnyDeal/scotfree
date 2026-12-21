@@ -7,23 +7,23 @@ expression: composed_frame(app)
 ┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰──────────────────────────────────────────────────────────────────────────────
 ╭ New plan ──────────╮╭ Welcome ───────────────────────────────────────────────────────────────────────────────────────────────╮
 │1 Basics            ││                                                                                                        │
-│2 Accounts          ││Welcome to ScotFree                                                                                     │
-│3 Income            ││A retirement planner that runs on your own device. Describe your household once, and ScotFree works out │
-│4 Social Security   ││every year from now to the end of the plan, taxes and all. A few short questions make a first plan; skip│
-│5 Spending          ││any you are unsure of, and change anything later.                                                       │
+│2 Accounts          ││ Welcome to ScotFree                                                                                    │
+│3 Income            ││ A retirement planner that runs on your own device. Describe your household once, and ScotFree works    │
+│4 Social Security   ││ out every year from now to the end of the plan, taxes and all. A few short questions make a first      │
+│5 Spending          ││ plan; skip any you are unsure of, and change anything later.                                           │
 │6 Review            ││                                                                                                        │
-│                    ││Every year, taxed                                                                                       │
-│                    ││Federal a╭ Open ────────────────────────────────────────────────────────╮ to the plan's end.            │
-│                    ││Many mark│>                                                             │                               │
-│                    ││Your plan│  ../                                                         │tory, to show how surely the   │
-│                    ││money las│▌ broken.toml                                         invalid │                               │
-│                    ││Better ch│  plan.toml                                              plan │                               │
-│                    ││Searches │  variant.toml                                       scenario │drawal order, the most you     │
-│                    ││could spe│                                                              │                               │
-│                    ││Yours alo│                                                              │                               │
-│                    ││No accoun│                                                              │                               │
-│                    ││[ Open a │                                                              │                               │
-│                    ││         │                                                              │                               │
+│                    ││ Every year, taxed                                                                                      │
+│                    ││ Federal ╭ Open ────────────────────────────────────────────────────────╮r to the plan's end.           │
+│                    ││ Many mar│>                                                             │                               │
+│                    ││ Your pla│  ../                                                         │story, to show how surely the  │
+│                    ││ money la│▌ broken.toml                                         invalid │                               │
+│                    ││ Better c│  plan.toml                                              plan │                               │
+│                    ││ Searches│  variant.toml                                       scenario │hdrawal order, the most you    │
+│                    ││ could sp│                                                              │                               │
+│                    ││ Yours al│                                                              │                               │
+│                    ││ No accou│                                                              │                               │
+│                    ││ Start wi│                                                              │────────────────────────────── │
+│                    ││ [ Open a│                                                              │                               │
 │                    ││         │                                                              │                               │
 │                    ││         ╰──────────────────────────────────────────────────────────────╯                               │
 │                    ││                                                                                                        │

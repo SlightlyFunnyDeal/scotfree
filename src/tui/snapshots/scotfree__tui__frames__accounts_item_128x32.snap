@@ -11,23 +11,23 @@ expression: composed_frame(app)
 │  Expenses        2 ││  brokerage            Brokerage         jordan         $300,000   │ │  ID               cash           │
 │  Cliffs          0 ││  fid-401k             401(k)            jordan         $450,000   │ │  Type             Cash           │
 │  Transfers       1 ││  roth-ira             IRA               jordan          $90,000   │ │  Owner            jordan         │
-│  Conversions     1 ││  rollo╭ Edit cash ──────────────────────────────────────────────────────╮lance          $40,000        │
-│  Contributions   3 ││  hsa  │Name              [                                            ] │vested         Fixed return   │
-│  Events          1 ││  pensi│ID                [ cash                                       ] │pected return  Earns nothing  │
-│  People          2 ││       │Type              [ Cash ▾ ]                                     │cked until     Never          │
-│  Residency       1 ││       │Owner             [ jordan ▾ ]                                   │ain priority   Usual order    │
-│  Household         ││       │Balance           [ $40,000                                    ] │                              │
-│  Settings          ││       │Invested          [ Fixed return ▾ ]                             │                              │
-│  Market            ││       │Expected return   █─────────────────── [                       ] │                              │
-│                    ││       │Locked until      [ Never ▾ ]                                    │                              │
-│                    ││       │Drain priority    [                                            ] │                              │
-│                    ││       │─────────────────────────────────────────────────────────────────│                              │
-│                    ││       │What the account is called. Blank shows the ID.                  │                              │
-│                    ││       │                                                                 │                              │
-│                    ││       │                                                                 │                              │
-│                    ││       │─────────────────────────────────────────────────────────────────│                              │
-│                    ││       │                                            [ Discard ] [ Apply ]│                              │
-│                    ││       ╰─────────────────────────────────────────────────────────────────╯                              │
+│  Conversions     1 ││  roll╭ Edit cash ────────────────────────────────────────────────────────╮ance          $40,000        │
+│  Contributions   3 ││  hsa │ Name              [                                            ]  │ested         Fixed return   │
+│  Events          1 ││  pens│ ID                [ cash                                       ]  │ected return  Earns nothing  │
+│  People          2 ││      │ Type              [ Cash ▾ ]                                      │ked until     Never          │
+│  Residency       1 ││      │ Owner             [ jordan ▾ ]                                    │in priority   Usual order    │
+│  Household         ││      │ Balance           [ $40,000                                    ]  │                             │
+│  Settings          ││      │ Invested          [ Fixed return ▾ ]                              │                             │
+│  Market            ││      │ Expected return   █─────────────────── [                       ]  │                             │
+│                    ││      │ Locked until      [ Never ▾ ]                                     │                             │
+│                    ││      │ Drain priority    [                                            ]  │                             │
+│                    ││      │ ───────────────────────────────────────────────────────────────── │                             │
+│                    ││      │ What the account is called. Blank shows the ID.                   │                             │
+│                    ││      │                                                                   │                             │
+│                    ││      │                                                                   │                             │
+│                    ││      │ ───────────────────────────────────────────────────────────────── │                             │
+│                    ││      │                                             [ Discard ] [ Apply ] │                             │
+│                    ││      ╰───────────────────────────────────────────────────────────────────╯                             │
 │                    ││                                                                   │ │                                  │
 │                    ││                                                                   │ │                                  │
 │                    ││                                                                   │ │                                  │

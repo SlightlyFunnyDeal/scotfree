@@ -7,16 +7,16 @@ expression: composed_frame(app)
 ┴──────────┴┴────────┴┴─────────┴┴───────┴╯      ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ────────────
 ╭ New plan ──────────╮╭ Done ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │✓ Basics            ││                                                                                                                                                                                │
-│✓ Accounts          ││Your plan is made                                                                                                                                                               │
-│✓ Income            ││Here is how it looks so far, in today's dollars. Every answer can be changed on the Plan tab.                                                                                   │
+│✓ Accounts          ││ Your plan is made                                                                                                                                                              │
+│✓ Income            ││ Here is how it looks so far, in today's dollars. Every answer can be changed on the Plan tab.                                                                                  │
 │✓ Social Security   ││                                                                                                                                                                                │
-│✓ Spending          ││╭ Money lasts ─────────────────────────────╮╭ Success ─────────────────────────────────╮╭ Lowest after retiring ───────────────────╮╭ Ends with ───────────────────────────────╮│
-│✓ Review            │││ Short from the start                     ││ waiting                                  ││ $0 in 2026                               ││ $0                                       ││
-│                    ││╰──────────────────────────────────────────╯╰──────────────────────────────────────────╯╰──────────────────────────────────────────╯╰──────────────────────────────────────────╯│
+│✓ Spending          ││ ╭ Money lasts ─────────────────────────────╮╭ Success ────────────────────────────────╮╭ Lowest after retiring ───────────────────╮╭ Ends with ──────────────────────────────╮ │
+│✓ Review            ││ │ Short from the start                     ││ waiting                                 ││ $0 in 2026                               ││ $0                                      │ │
+│                    ││ ╰──────────────────────────────────────────╯╰─────────────────────────────────────────╯╰──────────────────────────────────────────╯╰─────────────────────────────────────────╯ │
 │                    ││                                                                                                                                                                                │
-│                    ││                                                                                                     [ Spending Estimate ] [ SSA Benefits ] [ Roth Conversions ] [ Monte Carlo ]│
+│                    ││                                                                                                    [ Spending Estimate ] [ SSA Benefits ] [ Roth Conversions ] [ Monte Carlo ] │
 │                    ││                                                                                                                                                                                │
-│                    ││                                                                                                                                                          [ Go to the Overview ]│
+│                    ││                                                                                                                                                         [ Go to the Overview ] │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
 │                    ││                                                                                                                                                                                │
