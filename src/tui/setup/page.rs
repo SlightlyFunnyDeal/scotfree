@@ -278,7 +278,6 @@ fn spawn_features(commands: &mut Commands, content: Entity) {
     commands.spawn((fixed(1.0), ChildOf(content)));
 }
 
-/// Says each line as it or the theme moves.
 /// The width a paragraph was last wrapped to.
 #[derive(Component, Debug, PartialEq, Eq)]
 struct Wrapped(u16);

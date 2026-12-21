@@ -26,7 +26,8 @@ pub struct Step {
     pub statement: Option<bool>,
 }
 
-/// A page of the questions that asks nothing: the welcome or the check.
+/// A page of the questions that asks nothing: the welcome, the check or
+/// the finish.
 #[derive(Serialize, Debug)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Screen {

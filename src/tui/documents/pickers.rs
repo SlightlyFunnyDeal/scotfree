@@ -236,7 +236,6 @@ fn is_the_document(session: &Session, path: &Path) -> bool {
     document.is_some_and(|document| store.canonical(path).is_ok_and(|path| path == document))
 }
 
-/// A picker a tool writes its highlighted result through, as a scenario.
 /// A picker over the statements, the one chosen read by `read`.
 fn statement<M: 'static>(
     world: &mut World,
@@ -252,6 +251,7 @@ fn statement<M: 'static>(
     }
 }
 
+/// A picker a tool writes its highlighted result through, as a scenario.
 fn overlay<M: 'static>(
     world: &mut World,
     write: impl IntoSystem<In<PathBuf>, (), M> + Copy + Send + Sync + 'static,

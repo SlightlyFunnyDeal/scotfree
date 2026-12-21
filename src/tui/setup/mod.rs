@@ -148,7 +148,7 @@ fn stands(shown: &ShownSurface) -> bool {
 /// The screen's form is open whenever the questions stand and nothing
 /// stands over them - the picker a launch opens has first say, asked of
 /// the picker itself since it stands a frame after it is opened. A
-/// step's form whose page has gone is dropped.
+/// step's form whose page has gone leaves what it holds in the answers.
 fn keep_the_step_open(
     (shown, wizard, overlays, browsing, session): (
         ShownSurface,
@@ -157,12 +157,13 @@ fn keep_the_step_open(
         Res<Browsing>,
         Res<Session>,
     ),
-    host: Res<page::Host>,
+    (host, mut draft): (Res<page::Host>, ResMut<Draft>),
     mut editing: ResMut<EditSession>,
     mut commands: Commands,
 ) {
     if !stands(&shown) {
-        if editing.is_stepped() {
+        if let Some(answers) = editing.stepped_answers() {
+            draft.set_answers::<SetupAnswers>(answers.clone());
             editing.close();
         }
         return;

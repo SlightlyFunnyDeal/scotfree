@@ -253,6 +253,8 @@ fn a_new_plan_over_a_document_leaves_it_untouched_and_a_tab_leaves_the_questions
     press_key(&mut app, Key::ArrowRight);
     press_key(&mut app, Key::Enter);
     settle(&mut app);
+    press_key(&mut app, Key::ArrowDown);
+    settle(&mut app);
 
     let (x, y) = cell_of(&app, "1 Overview");
     click(&mut app, x, y);
@@ -263,6 +265,27 @@ fn a_new_plan_over_a_document_leaves_it_untouched_and_a_tab_leaves_the_questions
     assert_eq!(draft.plan.accounts[0].balance, 1, "its draft as it was");
     assert!(draft.is_dirty(), "and still to be saved");
     assert!(answers(&app).contains_key("filing"), "the answers wait");
+    assert!(
+        answers(&app).contains_key("stage"),
+        "the one not yet continued too"
+    );
+}
+
+#[test]
+fn a_document_s_commands_wait_while_the_questions_stand_over_it() {
+    let mut app = headless_app_at(support::scratch_plan(), SIZE);
+    commit_edit(&mut app, |plan| plan.accounts[0].balance = 1);
+    run_command(&mut app, "new");
+    settle(&mut app);
+    press_key(&mut app, Key::Escape);
+    settle(&mut app);
+    assert_eq!(at(&app), Wizard::Welcome);
+    run_command(&mut app, "undo");
+    settle(&mut app);
+    let warned = said(&app).last().cloned().unwrap_or_default();
+    assert!(warned.contains("new plan"), "{warned}");
+    let draft = app.world().resource::<Draft>();
+    assert_eq!(draft.plan.accounts[0].balance, 1, "nothing undone beneath");
 }
 
 #[test]
@@ -304,6 +327,11 @@ fn an_unsaved_document_is_asked_about_before_the_new_plan_is_named() {
     assert_eq!(document(&app), Some(second), "and then the new plan opens");
     let people = &app.world().resource::<Draft>().plan.household.people;
     assert_eq!(people[0].id, "sam-1", "as the plan the answers made");
+    assert_eq!(
+        std::fs::read_to_string(&path).expect("the document"),
+        saved,
+        "the old document as it was saved"
+    );
 }
 
 #[test]
