@@ -60,12 +60,14 @@ use bevy_window::{
 use bevy_winit::{UpdateMode, WinitPlugin, WinitSettings};
 use clap::Args;
 use plurimus::bevy_ui_widgets::UiWidgetsPlugins;
+use plurimus::ratatui_core::text::Line;
 use plurimus::render::CameraSystems;
 use plurimus::terminal::{CellSize, TerminalSize};
 
 use crate::tui::TuiArgs;
 use crate::tui::command::{self, defer_named};
-use crate::tui::edit::TextField;
+use crate::tui::edit::{Said, TextField};
+use crate::tui::guard::{MIN_SIZE, Notice};
 use crate::tui::theme::Theme;
 use crate::tui::watch::POLL_SECONDS;
 
@@ -100,6 +102,11 @@ const CELL: Vec2 = Vec2::new(FONT_SIZE / 2.0, FONT_SIZE * 1.25);
 #[derive(Component, Debug, Default)]
 pub(super) struct Figure;
 
+/// The logical pixels a grid of `cols` by `rows` cells takes.
+fn in_pixels(cols: u16, rows: u16) -> Vec2 {
+    Vec2::new(f32::from(cols), f32::from(rows)) * CELL
+}
+
 /// Runs the planner in a window until it is quit.
 ///
 /// # Errors
@@ -125,7 +132,7 @@ pub fn run(args: &DesktopArgs) -> anyhow::Result<()> {
 /// window only where none is there by then.
 fn add_window(app: &mut App) {
     let (cols, rows) = chrome::floor_cells();
-    let floor = Vec2::new(f32::from(cols), f32::from(rows)) * CELL;
+    let floor = in_pixels(cols, rows);
     app.add_plugins((
         PanicHandlerPlugin,
         TaskPoolPlugin::default(),
@@ -203,7 +210,11 @@ fn skin(app: &mut App) {
     app.add_systems(Startup, spawn_camera);
     app.add_systems(
         PreUpdate,
-        (size_in_cells.before(CameraSystems::SyncSize), ask_on_close),
+        (
+            size_in_cells.before(CameraSystems::SyncSize),
+            size_in_words,
+            ask_on_close,
+        ),
     );
     app.add_systems(Update, clear_to_the_ground);
     app.insert_resource(sleep_when_idle());
@@ -238,6 +249,20 @@ fn sleep_when_idle() -> WinitSettings {
 fn size_in_cells(window: Single<&Window, With<PrimaryWindow>>, mut size: ResMut<TerminalSize>) {
     let whole = (window.resolution.size() / CELL).floor();
     size.set_if_neq(TerminalSize::new(whole.x as u16, whole.y as u16));
+}
+
+/// Says what the window is too small for, and its own size, in pixels
+/// rounded down, so a window short of the size needed never says it has it.
+fn size_in_words(
+    window: Single<&Window, With<PrimaryWindow>>,
+    mut notice: Single<&mut Said, With<Notice>>,
+) {
+    let needed = in_pixels(MIN_SIZE.cols, MIN_SIZE.rows);
+    let now = window.resolution.size().floor();
+    notice.set_if_neq(Said(Line::raw(format!(
+        "window too small: {} × {} needed, {} × {} now",
+        needed.x, needed.y, now.x, now.y
+    ))));
 }
 
 /// Every node's em is a cell's width, where bevy would make it the font
@@ -287,6 +312,7 @@ mod tests {
     use bevy_ecs::hierarchy::ChildOf;
     use bevy_ecs::prelude::{Entity, With, Without, World};
     use bevy_ecs::system::RunSystemOnce;
+    use plurimus::input::VirtualWindow;
     use plurimus::widget::UiWidget;
     use plurimus::widgets::{Button, ListBox};
 
@@ -295,7 +321,7 @@ mod tests {
     use crate::tui::layout::Rule;
     use crate::tui::nav::{Page, SurfaceRoot};
     use crate::tui::pane::Framed;
-    use crate::tui::support::{SIZE, headless_app, show};
+    use crate::tui::support::{SIZE, headless_app, redrawn, show};
 
     /// The page a widget stands on, climbing to its surface's root.
     fn page_of(world: &World, mut entity: Entity) -> Option<Page> {
@@ -347,6 +373,33 @@ mod tests {
             strays.is_empty(),
             "widgets the window does not draw: {strays:?}"
         );
+    }
+
+    #[test]
+    fn a_small_window_says_the_pixels_it_needs_and_has_and_wraps_to_fit() {
+        let mut app = headless_app(SIZE);
+        app.add_systems(
+            PreUpdate,
+            (size_in_cells.before(CameraSystems::SyncSize), size_in_words),
+        );
+        let world = app.world_mut();
+        let mut windows = world.query_filtered::<Entity, With<PrimaryWindow>>();
+        let window = windows.single(world).unwrap();
+        // Plurimus sizes a window of its own by the cells, not the cells by it.
+        world.entity_mut(window).remove::<VirtualWindow>();
+        for (width, height, now) in [(1023.5, 700.0, "1023 × 700"), (360.0, 800.0, "360 × 800")] {
+            let mut sized = app.world_mut().get_mut::<Window>(window).unwrap();
+            // Only a scaled screen has half pixels.
+            sized.resolution.set_scale_factor(2.0);
+            sized.resolution.set(width, height);
+            let frame = redrawn(&mut app);
+            let said: Vec<&str> = frame.split_whitespace().collect();
+            assert_eq!(
+                said.join(" "),
+                format!("window too small: 1024 × 640 needed, {now} now"),
+                "{frame}"
+            );
+        }
     }
 
     #[test]
