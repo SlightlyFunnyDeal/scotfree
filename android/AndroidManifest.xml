@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The window planner under Android's own NativeActivity: no Java, the
      library alone. A turn of the tablet or a keyboard coming and going
-     resizes the window rather than restarting the app. -->
+     resizes the window rather than restarting the app. The soft keyboard,
+     under adjustResize, moves the content rect alone, which says how much
+     of the window is left in view. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.slightlyfunnydeal.scotfree">
     <application
@@ -15,7 +17,7 @@
             android:name="android.app.NativeActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustNothing"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode">
             <meta-data android:name="android.app.lib_name" android:value="scotfree" />
             <intent-filter>
