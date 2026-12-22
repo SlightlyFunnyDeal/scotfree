@@ -1,21 +1,17 @@
 //! The window planner as an Android app: where Android starts it, where
 //! its files go, and what a tablet asks of the window that a desktop does
-//! not - keys and taps said as a desktop says them, a soft keyboard for a
-//! field, and a save before Android puts the app away, since it may end it
-//! there without asking.
+//! not - keys and taps said as a desktop says them, and a save before
+//! Android puts the app away, since it may end it there without asking.
+//! Its soft keyboard is `keyboard`'s.
 
 use bevy_app::{App, First, Update};
 use bevy_ecs::message::{MessageReader, MessageUpdateSystems, MessageWriter, Messages};
-use bevy_ecs::prelude::{
-    Commands, DetectChanges, IntoScheduleConfigs, Local, Query, Res, ResMut, Single, With,
-};
+use bevy_ecs::prelude::{Commands, IntoScheduleConfigs, Local, Res, ResMut};
 use bevy_input::ButtonState;
 use bevy_input::keyboard::{Key, KeyboardInput};
 use bevy_input::mouse::{MouseButton, MouseButtonInput};
 use bevy_input::touch::{TouchInput, TouchPhase};
-use bevy_input_focus::InputFocus;
-use bevy_window::{AppLifecycle, CursorMoved, PrimaryWindow, Window, WindowEvent};
-use plurimus::bevy_ui_widgets::TextInput as FieldInput;
+use bevy_window::{AppLifecycle, CursorMoved, WindowEvent};
 
 use crate::tui::command::{self, Registry};
 use crate::tui::edit::Draft;
@@ -25,7 +21,7 @@ pub fn plugin(app: &mut App) {
         First,
         (name_control_keys, touch_as_mouse).after(MessageUpdateSystems),
     );
-    app.add_systems(Update, (keyboard_for_fields, save_on_suspend));
+    app.add_systems(Update, save_on_suspend);
 }
 
 /// winit 0.30 names an Android key by the character Android's key map gives
@@ -112,22 +108,6 @@ fn touch_as_mouse(
         };
         buttons.write(press);
         events.write(WindowEvent::MouseButtonInput(press));
-    }
-}
-
-/// The soft keyboard is up while a text field holds the keyboard, and
-/// down otherwise; bevy asks winit, which asks Android.
-fn keyboard_for_fields(
-    focus: Res<InputFocus>,
-    fields: Query<(), With<FieldInput>>,
-    mut window: Single<&mut Window, With<PrimaryWindow>>,
-) {
-    if !focus.is_changed() {
-        return;
-    }
-    let is_wanted = focus.get().is_some_and(|entity| fields.contains(entity));
-    if window.ime_enabled != is_wanted {
-        window.ime_enabled = is_wanted;
     }
 }
 
@@ -218,7 +198,6 @@ mod tests {
     use std::sync::Arc;
 
     use bevy_ecs::prelude::Entity;
-    use bevy_ecs::system::RunSystemOnce;
 
     use super::*;
     use crate::tui::store::Store;
@@ -226,23 +205,6 @@ mod tests {
     use crate::tui::support::{SIZE, TEST_PLAN, commit_edit, headless_app_over};
 
     const PLAN: &str = "/workspace/plan.toml";
-
-    fn ime_of(app: &mut App) -> bool {
-        let world = app.world_mut();
-        world
-            .query_filtered::<&Window, With<PrimaryWindow>>()
-            .single(world)
-            .unwrap()
-            .ime_enabled
-    }
-
-    fn focus(app: &mut App, entity: Option<Entity>) {
-        app.world_mut()
-            .insert_resource(entity.map(InputFocus::from_entity).unwrap_or_default());
-        app.world_mut()
-            .run_system_once(keyboard_for_fields)
-            .unwrap();
-    }
 
     fn over_a_plan() -> (crate::tui::support::Headless, Arc<dyn Store>) {
         let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
@@ -336,20 +298,6 @@ mod tests {
             "{moved:?}"
         );
         assert_eq!(read::<WindowEvent>(&app).len(), 4);
-    }
-
-    #[test]
-    fn the_soft_keyboard_is_up_while_a_text_field_holds_the_keyboard() {
-        let (mut app, _) = over_a_plan();
-        let field = app.world_mut().spawn(FieldInput).id();
-        let other = app.world_mut().spawn_empty().id();
-        focus(&mut app, Some(field));
-        assert!(ime_of(&mut app));
-        focus(&mut app, Some(other));
-        assert!(!ime_of(&mut app));
-        focus(&mut app, Some(field));
-        focus(&mut app, None);
-        assert!(!ime_of(&mut app));
     }
 
     #[test]

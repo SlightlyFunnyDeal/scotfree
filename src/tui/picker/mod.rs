@@ -191,7 +191,7 @@ impl Picking {
         self.close();
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, target_os = "android"))]
     pub const fn is_open(&self) -> bool {
         self.open.is_some()
     }

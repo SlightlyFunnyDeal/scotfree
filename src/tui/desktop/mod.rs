@@ -13,6 +13,8 @@ mod card;
 mod charts;
 mod chrome;
 mod fields;
+#[cfg(any(test, target_os = "android"))]
+mod keyboard;
 mod material;
 mod menus;
 mod overlays;
@@ -206,7 +208,7 @@ fn skin(app: &mut App) {
         overlays::plugin,
     ));
     #[cfg(target_os = "android")]
-    app.add_plugins(android::plugin);
+    app.add_plugins((android::plugin, keyboard::plugin));
     app.add_systems(Startup, spawn_camera);
     app.add_systems(
         PreUpdate,
