@@ -2,13 +2,15 @@
 
 use bevy_app::{App, Startup, Update};
 use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{Commands, Component, Entity, Query, Res, With, Without};
+use bevy_ecs::prelude::{Commands, Component, Entity, Query, Res, Resource, With, Without};
 use bevy_ui::Node;
+use bevy_ui::widget::Text;
+use plurimus::bevy_text::TextLayout;
 use plurimus::ratatui_core::text::Line;
 use plurimus::terminal::TerminalSize;
 
 use super::layout::{self, Root};
-use super::theme::{Theme, say, text};
+use super::theme::{Theme, say};
 use super::{edit, tabbar};
 
 /// The smallest terminal anything here is laid out for. What the shell
@@ -35,7 +37,22 @@ const fn raised(floor: u16, needed: u16) -> u16 {
 #[derive(Component, Debug)]
 struct Notice;
 
+/// What the notice says: a terminal's size in cells, unless a skin says
+/// it in units of its own.
+#[derive(Resource, Debug, PartialEq, Eq)]
+pub struct TooSmall(pub String);
+
+impl Default for TooSmall {
+    fn default() -> Self {
+        Self(format!(
+            "terminal too small (minimum {}x{})",
+            MIN_SIZE.cols, MIN_SIZE.rows
+        ))
+    }
+}
+
 pub fn plugin(app: &mut App) {
+    app.init_resource::<TooSmall>();
     app.add_systems(Startup, spawn_notice);
     app.add_systems(Update, guard_size);
 }
@@ -45,7 +62,8 @@ fn spawn_notice(mut commands: Commands) {
         display: bevy_ui::Display::None,
         ..Node::default()
     };
-    commands.spawn((Notice, hidden, text()));
+    // It wraps, since a phone is narrower than the window's words.
+    commands.spawn((Notice, hidden, Text::default(), TextLayout::default()));
 }
 
 fn fits(size: TerminalSize) -> bool {
@@ -54,14 +72,11 @@ fn fits(size: TerminalSize) -> bool {
 
 fn guard_size(
     size: Res<TerminalSize>,
-    theme: Res<Theme>,
+    (words, theme): (Res<TooSmall>, Res<Theme>),
     mut roots: Query<&mut Node, (With<Root>, Without<Notice>)>,
     mut notices: Query<(Entity, &mut Node), With<Notice>>,
     mut commands: Commands,
 ) {
-    if !size.is_changed() && !theme.is_changed() {
-        return;
-    }
     let is_fitting = fits(*size);
     if size.is_changed() {
         for mut root in &mut roots {
@@ -72,12 +87,8 @@ fn guard_size(
         if size.is_changed() {
             layout::set_display(&mut node, !is_fitting);
         }
-        if theme.is_changed() {
-            let notice = format!(
-                "terminal too small (minimum {}x{})",
-                MIN_SIZE.cols, MIN_SIZE.rows
-            );
-            say(&mut commands, entity, Line::raw(notice), &theme);
+        if words.is_changed() || theme.is_changed() {
+            say(&mut commands, entity, Line::raw(words.0.clone()), &theme);
         }
     }
 }
@@ -90,7 +101,7 @@ mod tests {
 
     #[test]
     fn below_the_minimum_the_notice_stands_in_for_the_frame_and_goes_above_it() {
-        let notice = "terminal too small (minimum";
+        let notice = "terminal too small (minimum 128x32)";
         let mut app = headless_app(TerminalSize::new(MIN_SIZE.cols - 1, MIN_SIZE.rows));
         let small = redrawn(&mut app);
         assert!(small.starts_with(notice), "{small}");
