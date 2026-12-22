@@ -40,7 +40,7 @@ ts = ["dep:ts-rs"]
 
 [dependencies]
 anyhow = "1.0.105"
-jiff = "1.1.0"
+jiff = "1.1.1"
 js-sys = "0.3.107"
 regex-lite = "0.1.9"
 schemars = "1.2.3"
@@ -49,12 +49,12 @@ serde-wasm-bindgen = "0.6.5"
 serde_json = "1.0.157"
 thiserror = "2.0.21"
 toml = "1.2.3"
-toml_edit = "0.25.21"
+toml_edit = "0.25.22"
 ts-rs = { version = "12.0.1", optional = true }
 wasm-bindgen = "0.2.130"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-jiff = { version = "1.1.0", features = ["js"] }
+jiff = { version = "1.1.1", features = ["js"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 bevy_a11y = "0.20.1"
@@ -91,12 +91,12 @@ clap_mangen = "0.3.4"
 encase = "0.12.1"
 etcetera = "0.11.0"
 nucleo-matcher = "0.3.1"
-plurimus = { version = "1.0.0", default-features = false, features = ["ui", "crossterm"] }
-rmcp = { version = "3.13.0", features = ["server", "macros", "transport-io", "schemars"] }
+plurimus = { version = "1.2.0", default-features = false, features = ["ui", "crossterm"] }
+rmcp = { version = "3.16.0", features = ["server", "macros", "transport-io", "schemars"] }
 tachyonfx = { version = "0.25.3", default-features = false, features = ["std", "std-duration", "sendable"] }
-tokio = { version = "1.54.1", features = ["rt"] }
-tracing = { version = "0.1.44", default-features = false, features = ["std"] }
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tokio = { version = "1.55.0", features = ["rt"] }
+tracing = { version = "0.1.45", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 # Only for its switch: libwayland is opened at run time, not linked, so a
 # build needs no Wayland development files and a desktop without Wayland
 # falls back to X11.
@@ -117,7 +117,7 @@ insta = "1.49.0"
 naga = { version = "30.0.2", features = ["wgsl-in"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-plurimus = { version = "1.0.0", default-features = false, features = ["test-util"] }
+plurimus = { version = "1.2.0", default-features = false, features = ["test-util"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1.34"
