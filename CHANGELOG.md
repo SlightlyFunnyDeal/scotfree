@@ -40,6 +40,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Space ticks a box and opens a pick in the window planner, as it does in the
   terminal.
+- A planner window too small to draw in says so in pixels, with the size it
+  needs and the size it has, instead of calling itself a terminal and counting
+  cells.
 
 ## [1.1.0] - 2026-12-08
 
