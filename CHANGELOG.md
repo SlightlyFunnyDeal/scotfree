@@ -35,8 +35,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - In the terminal, the button that goes on (Continue, Apply, Create) is filled
   with the theme's accent, as it is in the window, and with the text colour
   while the keyboard is on it.
-- A form in the terminal and window planner keeps a blank column inside each
-  side of its frame.
+- A form in the terminal planner keeps a blank column inside each side of its
+  frame.
 
 ### Fixed
 
