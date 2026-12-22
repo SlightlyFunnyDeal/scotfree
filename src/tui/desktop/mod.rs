@@ -321,7 +321,9 @@ mod tests {
     use crate::tui::layout::Rule;
     use crate::tui::nav::{Page, SurfaceRoot};
     use crate::tui::pane::Framed;
-    use crate::tui::support::{SIZE, headless_app, redrawn, show};
+    use crate::tui::support::{
+        SIZE, headless_app, headless_app_dressed, redrawn, scratch_dir, show,
+    };
 
     /// The page a widget stands on, climbing to its surface's root.
     fn page_of(world: &World, mut entity: Entity) -> Option<Page> {
@@ -373,6 +375,16 @@ mod tests {
             strays.is_empty(),
             "widgets the window does not draw: {strays:?}"
         );
+    }
+
+    /// The window hangs a frame's line and title in the pane they frame, so
+    /// a page that clears a pane of its own takes them with it.
+    #[test]
+    fn the_window_opens_on_a_folder_and_keeps_every_frame() {
+        let mut app = headless_app_dressed(scratch_dir(), SIZE, |app| {
+            app.add_plugins((chrome::plugin, tabs::plugin, widgets::plugin));
+        });
+        app.update();
     }
 
     #[test]
