@@ -4,6 +4,8 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "android")]
+use std::sync::OnceLock;
 
 use crate::engine::estimate::Patterns;
 use anyhow::Context as _;
@@ -20,11 +22,43 @@ const HISTORY_FILE: &str = "history.toml";
 /// The application's own directory in each of the platform's.
 const APPLICATION: &str = "scotfree";
 
+/// The platform's directories the application keeps its own in.
+#[derive(Clone, Debug)]
+pub struct Folders {
+    /// The config directory, without the application's own name.
+    pub config: PathBuf,
+    /// The state directory, or the cache where there is none, without the
+    /// application's own name.
+    pub state: PathBuf,
+}
+
+/// Android names an app's directories to the app alone, not in the
+/// environment.
+#[cfg(target_os = "android")]
+static FOLDERS: OnceLock<Folders> = OnceLock::new();
+
+/// Puts `folders` in place of the environment's; only the first call does.
+#[cfg(target_os = "android")]
+pub fn set_folders(folders: Folders) {
+    FOLDERS.get_or_init(|| folders);
+}
+
+fn folders() -> anyhow::Result<Folders> {
+    #[cfg(target_os = "android")]
+    if let Some(folders) = FOLDERS.get() {
+        return Ok(folders.clone());
+    }
+    let platform = etcetera::choose_base_strategy().context("finding where state is filed")?;
+    Ok(Folders {
+        config: platform.config_dir(),
+        state: platform.state_dir().unwrap_or_else(|| platform.cache_dir()),
+    })
+}
+
 /// The user's own directory `name` in the application's config directory.
 #[must_use]
 pub fn config_dir(name: &str) -> Option<PathBuf> {
-    let strategy = etcetera::choose_base_strategy().ok()?;
-    Some(strategy.config_dir().join(APPLICATION).join(name))
+    Some(folders().ok()?.config.join(APPLICATION).join(name))
 }
 
 /// The application's directory in the platform's state directory, else in
@@ -34,9 +68,7 @@ pub fn config_dir(name: &str) -> Option<PathBuf> {
 ///
 /// Where the platform names no home to put either in.
 pub fn state_dir() -> anyhow::Result<PathBuf> {
-    let platform = etcetera::choose_base_strategy().context("finding where state is filed")?;
-    let state = platform.state_dir().unwrap_or_else(|| platform.cache_dir());
-    Ok(state.join(APPLICATION))
+    Ok(folders()?.state.join(APPLICATION))
 }
 
 /// The embedded tax tables, overridden by the user's `tax` directory and then

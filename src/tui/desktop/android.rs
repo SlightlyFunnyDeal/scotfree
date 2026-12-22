@@ -134,12 +134,10 @@ fn save_on_suspend(
 
 #[cfg(target_os = "android")]
 mod entry {
-    use std::path::{Path, PathBuf};
-
     use bevy_android::android_activity::AndroidApp;
 
     use super::super::{DesktopArgs, run};
-    use crate::client::environment::state_dir;
+    use crate::client::environment::{Folders, set_folders, state_dir};
     use crate::tui::TuiArgs;
 
     /// Where android-activity starts the app, on a thread of its own.
@@ -151,9 +149,11 @@ mod entry {
     pub fn android_main(app: AndroidApp) {
         let internal = app.internal_data_path().unwrap_or_default();
         let external = app.external_data_path().unwrap_or_else(|| internal.clone());
-        // SAFETY: the first thing the app does, before any thread it starts
-        // could read the environment.
-        unsafe { set_folders(&internal, &external) };
+        // Config is beside the plans, where a computer reaches over USB.
+        set_folders(Folders {
+            config: external.join("config"),
+            state: internal.join("state"),
+        });
         let plans = external.join("plans");
         let _ = std::fs::create_dir_all(&plans);
         bevy_android::ANDROID_APP.get_or_init(|| app);
@@ -164,30 +164,13 @@ mod entry {
             },
             light: false,
         };
-        if let Err(error) = run(&args) {
+        if let Err(error) = run(&args)
+            && let Ok(state) = state_dir()
+        {
             // Android shows a process's own output nowhere; beside the log is
             // where a failure before the log is installed can be read.
-            let state = state_dir().unwrap_or_else(|_| internal.join("state"));
             let _ = std::fs::create_dir_all(&state);
             let _ = std::fs::write(state.join("failed.txt"), format!("{error:#}\n"));
-        }
-    }
-
-    /// The XDG folders the planner finds its own in: config beside the plans,
-    /// where a computer reaches over USB, and state inside the app.
-    ///
-    /// # Safety
-    ///
-    /// As [`std::env::set_var`]: no other thread reads the environment.
-    unsafe fn set_folders(internal: &Path, external: &Path) {
-        let folders: [(&str, PathBuf); 4] = [
-            ("HOME", external.to_path_buf()),
-            ("XDG_CONFIG_HOME", external.join("config")),
-            ("XDG_STATE_HOME", internal.join("state")),
-            ("XDG_CACHE_HOME", internal.join("cache")),
-        ];
-        for (name, folder) in folders {
-            unsafe { std::env::set_var(name, folder) };
         }
     }
 }
