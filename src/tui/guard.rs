@@ -2,7 +2,7 @@
 
 use bevy_app::{App, Startup, Update};
 use bevy_ecs::change_detection::DetectChanges;
-use bevy_ecs::prelude::{Commands, Component, Entity, Query, Res, Resource, With, Without};
+use bevy_ecs::prelude::{Commands, Component, Query, Res, With, Without};
 use bevy_ui::Node;
 use bevy_ui::widget::Text;
 use plurimus::bevy_text::TextLayout;
@@ -10,7 +10,6 @@ use plurimus::ratatui_core::text::Line;
 use plurimus::terminal::TerminalSize;
 
 use super::layout::{self, Root};
-use super::theme::{Theme, say};
 use super::{edit, tabbar};
 
 /// The smallest terminal anything here is laid out for. What the shell
@@ -33,26 +32,12 @@ const fn raised(floor: u16, needed: u16) -> u16 {
 
 /// The line shown in place of the frame below [`MIN_SIZE`]: a node of
 /// text, which the window draws as the terminal does, where a window too
-/// can be made smaller than the frame, as Android makes one.
+/// can be made smaller than the frame, as Android makes one. It says a
+/// terminal's size unless a skin says its own.
 #[derive(Component, Debug)]
-struct Notice;
-
-/// What the notice says: a terminal's size in cells, unless a skin says
-/// it in units of its own.
-#[derive(Resource, Debug, PartialEq, Eq)]
-pub struct TooSmall(pub String);
-
-impl Default for TooSmall {
-    fn default() -> Self {
-        Self(format!(
-            "terminal too small (minimum {}x{})",
-            MIN_SIZE.cols, MIN_SIZE.rows
-        ))
-    }
-}
+pub struct Notice;
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<TooSmall>();
     app.add_systems(Startup, spawn_notice);
     app.add_systems(Update, guard_size);
 }
@@ -62,8 +47,18 @@ fn spawn_notice(mut commands: Commands) {
         display: bevy_ui::Display::None,
         ..Node::default()
     };
-    // It wraps, since a phone is narrower than the window's words.
-    commands.spawn((Notice, hidden, Text::default(), TextLayout::default()));
+    let words = format!(
+        "terminal too small (minimum {}x{})",
+        MIN_SIZE.cols, MIN_SIZE.rows
+    );
+    commands.spawn((
+        Notice,
+        hidden,
+        edit::Said(Line::raw(words)),
+        Text::default(),
+        // It wraps, since a phone is narrower than the window's words.
+        TextLayout::default(),
+    ));
 }
 
 fn fits(size: TerminalSize) -> bool {
@@ -72,29 +67,25 @@ fn fits(size: TerminalSize) -> bool {
 
 fn guard_size(
     size: Res<TerminalSize>,
-    (words, theme): (Res<TooSmall>, Res<Theme>),
     mut roots: Query<&mut Node, (With<Root>, Without<Notice>)>,
-    mut notices: Query<(Entity, &mut Node), With<Notice>>,
-    mut commands: Commands,
+    mut notices: Query<&mut Node, With<Notice>>,
 ) {
-    let is_fitting = fits(*size);
-    if size.is_changed() {
-        for mut root in &mut roots {
-            layout::set_display(&mut root, is_fitting);
-        }
+    if !size.is_changed() {
+        return;
     }
-    for (entity, mut node) in &mut notices {
-        if size.is_changed() {
-            layout::set_display(&mut node, !is_fitting);
-        }
-        if words.is_changed() || theme.is_changed() {
-            say(&mut commands, entity, Line::raw(words.0.clone()), &theme);
-        }
+    let is_fitting = fits(*size);
+    for mut root in &mut roots {
+        layout::set_display(&mut root, is_fitting);
+    }
+    for mut notice in &mut notices {
+        layout::set_display(&mut notice, !is_fitting);
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use bevy_ecs::prelude::Entity;
+
     use super::*;
 
     use crate::tui::support::{headless_app, redrawn, said_by};

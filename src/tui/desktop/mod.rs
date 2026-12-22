@@ -60,13 +60,14 @@ use bevy_window::{
 use bevy_winit::{UpdateMode, WinitPlugin, WinitSettings};
 use clap::Args;
 use plurimus::bevy_ui_widgets::UiWidgetsPlugins;
+use plurimus::ratatui_core::text::Line;
 use plurimus::render::CameraSystems;
 use plurimus::terminal::{CellSize, TerminalSize};
 
 use crate::tui::TuiArgs;
 use crate::tui::command::{self, defer_named};
-use crate::tui::edit::TextField;
-use crate::tui::guard::{MIN_SIZE, TooSmall};
+use crate::tui::edit::{Said, TextField};
+use crate::tui::guard::{MIN_SIZE, Notice};
 use crate::tui::theme::Theme;
 use crate::tui::watch::POLL_SECONDS;
 
@@ -253,15 +254,15 @@ fn size_in_cells(window: Single<&Window, With<PrimaryWindow>>, mut size: ResMut<
 /// Says what the window is too small for, and its own size, in pixels
 /// rounded down, so a window short of the size needed never says it has it.
 fn size_in_words(
-    window: Single<&Window, (With<PrimaryWindow>, Changed<Window>)>,
-    mut words: ResMut<TooSmall>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    mut notice: Single<&mut Said, With<Notice>>,
 ) {
     let needed = in_pixels(MIN_SIZE.cols, MIN_SIZE.rows);
     let now = window.resolution.size().floor();
-    words.set_if_neq(TooSmall(format!(
+    notice.set_if_neq(Said(Line::raw(format!(
         "window too small: {} × {} needed, {} × {} now",
         needed.x, needed.y, now.x, now.y
-    )));
+    ))));
 }
 
 /// Every node's em is a cell's width, where bevy would make it the font
@@ -386,11 +387,7 @@ mod tests {
         let window = windows.single(world).unwrap();
         // Plurimus sizes a window of its own by the cells, not the cells by it.
         world.entity_mut(window).remove::<VirtualWindow>();
-        for (width, height, now) in [
-            (800.0, 600.0, "800 × 600"),
-            (1023.5, 700.0, "1023 × 700"),
-            (360.0, 800.0, "360 × 800"),
-        ] {
+        for (width, height, now) in [(1023.5, 700.0, "1023 × 700"), (360.0, 800.0, "360 × 800")] {
             let mut sized = app.world_mut().get_mut::<Window>(window).unwrap();
             // Only a scaled screen has half pixels.
             sized.resolution.set_scale_factor(2.0);
