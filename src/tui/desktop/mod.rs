@@ -91,7 +91,8 @@ const TITLE: &str = "ScotFree";
 const APP_ID: &str = "io.github.slightlyfunnydeal.scotfree";
 const LOG_FILE: &str = "desktop.log";
 /// The face every glyph is drawn in, embedded so a window needs no font
-/// of the machine's; its licence is beside it, and what was added to it.
+/// of the machine's. Its licence is beside it, and `FONTLOG.txt`, which
+/// names the symbols added to it.
 const FACE: &[u8] = include_bytes!("../../../data/fonts/Inconsolata-Regular.ttf");
 const FONT_SIZE: f32 = 16.0;
 /// A cell: the face advances half its size, and a row leaves a quarter
@@ -351,16 +352,17 @@ mod tests {
             glyph.and_then(|glyph| face.glyph_hor_advance(glyph)) == Some(cell)
         };
         let frames = concat!(env!("CARGO_MANIFEST_DIR"), "/src/tui/snapshots");
-        let symbols: BTreeSet<char> = std::fs::read_dir(frames)
-            .unwrap()
-            .flat_map(|frame| {
-                let frame = std::fs::read_to_string(frame.unwrap().path()).unwrap();
-                frame.chars().collect::<Vec<_>>()
-            })
+        // The marks of the window alone, which no frame holds.
+        let mut said = String::from("✗×");
+        for frame in std::fs::read_dir(frames).unwrap() {
+            said += &std::fs::read_to_string(frame.unwrap().path()).unwrap();
+        }
+        assert!(said.contains('⇥'), "the frames were read");
+        let missing: BTreeSet<char> = said
+            .chars()
             .filter(|symbol| !symbol.is_control() && !('\u{2800}'..='\u{28ff}').contains(symbol))
+            .filter(|&symbol| !is_drawn(symbol))
             .collect();
-        assert!(symbols.contains(&'⇥'), "the frames were read");
-        let missing: Vec<char> = symbols.into_iter().filter(|&s| !is_drawn(s)).collect();
         assert!(missing.is_empty(), "the window cannot draw {missing:?}");
     }
 

@@ -21,7 +21,7 @@ use super::card::{Card, pad_the_card};
 use super::tabs::TAB_ROWS;
 use crate::client::present::basis_name;
 use crate::tui::guard::MIN_SIZE;
-use crate::tui::layout::{Body, ChromeRows, Rule};
+use crate::tui::layout::{Body, ChromeRows, Rule, cells_of};
 use crate::tui::pane::{BORDERS, FrameRows, Framed, JOIN, Lit};
 use crate::tui::theme::{Repainted, Theme, say, text};
 
@@ -213,7 +213,7 @@ fn line_the_rule(added: On<Add<Rule>>, rules: Query<&Rule>, mut commands: Comman
     };
     let across = Node {
         position_type: PositionType::Absolute,
-        left: Val::Em(rule.heading().chars().count() as f32),
+        left: Val::Em(f32::from(cells_of(&rule.heading()))),
         right: Val::ZERO,
         top: HALF_CELL_TALL,
         border: UiRect::top(HAIRLINE),
