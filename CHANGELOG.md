@@ -43,6 +43,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A planner window too small to draw in says so in pixels, with the size it
   needs and the size it has, instead of calling itself a terminal and counting
   cells.
+- The window planner draws the Tab key in its hints, the arrow on a dropdown,
+  the mark on a sorted column and the arrows of a scroll bar, all of which it
+  left blank.
 
 ## [1.1.0] - 2026-12-08
 
