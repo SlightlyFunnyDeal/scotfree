@@ -1,0 +1,11 @@
+Inconsolata-Regular.ttf is Inconsolata 3.000 with four symbols added for
+ScotFree on 2026-12-22, which the font's newest release lacks too:
+
+  U+21E5 RIGHTWARDS ARROW TO BAR
+  U+25B2 BLACK UP-POINTING TRIANGLE
+  U+25BC BLACK DOWN-POINTING TRIANGLE
+  U+25BE BLACK DOWN-POINTING SMALL TRIANGLE
+
+Each is one cell, 500 units, wide. They were drawn with fontTools, the arrow
+from the font's own U+2192. Every other glyph is as it was released. The font
+and the added symbols are under the licence in OFL.txt.

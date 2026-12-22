@@ -21,7 +21,7 @@ use super::card::{Card, pad_the_card};
 use super::tabs::TAB_ROWS;
 use crate::client::present::basis_name;
 use crate::tui::guard::MIN_SIZE;
-use crate::tui::layout::{Body, ChromeRows, Rule};
+use crate::tui::layout::{Body, ChromeRows, Rule, cells_of};
 use crate::tui::pane::{BORDERS, FrameRows, Framed, JOIN, Lit};
 use crate::tui::theme::{Repainted, Theme, say, text};
 
@@ -206,10 +206,14 @@ fn pad_the_frame(node: &mut Node) {
     }
 }
 
-fn line_the_rule(added: On<Add<Rule>>, mut commands: Commands) {
+/// A rule's line starts where its heading ends, as a terminal draws it.
+fn line_the_rule(added: On<Add<Rule>>, rules: Query<&Rule>, mut commands: Commands) {
+    let Ok(rule) = rules.get(added.entity) else {
+        return;
+    };
     let across = Node {
         position_type: PositionType::Absolute,
-        left: Val::ZERO,
+        left: Val::Em(f32::from(cells_of(&rule.heading()))),
         right: Val::ZERO,
         top: HALF_CELL_TALL,
         border: UiRect::top(HAIRLINE),
@@ -295,7 +299,7 @@ mod tests {
 
     use super::super::card::Raised;
     use super::*;
-    use crate::tui::layout::fixed;
+    use crate::tui::layout::{fixed, rule, titled_rule};
     /// A world with the chrome's observers, and the theme the paint reads.
     fn chromed() -> World {
         let mut world = World::new();
@@ -349,6 +353,21 @@ mod tests {
         assert_eq!(line.border_radius, BorderRadius::all(SHEET_RADIUS));
         assert!(world.entity(lined(sheet).line).contains::<BoxShadow>());
         assert_eq!(world.get::<ZIndex>(lined(sheet).line), Some(&BENEATH));
+    }
+
+    #[test]
+    fn a_rule_s_line_starts_past_its_title_and_at_the_edge_without_one() {
+        let mut world = chromed();
+        world.spawn(Observer::new(line_the_rule));
+        let titled = world.spawn(titled_rule("Start with a plan")).id();
+        let plain = world.spawn(rule()).id();
+        world.flush();
+        let starts = |rule| {
+            let line = world.get::<Lined>(rule).unwrap().line;
+            world.get::<Node>(line).unwrap().left
+        };
+        assert_eq!(starts(titled), Val::Em(18.0), "a cell clear of the title");
+        assert_eq!(starts(plain), Val::Em(0.0));
     }
 
     #[test]
