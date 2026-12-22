@@ -25,7 +25,10 @@ const APPLICATION: &str = "scotfree";
 /// The platform's directories the application keeps its own in.
 #[derive(Clone, Debug)]
 pub struct Folders {
+    /// The config directory, without the application's own name.
     pub config: PathBuf,
+    /// The state directory, or the cache where there is none, without the
+    /// application's own name.
     pub state: PathBuf,
 }
 
