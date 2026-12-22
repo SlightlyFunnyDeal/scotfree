@@ -206,14 +206,6 @@ mod tests {
 
     const PLAN: &str = "/workspace/plan.toml";
 
-    fn over_a_plan() -> (crate::tui::support::Headless, Arc<dyn Store>) {
-        let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-        store.create_dir_all(Path::new("/workspace")).unwrap();
-        store.write(Path::new(PLAN), TEST_PLAN).unwrap();
-        let app = headless_app_over(Arc::clone(&store), PathBuf::from(PLAN), SIZE);
-        (app, store)
-    }
-
     fn key(logical_key: Key) -> KeyboardInput {
         KeyboardInput {
             key_code: bevy_input::keyboard::KeyCode::Tab,
@@ -302,7 +294,10 @@ mod tests {
 
     #[test]
     fn unsaved_edits_are_saved_as_android_suspends_and_nothing_else_is() {
-        let (mut app, store) = over_a_plan();
+        let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+        store.create_dir_all(Path::new("/workspace")).unwrap();
+        store.write(Path::new(PLAN), TEST_PLAN).unwrap();
+        let mut app = headless_app_over(Arc::clone(&store), PathBuf::from(PLAN), SIZE);
         app.add_message::<AppLifecycle>().add_plugins(plugin);
         app.world_mut().write_message(AppLifecycle::WillSuspend);
         app.update();

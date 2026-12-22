@@ -246,7 +246,8 @@ impl Pane {
     }
 
     /// Draws the pane under `parent`, answering with the node its contents
-    /// are spawned into.
+    /// are spawned into. A skin hangs the frame there too, so contents that
+    /// are cleared go in a node of their own.
     pub fn spawn(self, commands: &mut Commands, parent: Entity) -> Entity {
         self.spawn_with(commands, parent, ())
     }

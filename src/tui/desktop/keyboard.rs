@@ -17,13 +17,12 @@ use crate::tui::overlay::Centred;
 use crate::tui::picker::Picking;
 
 /// Where the part of the screen in view ends, down from its top in
-/// physical pixels: the soft keyboard's top edge while it is up. Nothing
-/// until Android has said.
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq)]
-struct InView(Option<f32>);
+/// physical pixels: the soft keyboard's top edge while it is up.
+#[derive(Resource, Debug)]
+struct InView(f32);
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<InView>();
+    app.insert_resource(InView(f32::INFINITY));
     app.add_systems(
         PreUpdate,
         raise_for_a_picker.after(ImeSystems::ToggleWindowIMEInput),
@@ -55,10 +54,11 @@ fn is_field_tapped(
         let point = touch.position * window.scale_factor();
         field.is_some_and(|(node, at)| node.contains_point(*at, point))
     };
-    // Every touch is read, so one from before the field is not heard later.
-    touches.read().fold(false, |is_tapped, touch| {
-        is_tapped | (touch.phase == TouchPhase::Ended && is_on_it(touch))
-    })
+    // Counted, so every touch is read and none is heard later.
+    let taps = touches
+        .read()
+        .filter(|touch| touch.phase == TouchPhase::Ended && is_on_it(touch));
+    taps.count() > 0
 }
 
 /// Asks Android itself: it says nothing of a keyboard put away by its own
@@ -74,12 +74,9 @@ fn ask_again() {
 /// window may be a beat late to see it.
 #[cfg(target_os = "android")]
 fn see_what_is_in_view(mut in_view: bevy_ecs::prelude::ResMut<InView>) {
-    use bevy_ecs::change_detection::DetectChangesMut as _;
-
-    let bottom = bevy_android::ANDROID_APP
-        .get()
-        .map(|app| app.content_rect().bottom as f32);
-    in_view.set_if_neq(InView(bottom));
+    if let Some(app) = bevy_android::ANDROID_APP.get() {
+        in_view.0 = app.content_rect().bottom as f32;
+    }
 }
 
 /// A node's top and bottom edges.
@@ -113,20 +110,17 @@ fn lift_the_frame(
         let (top, bottom) = edges(nodes.get(entity).ok()?);
         Some(rows_up(
             (top - frame_top, bottom - frame_top),
-            in_view.0?,
+            in_view.0,
             row,
         ))
     };
     let held = focus.get().filter(|_| window.ime_enabled);
     let lift = held.map_or(0.0, |held| {
-        let standing = std::iter::once(held)
+        std::iter::once(held)
             .chain(parents.iter_ancestors(held))
-            .find(|&above| boxes.contains(above));
-        let lifts = [Some(held), standing]
-            .into_iter()
-            .flatten()
-            .filter_map(rows);
-        lifts.fold(0.0, f32::max)
+            .filter(|&node| node == held || boxes.contains(node))
+            .filter_map(rows)
+            .fold(0.0, f32::max)
     });
     let lifted = Val2::new(Val::ZERO, Val::Rem(-lift));
     if transform.translation != lifted {
@@ -138,7 +132,9 @@ fn lift_the_frame(
 /// The whole rows, each `row` tall, that bring `bottom` above `in_view`
 /// without taking `top` off the screen; none where it is there already.
 fn rows_up((top, bottom): Edges, in_view: f32, row: f32) -> f32 {
-    let under = ((bottom - in_view) / row).ceil();
+    // Places are read off a lifted frame: a hair under a whole row is
+    // rounding, which would lift and drop the frame for ever.
+    let under = ((bottom - in_view) / row - 0.01).ceil();
     under.min((top / row).round()).max(0.0)
 }
 
@@ -151,17 +147,15 @@ mod tests {
     use bevy_math::Vec2;
 
     use super::*;
-    use crate::tui::edit::tests::{open, tab_to_field};
+    use crate::tui::edit::tests::{BALANCE_FIELD, fixture_app_sized, focused, open, tab_to_field};
     use crate::tui::nav::Page;
-    use crate::tui::support::{
-        Headless, ROOMY, character, headless_app_at, press_key, scratch_full_plan,
-    };
+    use crate::tui::support::{Headless, ROOMY, character, press_key, redrawn};
 
     /// Stops along an account's form to its kind, a select.
     const KIND_FIELD: usize = 2;
 
     fn over_a_plan() -> Headless {
-        let mut app = headless_app_at(scratch_full_plan(), ROOMY);
+        let mut app = fixture_app_sized(ROOMY);
         app.add_plugins(plugin).add_message::<TouchInput>();
         app
     }
@@ -197,8 +191,8 @@ mod tests {
         let mut app = over_a_plan();
         open(&mut app, Page::Accounts);
         app.update();
+        let held = focused(&app);
         let world = app.world_mut();
-        let held = world.resource::<InputFocus>().get().unwrap();
         let on_it = world.get::<UiGlobalTransform>(held).unwrap().translation;
         let below = on_it + Vec2::Y * world.get::<ComputedNode>(held).unwrap().size.y;
         let mut tapped = |phase, position| {
@@ -218,14 +212,10 @@ mod tests {
         assert!(!tapped(TouchPhase::Ended, below), "the next field");
     }
 
-    /// Stops along an account's form to its balance, a text field.
-    const BALANCE_FIELD: usize = 4;
-
     /// Shows the rows above `in_view` alone, and lets the frame settle.
     fn view(app: &mut App, in_view: u16) {
-        app.insert_resource(InView(Some(f32::from(in_view))));
-        app.update();
-        app.update();
+        app.insert_resource(InView(f32::from(in_view)));
+        redrawn(app);
     }
 
     /// Where the one `Marked` node is on screen, a pixel a row.
@@ -236,8 +226,7 @@ mod tests {
     }
 
     fn place_of_the_held(app: &App) -> Edges {
-        let world = app.world();
-        let held = world.resource::<InputFocus>().get().unwrap();
+        let (world, held) = (app.world(), focused(app));
         let node = world.get::<ComputedNode>(held).unwrap();
         edges((node, world.get::<UiGlobalTransform>(held).unwrap()))
     }
@@ -255,8 +244,7 @@ mod tests {
         let still = place_of::<Centred>(&mut app).1;
         assert_eq!(still, bottom - 5.0, "lifted once, not every frame");
         press_key(&mut app, Key::Escape);
-        app.update();
-        app.update();
+        redrawn(&mut app);
         assert_eq!(place_of::<Root>(&mut app).0, 0.0);
     }
 
@@ -280,5 +268,6 @@ mod tests {
         assert_eq!(rows_up((100.0, 400.0), 400.0, 40.0), 0.0);
         assert_eq!(rows_up((200.0, 401.0), 400.0, 40.0), 1.0);
         assert_eq!(rows_up((80.0, 900.0), 400.0, 40.0), 2.0);
+        assert_eq!(rows_up((200.0, 440.0001), 400.0, 40.0), 1.0, "rounding");
     }
 }
