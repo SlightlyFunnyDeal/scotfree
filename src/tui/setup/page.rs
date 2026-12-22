@@ -100,10 +100,15 @@ fn spawn_page(bodies: Query<Entity, With<Body>>, mut host: ResMut<Host>, mut com
             ChildOf(root),
         ))
         .id();
-    let rail = Pane::new(super::TITLE)
+    let pane = Pane::new(super::TITLE)
         .wide(RAIL_COLS)
         .spawn(&mut commands, row);
-    commands.entity(rail).insert(Rail);
+    // Refilled, so in a node of its own beside the window's frame.
+    let column = Node {
+        flex_direction: FlexDirection::Column,
+        ..growing()
+    };
+    commands.spawn((Rail, column, ChildOf(pane)));
     let asking = Pane::new(WELCOME.section)
         .stretching()
         .padded()
