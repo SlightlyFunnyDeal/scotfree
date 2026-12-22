@@ -91,7 +91,7 @@ const TITLE: &str = "ScotFree";
 const APP_ID: &str = "io.github.slightlyfunnydeal.scotfree";
 const LOG_FILE: &str = "desktop.log";
 /// The face every glyph is drawn in, embedded so a window needs no font
-/// of the machine's; its licence is beside it.
+/// of the machine's; its licence is beside it, and what was added to it.
 const FACE: &[u8] = include_bytes!("../../../data/fonts/Inconsolata-Regular.ttf");
 const FONT_SIZE: f32 = 16.0;
 /// A cell: the face advances half its size, and a row leaves a quarter
@@ -311,6 +311,8 @@ fn ask_on_close(mut closing: MessageReader<WindowCloseRequested>, mut commands: 
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use bevy_ecs::hierarchy::ChildOf;
     use bevy_ecs::prelude::{Entity, With, Without, World};
     use bevy_ecs::system::RunSystemOnce;
@@ -335,6 +337,31 @@ mod tests {
             }
             entity = world.get::<ChildOf>(entity)?.parent();
         }
+    }
+
+    /// The window has no other font to fall back on, so a symbol the face
+    /// lacks is drawn as nothing. Braille is a chart's in the terminal; the
+    /// window draws its own.
+    #[test]
+    fn the_face_has_a_cell_wide_glyph_for_every_symbol_of_the_frames() {
+        let face = ttf_parser::Face::parse(FACE, 0).unwrap();
+        let cell = face.units_per_em() / 2;
+        let is_drawn = |symbol| {
+            let glyph = face.glyph_index(symbol);
+            glyph.and_then(|glyph| face.glyph_hor_advance(glyph)) == Some(cell)
+        };
+        let frames = concat!(env!("CARGO_MANIFEST_DIR"), "/src/tui/snapshots");
+        let symbols: BTreeSet<char> = std::fs::read_dir(frames)
+            .unwrap()
+            .flat_map(|frame| {
+                let frame = std::fs::read_to_string(frame.unwrap().path()).unwrap();
+                frame.chars().collect::<Vec<_>>()
+            })
+            .filter(|symbol| !symbol.is_control() && !('\u{2800}'..='\u{28ff}').contains(symbol))
+            .collect();
+        assert!(symbols.contains(&'⇥'), "the frames were read");
+        let missing: Vec<char> = symbols.into_iter().filter(|&s| !is_drawn(s)).collect();
+        assert!(missing.is_empty(), "the window cannot draw {missing:?}");
     }
 
     #[test]

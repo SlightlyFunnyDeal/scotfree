@@ -115,6 +115,7 @@ bevy_winit = { version = "0.20.1", features = ["android-native-activity"] }
 [dev-dependencies]
 insta = "1.49.0"
 naga = { version = "30.0.2", features = ["wgsl-in"] }
+ttf-parser = "0.25.1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 plurimus = { version = "1.2.0", default-features = false, features = ["test-util"] }
