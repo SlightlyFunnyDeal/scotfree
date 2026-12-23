@@ -180,7 +180,7 @@ pub(super) fn first_paid_months(plan: &Plan) -> Vec<Option<i32>> {
 #[must_use]
 pub fn benefit_params(plan: &Plan, tables: &TaxTables) -> Option<BenefitParams> {
     let mut params = tables
-        .params_for(plan.plan.start_year, &plan_inflation(plan))
+        .params_in(plan.plan.start_year, &plan_inflation(plan), None)
         .social_security
         .benefit?;
     if let Some(rate) = plan.plan.wage_growth {
@@ -197,7 +197,7 @@ pub(super) fn check_derived_claims(plan: &Plan, tables: &TaxTables) -> Vec<Issue
         return issues;
     }
     let has_params = tables
-        .params_for(plan.plan.start_year, &plan_inflation(plan))
+        .params_in(plan.plan.start_year, &plan_inflation(plan), None)
         .social_security
         .benefit
         .is_some();

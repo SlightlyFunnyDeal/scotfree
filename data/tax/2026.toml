@@ -630,7 +630,7 @@ married-joint = { from = 521561, to = 587394 }
 [states.dc]
 deduction-at-65-indexed = true
 deduction-later = [
-  { from = 2030, single = 16100, married-joint = 32200 },
+  { from = 2030, deduction = { single = 16100, married-joint = 32200 } },
 ]
 
 [states.dc.deduction]
@@ -821,7 +821,7 @@ married-joint = 8000
 
 [states.al.deduction-phase-out]
 unindexed = true
-state-income = true
+income = "state"
 
 [states.al.deduction-phase-out.loss.band]
 single = { from = 25500, to = 35500 }
@@ -992,9 +992,9 @@ from-age = 55
 [states.co.exclusions.phase-out]
 unindexed = true
 
-[states.co.exclusions.phase-out.loss.steps]
-single = [{ over = 75000, kept = 0 }]
-married-joint = [{ over = 95000, kept = 0 }]
+[states.co.exclusions.phase-out.loss.band]
+single = { from = 75000, to = 75000 }
+married-joint = { from = 95000, to = 95000 }
 
 # Delaware: 30 Del. C. 1102(a)(14), 1106(b)(3) and (4), 1108, 1110, as 85 Del.
 # Laws, c. 426 left them. Every amount is statutory. The second personal credit
@@ -1099,7 +1099,6 @@ cap = { single = 31110, married-joint = 31110 }
 unindexed = true
 
 [states.ky.exemption-credit]
-per-person = 0
 at-65 = 40
 unindexed = true
 
@@ -1126,7 +1125,7 @@ cap = { single = 12324, married-joint = 12324 }
 # 6,850, is derived by the statute's index, the federal cost-of-living
 # adjustment.
 [states.md]
-deduction-at-65-kept = true
+deduction-phase-out-of = "all-but-at-65"
 
 [states.md.deduction]
 single = 6600
@@ -1188,7 +1187,6 @@ cap = { single = 40600, married-joint = 40600 }
 less-social-security = true
 
 [states.md.exemption-credit]
-per-person = 0
 at-65 = 1000
 unindexed = true
 
@@ -1251,7 +1249,7 @@ cap = { single = 6000, married-joint = 6000 }
 unindexed = true
 
 [states.mo.exclusions.phase-out]
-less-social-security = true
+income = "agi-less-social-security"
 unindexed = true
 
 [states.mo.exclusions.phase-out.loss.band]
@@ -1355,7 +1353,7 @@ unindexed = true
 # the retirement deduction counts toward: 65 adds the 12,000 between them.
 [states.sc]
 deduction-unindexed = true
-deduction-at-65-kept = true
+deduction-phase-out-of = "all-but-at-65"
 gains-untaxed = 0.44
 
 [states.sc.deduction]
@@ -1388,7 +1386,7 @@ unindexed = true
 # person, which is the floor it slides to on Wisconsin's own income; 65 adds 250
 # to the exemption.
 [states.wi]
-deduction-at-65-kept = true
+deduction-phase-out-of = "all-but-at-65"
 gains-untaxed = 0.3
 
 [states.wi.deduction]
@@ -1404,7 +1402,7 @@ single = 700
 married-joint = 1400
 
 [states.wi.deduction-phase-out]
-state-income = true
+income = "state"
 
 [states.wi.deduction-phase-out.loss.band]
 single = { from = 20120, to = 136453 }
@@ -1550,13 +1548,9 @@ sources = ["social-security"]
 [states.ct.exclusions.phase-out]
 unindexed = true
 
-[states.ct.exclusions.phase-out.loss.band]
-single = { from = 74999, to = 74999 }
-married-joint = { from = 99999, to = 99999 }
-
-[[states.ct.exclusions]]
-sources = ["social-security"]
-share = 0.7059
+[states.ct.exclusions.phase-out.loss.steps]
+single = [{ over = 74999, kept = 0.7059 }]
+married-joint = [{ over = 99999, kept = 0.7059 }]
 
 # Hawaii: HRS 235-7(a)(3), 235-51 as Acts 46 (2024) and 24 (2026) amended it,
 # 235-51(f), 235-54, 235-2.4(a); Announcements 2024-03 and 2026-06; Form N-11
@@ -1566,9 +1560,9 @@ share = 0.7059
 [states.hi]
 deduction-unindexed = true
 deduction-later = [
-  { from = 2028, single = 10144, married-joint = 20288 },
-  { from = 2030, single = 11144, married-joint = 22288 },
-  { from = 2031, single = 13144, married-joint = 26288 },
+  { from = 2028, deduction = { single = 10144, married-joint = 20288 } },
+  { from = 2030, deduction = { single = 11144, married-joint = 22288 } },
+  { from = 2031, deduction = { single = 13144, married-joint = 26288 } },
 ]
 
 [states.hi.deduction]
@@ -1728,7 +1722,7 @@ sources = ["pension"]
 # the statute's index, the chained CPI.
 [states.me]
 deduction-at-65-indexed = true
-deduction-later = [{ from = 2027, single = 21400, married-joint = 42800 }]
+deduction-later = [{ from = 2027, deduction = { single = 21400, married-joint = 42800 } }]
 
 [states.me.deduction]
 single = 21000
@@ -1743,7 +1737,7 @@ single = 5300
 married-joint = 10600
 
 [states.me.deduction-phase-out]
-state-income = true
+income = "state"
 
 [states.me.deduction-phase-out.loss.band]
 single = { from = 102250, to = 177250 }
@@ -1926,7 +1920,7 @@ cap = { single = 75000, married-joint = 100000 }
 unindexed = true
 
 [states.nj.exclusions.phase-out]
-less-social-security = true
+income = "agi-less-social-security"
 unindexed = true
 
 [states.nj.exclusions.phase-out.loss.steps]
@@ -1938,7 +1932,7 @@ sources = ["pension", "distribution", "conversion", "other", "gains"]
 from-age = 62
 
 [states.nj.exclusions.phase-out]
-less-social-security = true
+income = "agi-less-social-security"
 unindexed = true
 
 [states.nj.exclusions.phase-out.loss.steps]
@@ -2056,7 +2050,7 @@ single = 2400
 married-joint = 4800
 
 [states.oh.deduction-phase-out]
-less-social-security = true
+income = "agi-less-social-security"
 unindexed = true
 
 [states.oh.deduction-phase-out.loss.steps]
@@ -2076,12 +2070,11 @@ single = [{ over = 26050, rate = 0.0275, fixed = 332 }]
 married-joint = [{ over = 26050, rate = 0.0275, fixed = 332 }]
 
 [states.oh.exemption-credit]
-per-person = 0
 at-65 = 50
 unindexed = true
 
 [states.oh.exemption-credit.phase-out]
-less-social-security = true
+income = "agi-less-social-security"
 unindexed = true
 
 [states.oh.exemption-credit.phase-out.loss.band]
@@ -2244,16 +2237,17 @@ unindexed = true
 
 # Virginia: Va. Code 58.1-320 and 58.1-322.03(1)(b), (2) and (5), as 2026 Sp.
 # Sess. I, c. 1 amended the last; Form 760 instructions, 2025. The deduction is
-# the standard deduction and a 930 exemption a person, and is the floor the
-# age deduction, what 65 adds, is lost to. The row is the 800 exemption at 65.
-# Every figure is statutory. The standard deduction is 9,200 a person in 2027,
+# the standard deduction and a 930 exemption a person. The age deduction, what
+# 65 adds, is lost alone. The row is the 800 exemption at 65. Every figure is
+# statutory. The standard deduction is 9,200 a person in 2027,
 # 9,300 in 2028 and 2029, and 3,000 from 2030.
 [states.va]
 deduction-unindexed = true
+deduction-phase-out-of = "at-65"
 deduction-later = [
-  { from = 2027, single = 10130, married-joint = 20260, at-least = { single = 10130, married-joint = 20260 } },
-  { from = 2028, single = 10230, married-joint = 20460, at-least = { single = 10230, married-joint = 20460 } },
-  { from = 2030, single = 3930, married-joint = 7860, at-least = { single = 3930, married-joint = 7860 } },
+  { from = 2027, deduction = { single = 10130, married-joint = 20260 } },
+  { from = 2028, deduction = { single = 10230, married-joint = 20460 } },
+  { from = 2030, deduction = { single = 3930, married-joint = 7860 } },
 ]
 
 [states.va.deduction]
@@ -2264,13 +2258,9 @@ married-joint = 19360
 single = 12000
 married-joint = 12000
 
-[states.va.deduction-at-least]
-single = 9680
-married-joint = 19360
-
 [states.va.deduction-phase-out]
 unindexed = true
-less-social-security = true
+income = "agi-less-social-security"
 
 [states.va.deduction-phase-out.loss.band]
 single = { from = 50000, to = 62000 }

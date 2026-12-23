@@ -126,17 +126,14 @@ fn scale_status(values: PerStatus<Dollars>, factor: f64) -> PerStatus<Dollars> {
     }
 }
 
-fn each_bracket(brackets: &mut PerStatus<Vec<Bracket>>) -> impl Iterator<Item = &mut Bracket> {
-    brackets
-        .single
-        .iter_mut()
-        .chain(&mut brackets.married_joint)
+fn each_row<Row>(rows: &mut PerStatus<Vec<Row>>) -> impl Iterator<Item = &mut Row> {
+    rows.single.iter_mut().chain(&mut rows.married_joint)
 }
 
 fn each_state_bracket(state: &mut StateParams) -> impl Iterator<Item = &mut Bracket> {
     let excise = state.gains_excise.iter_mut();
-    let gains = state.gains_brackets.iter_mut().flat_map(each_bracket);
-    each_bracket(&mut state.brackets)
+    let gains = state.gains_brackets.iter_mut().flat_map(each_row);
+    each_row(&mut state.brackets)
         .chain(gains)
         .chain(excise.flat_map(|excise| &mut excise.brackets))
 }
@@ -149,30 +146,35 @@ fn scale_brackets<'a>(brackets: impl Iterator<Item = &'a mut Bracket>, factor: f
     }
 }
 
-/// Sets every bracket's rate and every state's deduction to what its table
-/// says the law has set by `year`, leaving it the ones still to come.
+/// Takes the steps begun by `year` out of `later`, and gives the latest.
+fn take_begun<Step: Copy>(
+    later: &mut Vec<Step>,
+    from: impl Fn(&Step) -> i16,
+    year: i16,
+) -> Option<Step> {
+    let begun = later.iter().copied().filter(|step| from(step) <= year);
+    let latest = begun.max_by_key(&from);
+    later.retain(|step| from(step) > year);
+    latest
+}
+
+/// Sets every bracket's rate, and every state's deduction and exclusions, to
+/// what its table says the law has set by `year`, leaving it what is still to
+/// come.
 pub(super) fn step_rates(params: &mut TaxParams, year: i16) {
     for state in params.states.values_mut() {
-        let begun = state
-            .deduction_later
-            .iter()
-            .filter(|step| step.from <= year);
-        if let Some(step) = begun.max_by_key(|step| step.from) {
-            state.deduction = PerStatus {
-                single: step.single,
-                married_joint: step.married_joint,
-            };
-            state.deduction_at_least = step.at_least.unwrap_or(state.deduction_at_least);
+        if let Some(step) = take_begun(&mut state.deduction_later, |step| step.from, year) {
+            state.deduction = step.deduction;
         }
-        state.deduction_later.retain(|step| step.from > year);
+        for row in &mut state.exclusions {
+            row.from_year = row.from_year.filter(|&from| from > year);
+        }
     }
     let states = params.states.values_mut().flat_map(each_state_bracket);
-    for bracket in each_bracket(&mut params.brackets).chain(states) {
-        let begun = bracket.later.iter().filter(|step| step.from <= year);
-        if let Some(step) = begun.max_by_key(|step| step.from) {
+    for bracket in each_row(&mut params.brackets).chain(states) {
+        if let Some(step) = take_begun(&mut bracket.later, |step| step.from, year) {
             bracket.rate = step.rate;
         }
-        bracket.later.retain(|step| step.from > year);
     }
 }
 
@@ -183,7 +185,7 @@ fn scale_test(test: Option<&mut IncomeTest>, factor: f64) {
     match &mut test.loss {
         IncomeLoss::Band(bands) => *bands = scale_phase_out(*bands, factor),
         IncomeLoss::Steps(steps) => {
-            for step in steps.single.iter_mut().chain(&mut steps.married_joint) {
+            for step in each_row(steps) {
                 step.over = scale(step.over, factor);
             }
         }
@@ -195,9 +197,7 @@ pub(super) fn inflate_state(state: &mut StateParams, factor: f64) {
         state.deduction = scale_status(state.deduction, factor);
         state.deduction_at_least = scale_status(state.deduction_at_least, factor);
         for step in &mut state.deduction_later {
-            step.single = scale(step.single, factor);
-            step.married_joint = scale(step.married_joint, factor);
-            step.at_least = (step.at_least).map(|least| scale_status(least, factor));
+            step.deduction = scale_status(step.deduction, factor);
         }
     }
     if state.deduction_at_65_indexed {
@@ -232,7 +232,7 @@ pub(super) fn inflate(base: &TaxParams, year: i16, factor: f64) -> TaxParams {
     let mut params = base.clone();
     params.year = year;
     params.deductions.standard = scale_status(base.deductions.standard, factor);
-    scale_brackets(each_bracket(&mut params.brackets), factor);
+    scale_brackets(each_row(&mut params.brackets), factor);
     params.ltcg.zero_until = scale_status(base.ltcg.zero_until, factor);
     params.ltcg.fifteen_until = scale_status(base.ltcg.fifteen_until, factor);
     params.limits = ContributionLimits {

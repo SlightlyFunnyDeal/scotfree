@@ -238,7 +238,7 @@ pub fn sweep_brackets(
 
 /// Every bracket rate a ladder can fill: all but the top, ascending.
 fn fillable_rates(plan: &Plan, tables: &TaxTables) -> Vec<f64> {
-    let params = tables.params_for(plan.plan.start_year, &plan_inflation(plan));
+    let params = tables.params_in(plan.plan.start_year, &plan_inflation(plan), None);
     let mut rates: Vec<f64> = params
         .brackets
         .for_status(plan.household.filing)

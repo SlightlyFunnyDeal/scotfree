@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use super::escalation::{ColaAnchor, ColaSpec};
 use super::incomes::{Income, IncomeKind};
-use super::places::US_STATES;
+use super::places::{US_STATES, place_name};
 use super::{AccountKind, TreatmentClass};
 use super::{FilingStatus, Plan, SCHEMA_VERSION, Span};
 
@@ -337,8 +337,8 @@ impl<'a> Checker<'a> {
         }
         for (at, code) in income.state_exempt.iter().enumerate() {
             let place = format!("{path}.state_exempt[{at}]");
-            if !US_STATES.iter().any(|state| state.0 == code) {
-                self.push(place, format!("unknown state `{code}`"));
+            if place_name(US_STATES, code).is_none() {
+                self.push(place, format!("`{code}` is not a U.S. state code or `dc`"));
             } else if income.state_exempt[..at].contains(code) {
                 self.push(place, format!("`{code}` is listed twice"));
             }

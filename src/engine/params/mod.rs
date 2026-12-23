@@ -20,8 +20,8 @@ pub use limits::{
     ContributionLimits, EarlyWithdrawal, IrmaaTier, PayrollParams, PhaseOut, RmdDivisor, RmdTable,
 };
 pub use states::{
-    Exclusion, ExemptionCredit, FederalTaxSubtraction, GainsExcise, IncomeLoss, IncomeTest, Source,
-    StateParams,
+    Exclusion, ExemptionCredit, FederalTaxSubtraction, GainsExcise, IncomeLoss, IncomeTest,
+    PhasedDeduction, Source, StateParams, TestedIncome,
 };
 
 /// The tax parameter file schema version this build reads.

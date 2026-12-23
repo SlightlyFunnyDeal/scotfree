@@ -60,7 +60,7 @@ pub(super) fn bracket(
     row: &YearRow,
     is_nominal: bool,
 ) -> Option<DetailLine> {
-    let params = tables.params_for(row.year, &Inflation::constant(plan.plan.inflation));
+    let params = tables.params_in(row.year, &Inflation::constant(plan.plan.inflation), None);
     let brackets = params.brackets.for_status(plan.household.filing);
     let taxable = row.taxes.ordinary_taxable;
     let (bracket, above) = reached(brackets, taxable)?;

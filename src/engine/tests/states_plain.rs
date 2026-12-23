@@ -7,20 +7,18 @@ use crate::engine::params::Source::{Distribution, Pension};
 use crate::engine::plan::Dollars;
 use crate::engine::tax::PersonIncome;
 
-use common::{person, taken_by};
+use common::{ALONE, aged, taken_by};
 
 /// Someone drawing a pension of `amount`, turning `age` in 2026.
 fn pensioner(age: i16, amount: Dollars) -> PersonIncome {
-    person(2026 - age, 6, &[(Pension, amount)])
+    aged(age, &[(Pension, amount)])
 }
 
 /// A couple of these `ages` in 2026, the first withdrawing `amount`.
 fn couple(ages: [i16; 2], amount: Dollars) -> [PersonIncome; 2] {
-    let drawing = person(2026 - ages[0], 6, &[(Distribution, amount)]);
-    [drawing, person(2026 - ages[1], 6, &[])]
+    let drawing = aged(ages[0], &[(Distribution, amount)]);
+    [drawing, aged(ages[1], &[])]
 }
-
-const ALONE: (Dollars, Dollars) = (0, 0);
 
 /// Taxable Social Security of `amount` beside the rest, and no gains.
 const fn drawing(amount: Dollars) -> (Dollars, Dollars) {

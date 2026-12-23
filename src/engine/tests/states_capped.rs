@@ -7,48 +7,41 @@ use super::common;
 use crate::engine::params::Source::{
     self, Conversion, Distribution, EarlyDistribution, Pension, Wages,
 };
-use crate::engine::plan::{Dollars, FilingStatus};
-use crate::engine::tax::{self, PersonIncome, StateIncome};
+use crate::engine::plan::Dollars;
+use crate::engine::tax::{PersonIncome, StateIncome};
 
-use common::{in_year, params_2026, person, taken_by};
-
-const ALONE: (Dollars, Dollars) = (0, 0);
-
-/// Someone turning `age` in 2026 with `amount` from `source`.
-fn aged(age: i16, source: Source, amount: Dollars) -> PersonIncome {
-    person(2026 - age, 6, &[(source, amount)])
-}
+use common::{ALONE, aged, in_year, params_2026, person, taken_by};
 
 /// What `code` takes in 2026 of one person with nothing else.
 fn alone(code: &str, age: i16, source: Source, amount: Dollars) -> Dollars {
-    taken_by(code, 2026, &[aged(age, source, amount)], ALONE)
+    taken_by(code, 2026, &[aged(age, &[(source, amount)])], ALONE)
 }
 
 /// What `code` takes in 2026 of a couple of one age, each withdrawing theirs.
 fn couple(code: &str, age: i16, amounts: [Dollars; 2]) -> Dollars {
-    let people = amounts.map(|amount| aged(age, Distribution, amount));
+    let people = amounts.map(|amount| aged(age, &[(Distribution, amount)]));
     taken_by(code, 2026, &people, ALONE)
 }
 
 #[test]
 fn alabama_subtracts_all_federal_tax_and_tests_its_own_income() {
-    let owed = |status, people: &[PersonIncome], federal_tax| {
+    let owed = |people: &[PersonIncome], federal_tax| {
         let income = StateIncome {
             federal_tax,
             agi: people.iter().map(PersonIncome::total).sum(),
             ..in_year(2026, people)
         };
-        tax::state_tax(&params_2026().states["al"], status, &income)
+        common::owed(&params_2026().states["al"], &income)
     };
     // The withholding booklet's example of 44,200, ten dollars on and without
     // its dependents: 34,380 taxable.
-    let working = [aged(40, Wages, 44_210), aged(40, Wages, 0)];
-    assert_eq!(owed(FilingStatus::MarriedJoint, &working, 1_830), 1_639);
+    let working = [aged(40, &[(Wages, 44_210)]), aged(40, &[(Wages, 0)])];
+    assert_eq!(owed(&working, 1_830), 1_639);
     // 2,775 of the standard deduction is left at 30,000, all 3,000 at the
     // 24,000 an age of 65 leaves taxed.
-    let drawing = |age| [aged(age, Distribution, 30_000)];
-    assert_eq!(owed(FilingStatus::Single, &drawing(64), 1_420), 1_175);
-    assert_eq!(owed(FilingStatus::Single, &drawing(65), 585), 906);
+    let drawing = |age| [aged(age, &[(Distribution, 30_000)])];
+    assert_eq!(owed(&drawing(64), 1_420), 1_175);
+    assert_eq!(owed(&drawing(65), 585), 906);
     assert_eq!(alone("al", 60, Pension, 40_000), 0);
 }
 
@@ -64,15 +57,21 @@ fn arkansas_leaves_6_000_untaxed_and_rejoins_its_higher_table() {
 
 #[test]
 fn arizona_leaves_a_quarter_of_gains_and_2_100_at_65() {
-    let owed = |age| taken_by("az", 2026, &[aged(age, Pension, 60_020)], (20_000, 0));
+    let owed = |age| taken_by("az", 2026, &[aged(age, &[(Pension, 60_020)])], (20_000, 0));
     // 2.5% of 75,020 less 16,100, then less 2,100 more.
     assert_eq!([owed(64), owed(65)], [1_473, 1_421]);
 }
 
 #[test]
 fn colorado_fills_one_cap_with_social_security_first() {
-    let pension =
-        |age, amount, benefits| taken_by("co", 2026, &[aged(age, Pension, amount)], (0, benefits));
+    let pension = |age, amount, benefits| {
+        taken_by(
+            "co",
+            2026,
+            &[aged(age, &[(Pension, amount)])],
+            (0, benefits),
+        )
+    };
     // 4.4% of 43,900, of 20,000 less at 55, and of 4,000 less again at 65.
     assert_eq!(
         [54, 55, 65].map(|age| pension(age, 60_000, 0)),
@@ -86,11 +85,11 @@ fn colorado_fills_one_cap_with_social_security_first() {
 
 #[test]
 fn colorado_cuts_its_deduction_at_300_000_and_grades_its_rates_in_2027() {
-    let earning = |amount| [aged(50, Wages, amount), aged(50, Wages, 0)];
+    let earning = |amount| [aged(50, &[(Wages, amount)]), aged(50, &[(Wages, 0)])];
     assert_eq!(taken_by("co", 2026, &earning(299_999), ALONE), 11_783);
     assert_eq!(taken_by("co", 2026, &earning(300_000), ALONE), 13_112);
     // The Blue Book: 125,000 taxable owes 5,500 at one rate and 5,175 after.
-    let single = [aged(40, Wages, 141_100)];
+    let single = [aged(40, &[(Wages, 141_100)])];
     assert_eq!(taken_by("co", 2026, &single, ALONE), 5_500);
     assert_eq!(taken_by("co", 2027, &single, ALONE), 5_175);
 }
@@ -102,7 +101,7 @@ fn delaware_leaves_12_500_untaxed_from_60_gains_with_it() {
     // 21,750 taxable: 832 less two.
     assert_eq!(alone("de", 66, Pension, 40_000), 612);
     // 29,250 taxable of 5,000 and 40,000 of gains: 1,236.88 less one.
-    let selling = [aged(62, Pension, 5_000)];
+    let selling = [aged(62, &[(Pension, 5_000)])];
     assert_eq!(taken_by("de", 2026, &selling, (40_000, 0)), 1_127);
 }
 
@@ -110,16 +109,16 @@ fn delaware_leaves_12_500_untaxed_from_60_gains_with_it() {
 fn georgia_leaves_35_000_untaxed_at_62_and_65_000_at_65_gains_with_it() {
     // The Employer's Tax Guide's couple, without its dependent: 4.99% of
     // 18,000.
-    let working = [aged(40, Wages, 48_000), aged(40, Wages, 0)];
+    let working = [aged(40, &[(Wages, 48_000)]), aged(40, &[(Wages, 0)])];
     assert_eq!(taken_by("ga", 2026, &working, ALONE), 898);
     let withdrawn = [(61, 61_000), (62, 60_000), (65, 60_000)];
     let taken = withdrawn.map(|(age, amount)| alone("ga", age, Distribution, amount));
     assert_eq!(taken, [2_295, 499, 0]);
     // 70,000, half of it untaxed: 4.99% of 20,000.
-    let selling = [aged(62, Pension, 30_000)];
+    let selling = [aged(62, &[(Pension, 30_000)])];
     assert_eq!(taken_by("ga", 2026, &selling, (40_000, 0)), 998);
     // 70,000 from 2027: 4.99% of 105,000 less it and 15,000.
-    let later = [aged(66, Pension, 105_000)];
+    let later = [aged(66, &[(Pension, 105_000)])];
     assert_eq!(taken_by("ga", 2027, &later, ALONE), 998);
 }
 
@@ -141,8 +140,8 @@ fn louisiana_leaves_12_324_untaxed_for_each_person_of_65() {
     assert_eq!(alone("la", 65, Pension, 50_000), 745);
     assert_eq!(couple("la", 65, [40_000, 30_000]), 590);
     let mixed = [
-        aged(65, Distribution, 40_000),
-        aged(64, Distribution, 30_000),
+        aged(65, &[(Distribution, 40_000)]),
+        aged(64, &[(Distribution, 30_000)]),
     ];
     assert_eq!(taken_by("la", 2026, &mixed, ALONE), 960);
 }
@@ -150,7 +149,7 @@ fn louisiana_leaves_12_324_untaxed_for_each_person_of_65() {
 #[test]
 fn maryland_takes_social_security_off_its_cap_and_no_ira_under_it() {
     let retired = |age, source, amount| {
-        let mut person = aged(age, source, amount);
+        let mut person = aged(age, &[(source, amount)]);
         person.receive_benefit(24_000);
         taken_by("md", 2026, &[person], (0, 20_400))
     };
@@ -166,7 +165,7 @@ fn maryland_s_exemptions_step_down_and_what_65_adds_does_not() {
     assert_eq!(earned, [4_384, 4_460, 7_082]);
     // 4,400 deducted: 7,260 and 5.5% of 5,600.
     assert_eq!(alone("md", 66, Wages, 160_000), 7_568);
-    let joint = |amount| [aged(40, Wages, amount), aged(40, Wages, 0)];
+    let joint = |amount| [aged(40, &[(Wages, amount)]), aged(40, &[(Wages, 0)])];
     assert_eq!(taken_by("md", 2026, &joint(150_000), ALONE), 6_443);
     assert_eq!(taken_by("md", 2026, &joint(150_001), ALONE), 6_595);
 }
@@ -187,11 +186,11 @@ fn michigan_s_maximum_is_a_couple_s_together() {
 fn missouri_taxes_no_gains_and_loses_its_exemption_to_income() {
     // The tax chart's example B: 12,000 taxable.
     assert_eq!(alone("mo", 40, Wages, 28_100), 383);
-    let selling = [aged(40, Wages, 28_100)];
+    let selling = [aged(40, &[(Wages, 28_100)])];
     assert_eq!(taken_by("mo", 2026, &selling, (50_000, 0)), 383);
     let retired = [24_000, 28_000, 40_000].map(|amount| alone("mo", 60, Pension, amount));
     assert_eq!(retired, [11, 239, 943]);
-    let working = [aged(40, Wages, 50_000), aged(40, Wages, 50_000)];
+    let working = [aged(40, &[(Wages, 50_000)]), aged(40, &[(Wages, 50_000)])];
     assert_eq!(taken_by("mo", 2026, &working, ALONE), 2_825);
 }
 
@@ -200,7 +199,7 @@ fn north_dakota_leaves_two_fifths_of_gains_untaxed() {
     // Its schedule at the top floors, 250,400 single and 304,850 joint.
     assert_eq!(alone("nd", 60, Wages, 266_500), 3_916);
     assert_eq!(couple("nd", 60, [337_050, 0]), 4_330);
-    let selling = [aged(60, Distribution, 60_000)];
+    let selling = [aged(60, &[(Distribution, 60_000)])];
     assert_eq!(taken_by("nd", 2026, &selling, (20_000, 0)), 123);
     assert_eq!(alone("nd", 60, Distribution, 80_000), 279);
     assert_eq!(couple("nd", 60, [110_000, 0]), 0);
@@ -209,10 +208,10 @@ fn north_dakota_leaves_two_fifths_of_gains_untaxed() {
 #[test]
 fn new_york_leaves_20_000_untaxed_from_59_and_a_half() {
     // 586 and 5.4% of 38,100; 5.3% over 572 in 2027.
-    let early = [aged(57, Pension, 60_000)];
+    let early = [aged(57, &[(Pension, 60_000)])];
     assert_eq!(taken_by("ny", 2026, &early, ALONE), 2_643);
     assert_eq!(taken_by("ny", 2027, &early, ALONE), 2_591);
-    let retired = [aged(66, Pension, 60_000)];
+    let retired = [aged(66, &[(Pension, 60_000)])];
     assert_eq!(taken_by("ny", 2026, &retired, (0, 25_500)), 1_563);
     assert_eq!(couple("ny", 66, [40_000, 40_000]), 971);
 }
@@ -253,13 +252,19 @@ fn west_virginia_leaves_8_000_untaxed_at_65_social_security_first() {
     assert_eq!(alone("wv", 60, Pension, 60_000), 1_866);
     assert_eq!(alone("wv", 66, Pension, 61_000), 1_571);
     // The benefits use the 8,000 up, or 500 of it.
-    let retired =
-        |pension, benefits| taken_by("wv", 2026, &[aged(66, Pension, pension)], (0, benefits));
+    let retired = |pension, benefits| {
+        taken_by(
+            "wv",
+            2026,
+            &[aged(66, &[(Pension, pension)])],
+            (0, benefits),
+        )
+    };
     assert_eq!(retired(40_000, 19_800), 1_043);
     assert_eq!(retired(20_000, 500), 225);
     // 10,000 taxable of 20,000 of gains.
     assert_eq!(
-        taken_by("wv", 2026, &[aged(66, Pension, 0)], (20_000, 0)),
+        taken_by("wv", 2026, &[aged(66, &[(Pension, 0)])], (20_000, 0)),
         211
     );
 }

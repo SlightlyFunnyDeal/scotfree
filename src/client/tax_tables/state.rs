@@ -4,8 +4,8 @@
 
 use crate::engine::params::PerStatus;
 use crate::engine::params::{
-    Exclusion, ExemptionCredit, FederalTaxSubtraction, GainsExcise, IncomeLoss, IncomeTest, Source,
-    StateParams, TaxParams,
+    Exclusion, ExemptionCredit, FederalTaxSubtraction, GainsExcise, IncomeLoss, IncomeTest,
+    PhasedDeduction, Source, StateParams, TaxParams, TestedIncome,
 };
 use crate::engine::plan::{Dollars, FilingStatus};
 
@@ -87,7 +87,13 @@ fn income_rows(table: &StateParams, status: FilingStatus) -> Vec<Vec<String>> {
         rows.push(labelled(DEDUCTION_UNTIL, of(limit)));
     }
     if let Some(test) = &table.deduction_phase_out {
-        rows.push(labelled(DEDUCTION_PHASE_OUT, test_said(test, status)));
+        let of = match table.deduction_phase_out_of {
+            PhasedDeduction::Whole => "",
+            PhasedDeduction::AllButAt65 => ", but for what 65 adds",
+            PhasedDeduction::At65 => ", what 65 adds alone",
+        };
+        let said = format!("{}{of}", test_said(test, status));
+        rows.push(labelled(DEDUCTION_PHASE_OUT, said));
     }
     if table.deduction_at_least.get(status) > 0 {
         rows.push(labelled(DEDUCTION_AT_LEAST, of(table.deduction_at_least)));
@@ -132,12 +138,10 @@ fn subtraction_rows(
 /// How something is lost as income rises: across a band, above one income, or
 /// what is kept above each of several.
 fn test_said(test: &IncomeTest, status: FilingStatus) -> String {
-    let income = if test.state_income {
-        "the income the state taxes"
-    } else if test.less_social_security {
-        "AGI without Social Security"
-    } else {
-        "AGI"
+    let income = match test.income {
+        TestedIncome::Agi => "AGI",
+        TestedIncome::AgiLessSocialSecurity => "AGI without Social Security",
+        TestedIncome::State => "the income the state taxes",
     };
     match &test.loss {
         IncomeLoss::Band(bands) => {
@@ -157,7 +161,10 @@ fn test_said(test: &IncomeTest, status: FilingStatus) -> String {
 }
 
 fn credit_rows(credit: &ExemptionCredit, status: FilingStatus) -> Vec<Vec<String>> {
-    let mut rows = vec![labelled(CREDIT, money(credit.per_person))];
+    let mut rows = Vec::new();
+    if credit.per_person > 0 {
+        rows.push(labelled(CREDIT, money(credit.per_person)));
+    }
     if let Some(limit) = credit.until_agi {
         rows.push(labelled(CREDIT_UNTIL, money(limit.get(status))));
     }
@@ -192,10 +199,6 @@ fn untaxed_rows(exclusion: &Exclusion, status: FilingStatus) -> Vec<Vec<String>>
 }
 
 fn untaxed_said(exclusion: &Exclusion, status: FilingStatus) -> String {
-    let share = exclusion.share.map_or_else(
-        || UNTAXED.to_owned(),
-        |share| format!("{} untaxed", rate(share)),
-    );
     let less = if exclusion.less_social_security {
         ", less their Social Security"
     } else {
@@ -217,7 +220,7 @@ fn untaxed_said(exclusion: &Exclusion, status: FilingStatus) -> String {
     let year = exclusion
         .from_year
         .map_or_else(String::new, |year| format!(", starting in {year}"));
-    format!("{share}{cap}{age}{year}{test}")
+    format!("{UNTAXED}{cap}{age}{year}{test}")
 }
 
 /// An age in years as a person says it, a half said in words.
@@ -325,20 +328,20 @@ mod tests {
                 "Untaxed up to $20,000 a person, less their Social Security from 65, lost over $50,000 to $62,000 of AGI"
             )
         );
-        let row = "[[exclusions]]\nsources = [\"pension\"]\nshare = 0.5\n";
+        let row = "[[exclusions]]\nsources = [\"pension\"]\n";
         let said_with = |test: &str| said(&rows_of(&format!("{row}{test}")), "Pensions").unwrap();
-        assert_eq!(said_with(""), "50% untaxed");
+        assert_eq!(said_with(""), "Untaxed");
         assert_eq!(
             said_with(
-                "\n[exclusions.phase-out]\nless-social-security = true\n\n[exclusions.phase-out.loss.band]\nsingle = { from = 9000, to = 9000 }\nmarried-joint = { from = 1, to = 1 }\n"
+                "\n[exclusions.phase-out]\nincome = \"agi-less-social-security\"\n\n[exclusions.phase-out.loss.band]\nsingle = { from = 9000, to = 9000 }\nmarried-joint = { from = 1, to = 1 }\n"
             ),
-            "50% untaxed, none over $9,000 of AGI without Social Security"
+            "Untaxed, none over $9,000 of AGI without Social Security"
         );
         assert_eq!(
             said_with(
                 "\n[exclusions.phase-out.loss.steps]\nsingle = [{ over = 100000, kept = 0.5 }, { over = 125000, kept = 0.0 }]\nmarried-joint = []\n"
             ),
-            "50% untaxed, 50% over $100,000, 0% over $125,000 of AGI"
+            "Untaxed, 50% over $100,000, 0% over $125,000 of AGI"
         );
     }
 

@@ -4,7 +4,8 @@
 
 use super::{is_age_reached, walk_brackets};
 use crate::engine::params::{
-    Exclusion, FederalTaxSubtraction, IncomeLoss, IncomeTest, PerStatus, Source, StateParams,
+    Exclusion, FederalTaxSubtraction, IncomeLoss, IncomeTest, PerStatus, PhasedDeduction, Source,
+    StateParams, TestedIncome, scale,
 };
 use crate::engine::plan::{Dollars, FilingStatus, PlanDate};
 
@@ -156,10 +157,6 @@ fn benefits_of(state: &StateParams, income: &StateIncome) -> Vec<Dollars> {
     parts
 }
 
-fn share_of(amount: Dollars, share: f64) -> Dollars {
-    (amount as f64 * share).round() as Dollars
-}
-
 /// The share of something `test` leaves at the household's income, or at its
 /// `own` income in the state: all of it where there is no test.
 fn kept_of(
@@ -171,12 +168,10 @@ fn kept_of(
     let Some(test) = test else {
         return 1.0;
     };
-    let tested = if test.state_income {
-        own
-    } else if test.less_social_security {
-        income.agi - income.taxable_social_security
-    } else {
-        income.agi
+    let tested = match test.income {
+        TestedIncome::Agi => income.agi,
+        TestedIncome::AgiLessSocialSecurity => income.agi - income.taxable_social_security,
+        TestedIncome::State => own,
     };
     match &test.loss {
         IncomeLoss::Band(bands) => 1.0 - bands.get(status).position(tested),
@@ -198,15 +193,15 @@ fn deduction_of(
         return 0;
     }
     let added = added_at_65(state.deduction_at_65.get(status), income);
-    let (tested, apart) = if state.deduction_at_65_kept {
-        (0, added)
-    } else {
-        (added, 0)
+    let base = state.deduction.get(status);
+    let (whole, apart) = match state.deduction_phase_out_of {
+        PhasedDeduction::Whole => (base + added, 0),
+        PhasedDeduction::AllButAt65 => (base, added),
+        PhasedDeduction::At65 => (added, base),
     };
-    let whole = state.deduction.get(status) + tested;
     let least = state.deduction_at_least.get(status).min(whole);
     let kept = kept_of(state.deduction_phase_out.as_ref(), status, income, own);
-    least + share_of(whole - least, kept) + apart
+    least + scale(whole - least, kept) + apart
 }
 
 /// What the people old enough add between them, at `each`.
@@ -263,7 +258,7 @@ fn credit_of(
     }
     let whole =
         credit.per_person * income.people.len() as Dollars + added_at_65(credit.at_65, income);
-    share_of(
+    scale(
         whole,
         kept_of(credit.phase_out.as_ref(), status, income, own),
     )
@@ -295,10 +290,11 @@ fn left_of(state: &StateParams, status: FilingStatus, income: &StateIncome) -> L
         income.deferred
     };
     let mut held = held_of(state, income);
-    for row in &state.exclusions {
-        if row.from_year.is_some_and(|year| income.year < year) {
-            continue;
-        }
+    for row in state
+        .exclusions
+        .iter()
+        .filter(|row| row.from_year.is_none())
+    {
         let own = held.iter().flatten().sum::<Dollars>() - deferred;
         let kept = kept_of(row.phase_out.as_ref(), status, income, own);
         leave_untaxed(row, status, income, kept, &mut held);
@@ -313,7 +309,7 @@ fn left_of(state: &StateParams, status: FilingStatus, income: &StateIncome) -> L
 /// What each person holds before any row: their own income, their part of the
 /// benefits the state taxes, and an even part of the gains it does.
 fn held_of(state: &StateParams, income: &StateIncome) -> Vec<Held> {
-    let mut gains = income.gains - share_of(income.gains.max(0), state.gains_untaxed);
+    let mut gains = income.gains - scale(income.gains.max(0), state.gains_untaxed);
     let mut sharing = income.people.len() as Dollars;
     let people = income.people.iter().zip(benefits_of(state, income));
     people
@@ -359,10 +355,9 @@ fn leave_untaxed(
         }
         let reached = || row.sources.iter().flat_map(|&source| held_as(source));
         let all: Dollars = reached().map(|at| held[at].max(0)).sum();
-        let whole = row.share.map_or(all, |share| share_of(all, share));
-        let whole = whole.min(if row.pooled { pool } else { cap_of(person) });
+        let whole = all.min(if row.pooled { pool } else { cap_of(person) });
         pool -= whole;
-        let mut untaxed = share_of(whole, kept);
+        let mut untaxed = scale(whole, kept);
         for at in reached() {
             let taken = held[at].clamp(0, untaxed);
             held[at] -= taken;

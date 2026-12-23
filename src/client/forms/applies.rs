@@ -71,12 +71,14 @@ pub(crate) fn is_salary(item: &Table) -> bool {
     kind_of(item) == Some(IncomeKind::Salary)
 }
 
-/// Whether the income may state its amount as its first year's.
+/// Whether the income is a pension.
 #[must_use]
 pub(crate) fn is_pension(item: &Table) -> bool {
     kind_of(item) == Some(IncomeKind::Pension)
 }
 
+/// Whether the income may state its amount as its first year's.
+#[must_use]
 pub(crate) fn can_grow_from_its_start(item: &Table) -> bool {
     kind_of(item).is_some_and(IncomeKind::can_escalate_from_start)
 }

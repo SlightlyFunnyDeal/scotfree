@@ -3,6 +3,7 @@
 
 use super::common;
 
+use crate::engine::params::IncomeLoss;
 use crate::engine::plan::{Dollars, US_STATES};
 
 use common::{cashing_out, living_in, params_2026, run, salary};
@@ -74,8 +75,12 @@ fn every_state_has_a_table_whose_brackets_rise_and_whose_shares_are_shares() {
             brackets.married_joint.is_empty(),
             "{code}"
         );
-        let shares = table.exclusions.iter().filter_map(|row| row.share);
-        for share in shares.chain([table.gains_untaxed]) {
+        let tests = table.exclusions.iter().map(|row| &row.phase_out);
+        let steps = tests.flatten().flat_map(|test| match &test.loss {
+            IncomeLoss::Band(_) => Vec::new(),
+            IncomeLoss::Steps(steps) => [&steps.single[..], &steps.married_joint].concat(),
+        });
+        for share in steps.map(|step| step.kept).chain([table.gains_untaxed]) {
             assert!((0.0..=1.0).contains(&share), "{code}");
         }
         assert!(

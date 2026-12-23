@@ -4,15 +4,11 @@
 
 use super::common;
 
-use std::collections::BTreeMap;
+use crate::engine::params::{Source, StateParams};
+use crate::engine::plan::Dollars;
+use crate::engine::tax::{PersonIncome, StateIncome};
 
-use crate::engine::params::{Inflation, Source, StateParams};
-use crate::engine::plan::{Dollars, FilingStatus};
-use crate::engine::tax::{self, PersonIncome, StateIncome};
-
-use common::{TENTH, flat_tenth, in_year, person, tables_with};
-
-const INFLATION: f64 = 0.02;
+use common::{TENTH, flat_tenth, in_year, owed, person, table_in};
 
 /// Someone born in June of `year`.
 fn born(year: i16) -> PersonIncome {
@@ -26,16 +22,6 @@ fn earning(people: &mut [PersonIncome], wages: Dollars) -> StateIncome<'_> {
         agi: wages,
         ..in_year(2026, people)
     }
-}
-
-/// What `state` takes of `income`, from one person alone or two jointly.
-fn owed(state: &StateParams, income: &StateIncome) -> Dollars {
-    let status = if income.people.len() == 2 {
-        FilingStatus::MarriedJoint
-    } else {
-        FilingStatus::Single
-    };
-    tax::state_tax(state, status, income)
 }
 
 /// What one person born in 1980 owes on `wages` and nothing else.
@@ -242,15 +228,6 @@ fn an_excise_is_added_after_a_credit_has_taken_the_income_tax_to_nothing() {
         ..earning(&mut people, 0)
     };
     assert_eq!(owed(&state, &income), 700);
-}
-
-/// The table `keys` make of a state the embedded tables lack, as `year`
-/// reads it.
-fn table_in(keys: &str, year: i16) -> StateParams {
-    let states = BTreeMap::from([("ca", flat_tenth(keys))]);
-    let text = toml::to_string(&BTreeMap::from([("states", states)])).unwrap();
-    let params = tables_with(&text).params_for(year, &Inflation::constant(INFLATION));
-    params.states["ca"].clone()
 }
 
 #[test]

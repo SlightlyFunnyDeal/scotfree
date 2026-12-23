@@ -4,20 +4,10 @@
 
 use super::common;
 
-use crate::engine::params::Source::{
-    self, Distribution, Other, Pension, Wages, WorkplaceDistribution,
-};
+use crate::engine::params::Source::{Distribution, Other, Pension, Wages, WorkplaceDistribution};
 use crate::engine::plan::Dollars;
-use crate::engine::tax::PersonIncome;
 
-use common::{person, taken_by};
-
-const ALONE: (Dollars, Dollars) = (0, 0);
-
-/// Someone turning `age` in 2026 with `income`.
-fn aged(age: i16, income: &[(Source, Dollars)]) -> PersonIncome {
-    person(2026 - age, 6, income)
-}
+use common::{ALONE, aged, taken_by};
 
 /// What `code` takes in 2026 of one person earning `wages`.
 fn earning(code: &str, wages: Dollars) -> Dollars {

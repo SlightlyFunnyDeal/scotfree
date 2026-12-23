@@ -549,7 +549,6 @@ state's table holds:
   - `from-age`, such as `59.5`: from the year the person reaches it, or at any
     age without it.
   - `from-year`, such as `2027`: the first year the row applies.
-  - `share`: the part of the sources left untaxed, all of them without it.
   - `cap`, by filing status: the most left untaxed for each person, across the
     sources. With `less-social-security` the person's whole benefit comes off
     it. `pooled` where a couple old enough share their caps, whoever holds the
@@ -559,21 +558,21 @@ state's table holds:
   filing status the `from` and `to` of the federal AGI band something is lost
   evenly across, or lost at once a dollar past them where they are equal; or
   `steps`, by filing status a list of `{ over = 100000, kept = 0.5 }`, the share
-  `kept` once AGI is `over` each amount. `less-social-security` tests the AGI
-  without the taxable benefits; `state-income` tests instead what the state's
-  exclusions leave it to tax, or for one of them, what those before it do.
-  `unindexed` holds the amounts nominal.
+  `kept` once AGI is `over` each amount. `income` is what is tested: `agi`
+  unless stated, `agi-less-social-security` for the AGI without the taxable
+  benefits, or `state` for what the state's exclusions leave it to tax, or for
+  one of them, what those before it do. `unindexed` holds the amounts nominal.
 - `deduction-later`, such as
-  `[{ from = 2030, single = 3000, married-joint = 6000 }]`: the deductions the
-  law has set for later years, in the table's own year's dollars, each with
-  `at-least` where the law changes `deduction-at-least` too.
+  `[{ from = 2030, deduction = { single = 3000, married-joint = 6000 } }]`: the
+  deductions the law has set for later years, in the table's own year's dollars.
 - `deduction-at-65`, by filing status: what each person adds to the deduction
   from the year they reach 65. `deduction-until-agi`, by filing status: the
   federal AGI above which there is no deduction. Neither is inflated, but for
   the first under `deduction-at-65-indexed`.
 - `[states.xx.deduction-phase-out]`, an income test, takes the deduction down to
-  `deduction-at-least`, by filing status, or to nothing, and what 65 adds with
-  it unless `deduction-at-65-kept`.
+  `deduction-at-least`, by filing status, or to nothing.
+  `deduction-phase-out-of` is the part it takes: `whole` unless stated,
+  `all-but-at-65`, or `at-65` for what 65 adds alone.
 - `gains-untaxed`, the share of long-term gains left untaxed, and
   `[states.xx.gains-brackets]`, by filing status, brackets for gains alone,
   stacked on the rest of the taxable income.

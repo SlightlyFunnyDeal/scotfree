@@ -47,18 +47,17 @@ pub struct StateParams {
     /// inflated past the last known year.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub deduction_at_65_indexed: bool,
-    /// Set where what 65 adds to the deduction is no part of what its
-    /// phase-out takes.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub deduction_at_65_kept: bool,
     /// The federal AGI above which there is no deduction, in nominal
     /// dollars.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deduction_until_agi: Option<PerStatus<Dollars>>,
-    /// How the deduction, with what 65 adds to it, falls to
-    /// `deduction_at_least` as income rises.
+    /// How what `deduction_phase_out_of` names falls to `deduction_at_least`
+    /// as income rises.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deduction_phase_out: Option<IncomeTest>,
+    /// Which part of the deduction its phase-out takes.
+    #[serde(skip_serializing_if = "crate::engine::plan::is_default")]
+    pub deduction_phase_out_of: PhasedDeduction,
     /// What is left of the deduction once its phase-out has taken all it
     /// takes; inflated as the deduction is.
     #[serde(skip_serializing_if = "crate::engine::plan::is_default")]
@@ -88,13 +87,25 @@ pub struct StateParams {
 pub struct DeductionStep {
     /// The first year it applies.
     pub from: i16,
-    /// The deduction for one person.
-    pub single: Dollars,
-    /// The deduction for a couple.
-    pub married_joint: Dollars,
-    /// The year's `deduction_at_least`, where the law changes that with it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at_least: Option<PerStatus<Dollars>>,
+    /// The deduction by filing status.
+    pub deduction: PerStatus<Dollars>,
+}
+
+/// The part of a deduction that a phase-out takes.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum PhasedDeduction {
+    /// All of it.
+    #[default]
+    Whole,
+    /// All but what 65 adds to it.
+    #[serde(rename = "all-but-at-65")]
+    AllButAt65,
+    /// What 65 adds to it alone.
+    #[serde(rename = "at-65")]
+    At65,
 }
 
 /// Something lost as the household's income rises.
@@ -103,18 +114,29 @@ pub struct DeductionStep {
 pub struct IncomeTest {
     /// How it is lost.
     pub loss: IncomeLoss,
-    /// Whether the income tested is the federal AGI without the taxable
-    /// share of Social Security.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub less_social_security: bool,
-    /// Whether the income tested is instead the state's own: what its
-    /// exclusions, or for one of them those before it, have left to tax.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub state_income: bool,
+    /// The income tested.
+    #[serde(default, skip_serializing_if = "crate::engine::plan::is_default")]
+    pub income: TestedIncome,
     /// Set where the law fixes the incomes in nominal dollars, so that they
     /// are not inflated past the last known year.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unindexed: bool,
+}
+
+/// The income of the household's an [`IncomeTest`] reads.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum TestedIncome {
+    /// The federal AGI.
+    #[default]
+    Agi,
+    /// The federal AGI without the taxable share of Social Security.
+    AgiLessSocialSecurity,
+    /// The state's own: what its exclusions, or for one of them those before
+    /// it, have left to tax.
+    State,
 }
 
 /// How something is lost as income rises.
@@ -165,6 +187,7 @@ const fn one_step() -> NonZeroU32 {
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct ExemptionCredit {
     /// The credit for each person.
+    #[serde(default, skip_serializing_if = "crate::engine::plan::is_default")]
     pub per_person: Dollars,
     /// What each person adds to it from the year they reach 65, in nominal
     /// dollars unless `at_65_indexed`.
@@ -207,12 +230,9 @@ pub struct Exclusion {
     /// it is reached, and after. None leaves them untaxed at any age.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_age: Option<f64>,
-    /// The first year it applies; none applies in every year.
+    /// The first year it applies, where that is still to come.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from_year: Option<i16>,
-    /// The share of them left untaxed, before any cap; none is all.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub share: Option<f64>,
     /// The most left untaxed for each person, across all the sources.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cap: Option<PerStatus<Dollars>>,

@@ -441,7 +441,7 @@ fn a_pension_names_the_states_that_leave_it_untaxed() {
     );
     let second = "income[0].state_exempt[1]";
     let unknown = issues(&named("pension", "[\"ny\", \"zz\"]"));
-    assert_issue(&unknown, second, "unknown state `zz`");
+    assert_issue(&unknown, second, "`zz` is not a U.S. state code or `dc`");
     let twice = issues(&named("pension", "[\"ny\", \"NY\"]"));
     assert_issue(&twice, second, "listed twice");
     let five = named("pension", "[\"ny\", \"pa\", \"nj\", \"ct\", \"ma\"]");

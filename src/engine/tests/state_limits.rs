@@ -4,20 +4,15 @@
 
 use super::common;
 
-use crate::engine::params::{Inflation, Source, StateParams};
-use crate::engine::plan::{Dollars, FilingStatus};
-use crate::engine::tax::{self, StateIncome};
+use crate::engine::params::{Source, StateParams};
+use crate::engine::plan::Dollars;
+use crate::engine::tax::StateIncome;
 
-use common::{TENTH, flat_tenth, in_year, person, tables_with};
+use common::{TENTH, flat_tenth, in_year, person, table_in};
 
 /// What a state taking a tenth of everything takes of `income` under `keys`.
 fn owed(keys: &str, income: &StateIncome) -> Dollars {
-    let status = if income.people.len() == 2 {
-        FilingStatus::MarriedJoint
-    } else {
-        FilingStatus::Single
-    };
-    tax::state_tax(&flat_tenth(keys), status, income)
+    common::owed(&flat_tenth(keys), income)
 }
 
 /// What one person born in 1950 owes on `income` at a federal AGI of `agi`.
@@ -114,15 +109,6 @@ fn a_cap_less_social_security_falls_by_the_whole_benefit_and_not_below_none() {
 }
 
 #[test]
-fn a_share_is_taken_before_the_cap() {
-    let half = "[[exclusions]]\nsources = [\"pension\"]\nshare = 0.5\n";
-    assert_eq!(owed_at(half, 0, &[(PENSION, 30_000)]), 1_500);
-    let capped = format!("{half}cap = {{ single = 10000, married-joint = 10000 }}\n");
-    assert_eq!(owed_at(&capped, 0, &[(PENSION, 16_000)]), 800);
-    assert_eq!(owed_at(&capped, 0, &[(PENSION, 30_000)]), 2_000);
-}
-
-#[test]
 fn a_band_takes_an_exclusion_evenly_from_its_foot_to_its_top() {
     let keys = format!(
         "{CAPPED}\n[exclusions.phase-out.loss.band]\nsingle = {{ from = 50000, to = 60000 }}\nmarried-joint = {{ from = 0, to = 0 }}\n"
@@ -161,7 +147,8 @@ fn an_income_test_may_leave_the_taxable_benefits_out_of_the_agi() {
         owed(keys, &income)
     };
     let whole = format!("{CAPPED}{CLIFF}");
-    let less = format!("{CAPPED}\n[exclusions.phase-out]\nless-social-security = true\n{CLIFF}");
+    let less =
+        format!("{CAPPED}\n[exclusions.phase-out]\nincome = \"agi-less-social-security\"\n{CLIFF}");
     assert_eq!(tested(&whole, 10_000), 3_000);
     assert_eq!(tested(&less, 10_000), 1_000);
     assert_eq!(tested(&less, 9_999), 3_000);
@@ -267,12 +254,19 @@ fn a_deduction_falls_across_its_band_to_what_is_least_left() {
 }
 
 #[test]
-fn what_65_adds_may_be_kept_out_of_the_phase_out() {
-    let keys = format!("deduction-at-65-kept = true\n{FALLING}");
+fn a_phase_out_may_take_what_65_adds_alone_or_all_but_it() {
+    let keys = format!("deduction-phase-out-of = \"all-but-at-65\"\n{FALLING}");
     let deducted = |agi| (50_000 - 10 * owed_at(&keys, agi, &[(PENSION, 50_000)])) as Dollars;
     assert_eq!(deducted(100_000), 13_000);
     assert_eq!(deducted(150_000), 8_500);
     assert_eq!(deducted(200_000), 4_000);
+    // The 12,000 stays, and the 1,000 is under the floor it falls to.
+    let keys = format!("deduction-phase-out-of = \"at-65\"\n{FALLING}")
+        .replace("single = 3000", "single = 400");
+    let deducted = |agi| (50_000 - 10 * owed_at(&keys, agi, &[(PENSION, 50_000)])) as Dollars;
+    assert_eq!(deducted(100_000), 13_000);
+    assert_eq!(deducted(150_000), 12_700);
+    assert_eq!(deducted(200_000), 12_400);
 }
 
 #[test]
@@ -291,7 +285,7 @@ fn owed_on_gains(state: &StateParams, other: Dollars, gains: Dollars) -> Dollars
         gains,
         ..in_year(2026, &people)
     };
-    tax::state_tax(state, FilingStatus::Single, &income)
+    common::owed(state, &income)
 }
 
 #[test]
@@ -339,25 +333,13 @@ fn a_fixed_amount_is_owed_a_dollar_past_its_bracket_s_floor() {
 /// Every new key, each amount stated once.
 fn every_key() -> String {
     format!(
-        "gains-untaxed = 0.25\ndeduction-at-65-kept = true\ndeduction-later = [{{ from = 2040, single = 5000, married-joint = 6000, at-least = {{ single = 4000, married-joint = 6000 }} }}]\n{FALLING}\n[gains-brackets]\nsingle = [{{ over = 1000, rate = 0.03, later = [{{ from = 2028, rate = 0.02 }}] }}]\nmarried-joint = [{{ over = 1000, rate = 0.03, unindexed = true }}]\n{CAPPED}less-social-security = true\npooled = true\nfrom-year = 2027\n{CLIFF}\n[[exclusions]]\nsources = [\"workplace-distribution\"]\nshare = 0.5\n\n[exclusions.phase-out.loss.steps]\nsingle = [{{ over = 1000, kept = 0.5 }}]\nmarried-joint = [{{ over = 2000, kept = 0.5 }}]\n"
+        "gains-untaxed = 0.25\ndeduction-phase-out-of = \"all-but-at-65\"\ndeduction-later = [{{ from = 2040, deduction = {{ single = 5000, married-joint = 6000 }} }}]\n{FALLING}\n[gains-brackets]\nsingle = [{{ over = 1000, rate = 0.03, later = [{{ from = 2028, rate = 0.02 }}] }}]\nmarried-joint = [{{ over = 1000, rate = 0.03, unindexed = true }}]\n{CAPPED}less-social-security = true\npooled = true\nfrom-year = 2027\n{CLIFF}\n[[exclusions]]\nsources = [\"workplace-distribution\"]\n\n[exclusions.phase-out.loss.steps]\nsingle = [{{ over = 1000, kept = 0.5 }}]\nmarried-joint = [{{ over = 2000, kept = 0.5 }}]\n"
     )
-}
-
-/// The table `keys` make, as 2036 reads it at 2% inflation: 1.219 times.
-fn in_2036(keys: &str) -> StateParams {
-    let brackets = TENTH.replace("[brackets]", "[states.ca.brackets]");
-    let keys = keys
-        .replace("[[", "[[states.ca.")
-        .replace("\n[", "\n[states.ca.");
-    let keys = keys.replace("[states.ca.[states.ca.", "[[states.ca.");
-    let tables = tables_with(&format!("[states.ca]\n{keys}\n{brackets}"));
-    let params = tables.params_for(2036, &Inflation::constant(0.02));
-    params.states["ca"].clone()
 }
 
 #[test]
 fn what_limits_an_exclusion_is_indexed_unless_the_law_fixes_it() {
-    let later = toml::to_string(&in_2036(&every_key())).unwrap();
+    let later = toml::to_string(&table_in(&every_key(), 2036)).unwrap();
     for grown in [
         "single = 24380", // the cap
         "from = 121899",  // the deduction's band
@@ -366,7 +348,6 @@ fn what_limits_an_exclusion_is_indexed_unless_the_law_fixes_it() {
         "over = 2438",
         "single = 3657", // what is least left
         "single = 6095", // a deduction still to come
-        "single = 4876", // and its floor
         "rate = 0.02",   // the rate set for 2028
     ] {
         assert!(later.contains(grown), "{grown}: {later}");
@@ -382,7 +363,7 @@ fn what_limits_an_exclusion_is_indexed_unless_the_law_fixes_it() {
             "[exclusions.phase-out]\nunindexed = true\n\n[exclusions.phase-out.loss.band]",
         )
         .replace("gains-untaxed", "deduction-unindexed = true\ngains-untaxed");
-    let later = toml::to_string(&in_2036(&fixed)).unwrap();
+    let later = toml::to_string(&table_in(&fixed, 2036)).unwrap();
     for held in ["single = 20000", "from = 150000", "single = 3000"] {
         assert!(later.contains(held), "{held}: {later}");
     }
@@ -391,23 +372,21 @@ fn what_limits_an_exclusion_is_indexed_unless_the_law_fixes_it() {
 #[test]
 fn what_65_adds_is_indexed_only_where_the_table_says_so() {
     let keys = "[deduction-at-65]\nsingle = 2000\nmarried-joint = 1600\n\n[exemption-credit]\nper-person = 10\nat-65 = 100\n";
-    let later = in_2036(&format!("\n{keys}"));
+    let later = table_in(keys, 2036);
     assert_eq!(later.deduction_at_65.single, 2_000);
     assert_eq!(later.exemption_credit.unwrap().at_65, 100);
-    let later = in_2036(&format!(
-        "deduction-at-65-indexed = true\n\n{keys}at-65-indexed = true\n"
-    ));
+    let later = table_in(
+        &format!("deduction-at-65-indexed = true\n\n{keys}at-65-indexed = true\n"),
+        2036,
+    );
     assert_eq!(later.deduction_at_65.single, 2_438);
     assert_eq!(later.exemption_credit.unwrap().at_65, 122);
 }
 
 #[test]
 fn a_deduction_takes_the_amount_the_law_has_set_by_the_year() {
-    let stepping = "[states.ca]\ndeduction-unindexed = true\ndeduction-later = [{ from = 2030, single = 3000, married-joint = 6000 }, { from = 2028, single = 9300, married-joint = 18600 }]\n\n[states.ca.deduction]\nsingle = 8750\nmarried-joint = 17500\n";
-    let deduction = |table: &str, year| {
-        let params = tables_with(table).params_for(year, &Inflation::constant(0.02));
-        params.states["ca"].deduction
-    };
+    let stepping = "deduction-unindexed = true\ndeduction-later = [{ from = 2030, deduction = { single = 3000, married-joint = 6000 } }, { from = 2028, deduction = { single = 9300, married-joint = 18600 } }]\n\n[deduction]\nsingle = 8750\nmarried-joint = 17500\n";
+    let deduction = |keys: &str, year| table_in(keys, year).deduction;
     let single = |year| deduction(stepping, year).single;
     assert_eq!(
         [
@@ -426,24 +405,10 @@ fn a_deduction_takes_the_amount_the_law_has_set_by_the_year() {
 }
 
 #[test]
-fn a_deduction_s_floor_changes_with_it_only_where_the_law_says() {
-    let floor = |year, least| {
-        let table = format!(
-            "[states.ca]\ndeduction-unindexed = true\ndeduction-at-least = {{ single = 9000, married-joint = 18000 }}\ndeduction-later = [{{ from = 2030, single = 3000, married-joint = 6000{least} }}]\n"
-        );
-        let params = tables_with(&table).params_for(year, &Inflation::constant(0.0));
-        params.states["ca"].deduction_at_least.single
-    };
-    let least = ", at-least = { single = 2000, married-joint = 4000 }";
-    assert_eq!([floor(2029, least), floor(2030, least)], [9_000, 2_000]);
-    assert_eq!(floor(2030, ""), 9_000);
-}
-
-#[test]
 fn a_test_of_the_state_s_income_reads_what_its_exclusions_leave() {
     // At 150,000 half of the 10,000 deduction is gone; the row takes 20,000
     // of the income first, and half the gains are never the state's.
-    let own = "[deduction-phase-out]\nstate-income = true\n\n[deduction-phase-out.loss.band]";
+    let own = "[deduction-phase-out]\nincome = \"state\"\n\n[deduction-phase-out.loss.band]";
     let falling = FALLING.replace("[deduction-phase-out.loss.band]", own);
     let keys = format!("gains-untaxed = 0.5\n{falling}{CAPPED}");
     let deducted = |pension, gains| {
@@ -464,10 +429,10 @@ fn a_test_of_the_state_s_income_reads_what_its_exclusions_leave() {
 
 #[test]
 fn a_row_waits_for_its_first_year() {
-    let keys = format!("{CAPPED}from-year = 2027\n");
+    let keys = format!("{CAPPED}unindexed = true\nfrom-year = 2027\n");
     let people = [person(1950, 6, &[(PENSION, 30_000)])];
-    assert_eq!(owed(&keys, &in_year(2026, &people)), 3_000);
-    assert_eq!(owed(&keys, &in_year(2027, &people)), 1_000);
+    let owed_in = |year| common::owed(&table_in(&keys, year), &in_year(year, &people));
+    assert_eq!([2026, 2027, 2028].map(owed_in), [3_000, 1_000, 1_000]);
 }
 
 #[test]
@@ -507,7 +472,7 @@ fn every_key_writes_back_and_none_is_written_that_is_not_stated() {
     let written = toml::to_string(&stated).unwrap();
     assert_eq!(toml::from_str::<StateParams>(&written).unwrap(), stated);
     let bare = toml::to_string(&flat_tenth("")).unwrap();
-    for key in ["cap", "share", "phase-out", "least", "gains", "fixed"] {
+    for key in ["cap", "phase-out", "least", "gains", "fixed"] {
         assert!(!bare.contains(key), "{key}: {bare}");
     }
     let row = "[[exclusions]]\nsources = [\"pension\"]\n";
