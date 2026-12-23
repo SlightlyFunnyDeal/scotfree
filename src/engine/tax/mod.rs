@@ -96,7 +96,7 @@ pub(super) fn walk_brackets(brackets: &[Bracket], taxable: Dollars) -> Dollars {
         let top = brackets
             .get(i + 1)
             .map_or(taxable, |next| taxable.min(next.over));
-        tax += bracket.rate * (top - bracket.over) as f64;
+        tax += bracket.fixed as f64 + bracket.rate * (top - bracket.over) as f64;
     }
     tax.round() as Dollars
 }

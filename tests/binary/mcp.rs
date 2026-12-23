@@ -359,6 +359,9 @@ fn schema_reference_names_every_key_of_a_state_s_table() {
         "FederalTaxSubtraction",
         "ExemptionCredit",
         "GainsExcise",
+        "IncomeTest",
+        "IncomeStep",
+        "DeductionStep",
     ] {
         let keys = shapes[shape]["properties"].as_object();
         for key in keys.expect("a typed table").keys() {

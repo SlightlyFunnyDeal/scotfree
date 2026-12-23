@@ -83,14 +83,16 @@ pub fn with_override() -> TaxTables {
     tables
 }
 
-/// The embedded tables with `state` - a `[states.xx]` table and whatever
-/// hangs off it - added to 2026's.
+/// The embedded tables with 2026's states restated by `state`: a
+/// `[states.xx]` table and whatever hangs off it, whole in place of its own.
 pub fn tables_with(state: &str) -> TaxTables {
-    let text = format!(
-        "{}\n{state}",
-        include_str!("../../../../data/tax/2026.toml")
-    );
+    let embedded = include_str!("../../../../data/tax/2026.toml");
+    let mut table: toml::Table = toml::from_str(embedded).unwrap();
+    let restated: toml::Table = toml::from_str(state).unwrap();
+    let held = table["states"].as_table_mut().unwrap();
+    held.extend(restated["states"].as_table().unwrap().clone());
     let mut tables = TaxTables::embedded();
+    let text = toml::to_string(&table).unwrap();
     tables.add_source(&text, "test").unwrap();
     tables
 }

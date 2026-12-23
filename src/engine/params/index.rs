@@ -4,7 +4,10 @@
 
 use crate::engine::plan::Dollars;
 
-use super::{Bracket, ContributionLimits, PerStatus, PhaseOut, StateParams, TaxParams};
+use super::{
+    Bracket, ContributionLimits, IncomeLoss, IncomeTest, PerStatus, PhaseOut, StateParams,
+    TaxParams,
+};
 
 /// How prices moved: each year's inflation over a span of years, and one
 /// rate for every year before or after it.
@@ -132,7 +135,10 @@ fn each_bracket(brackets: &mut PerStatus<Vec<Bracket>>) -> impl Iterator<Item = 
 
 fn each_state_bracket(state: &mut StateParams) -> impl Iterator<Item = &mut Bracket> {
     let excise = state.gains_excise.iter_mut();
-    each_bracket(&mut state.brackets).chain(excise.flat_map(|excise| &mut excise.brackets))
+    let gains = state.gains_brackets.iter_mut().flat_map(each_bracket);
+    each_bracket(&mut state.brackets)
+        .chain(gains)
+        .chain(excise.flat_map(|excise| &mut excise.brackets))
 }
 
 fn scale_brackets<'a>(brackets: impl Iterator<Item = &'a mut Bracket>, factor: f64) {
@@ -143,9 +149,23 @@ fn scale_brackets<'a>(brackets: impl Iterator<Item = &'a mut Bracket>, factor: f
     }
 }
 
-/// Sets every bracket to the rate its table says the law has set by `year`,
-/// leaving it the rates still to come.
+/// Sets every bracket's rate and every state's deduction to what its table
+/// says the law has set by `year`, leaving it the ones still to come.
 pub(super) fn step_rates(params: &mut TaxParams, year: i16) {
+    for state in params.states.values_mut() {
+        let begun = state
+            .deduction_later
+            .iter()
+            .filter(|step| step.from <= year);
+        if let Some(step) = begun.max_by_key(|step| step.from) {
+            state.deduction = PerStatus {
+                single: step.single,
+                married_joint: step.married_joint,
+            };
+            state.deduction_at_least = step.at_least.unwrap_or(state.deduction_at_least);
+        }
+        state.deduction_later.retain(|step| step.from > year);
+    }
     let states = params.states.values_mut().flat_map(each_state_bracket);
     for bracket in each_bracket(&mut params.brackets).chain(states) {
         let begun = bracket.later.iter().filter(|step| step.from <= year);
@@ -156,17 +176,51 @@ pub(super) fn step_rates(params: &mut TaxParams, year: i16) {
     }
 }
 
+fn scale_test(test: Option<&mut IncomeTest>, factor: f64) {
+    let Some(test) = test.filter(|test| !test.unindexed) else {
+        return;
+    };
+    match &mut test.loss {
+        IncomeLoss::Band(bands) => *bands = scale_phase_out(*bands, factor),
+        IncomeLoss::Steps(steps) => {
+            for step in steps.single.iter_mut().chain(&mut steps.married_joint) {
+                step.over = scale(step.over, factor);
+            }
+        }
+    }
+}
+
 pub(super) fn inflate_state(state: &mut StateParams, factor: f64) {
     if !state.deduction_unindexed {
         state.deduction = scale_status(state.deduction, factor);
+        state.deduction_at_least = scale_status(state.deduction_at_least, factor);
+        for step in &mut state.deduction_later {
+            step.single = scale(step.single, factor);
+            step.married_joint = scale(step.married_joint, factor);
+            step.at_least = (step.at_least).map(|least| scale_status(least, factor));
+        }
+    }
+    if state.deduction_at_65_indexed {
+        state.deduction_at_65 = scale_status(state.deduction_at_65, factor);
+    }
+    scale_test(state.deduction_phase_out.as_mut(), factor);
+    for row in &mut state.exclusions {
+        if !row.unindexed {
+            row.cap = row.cap.map(|cap| scale_status(cap, factor));
+        }
+        scale_test(row.phase_out.as_mut(), factor);
     }
     if let Some(subtraction) = &mut state.federal_tax_subtraction {
-        subtraction.cap = scale(subtraction.cap, factor);
+        subtraction.cap = subtraction.cap.map(|cap| scale(cap, factor));
     }
-    if let Some(credit) = &mut state.exemption_credit
-        && !credit.unindexed
-    {
-        credit.per_person = scale(credit.per_person, factor);
+    if let Some(credit) = &mut state.exemption_credit {
+        if !credit.unindexed {
+            credit.per_person = scale(credit.per_person, factor);
+        }
+        if credit.at_65_indexed {
+            credit.at_65 = scale(credit.at_65, factor);
+        }
+        scale_test(credit.phase_out.as_mut(), factor);
     }
     if let Some(excise) = &mut state.gains_excise {
         excise.deduction = scale(excise.deduction, factor);

@@ -31,7 +31,7 @@ impl Simulation<'_> {
             let owner = self.person_at(&income.owner);
             let (source, taxed) = match income.kind {
                 IncomeKind::SocialSecurity => {
-                    acc.ss_gross += nominal;
+                    acc.taxed[owner].receive_benefit(nominal);
                     continue;
                 }
                 IncomeKind::Windfall => continue,

@@ -259,9 +259,10 @@ fn what_the_law_indexes_grows_and_what_it_fixes_does_not() {
     assert_eq!(table_in(&keys, 2026), flat_tenth(&keys));
     let later = table_in(&keys, 2036);
     let subtraction = later.federal_tax_subtraction.unwrap();
-    assert_eq!(subtraction.cap, 10_666);
-    assert_eq!(subtraction.phase_out.single.from, 125_000);
-    assert_eq!(subtraction.phase_out.married_joint.to, 290_000);
+    assert_eq!(subtraction.cap, Some(10_666));
+    let band = subtraction.phase_out.unwrap();
+    assert_eq!(band.single.from, 125_000);
+    assert_eq!(band.married_joint.to, 290_000);
     let credit = later.exemption_credit.unwrap();
     assert_eq!(credit.per_person, 321);
     assert_eq!(credit.until_agi.unwrap().single, 100_000);

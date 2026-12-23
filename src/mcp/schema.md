@@ -468,27 +468,62 @@ states lived in that year, each with what is left of any rates it schedules; the
 `tax_parameters` tool shows each year's tables. A state's table holds:
 
 - `deduction` and `brackets`, each by filing status; a bracket may be
-  `unindexed`, and may list `later = [{ from = 2027, rate = 0.0375 }]`, the
-  rates the law has set for later years.
+  `unindexed`, may state a `fixed` amount owed once income passes it, and may
+  list `later = [{ from = 2027, rate = 0.0375 }]`, the rates the law has set for
+  later years.
 - `taxes-social-security`, `taxes-deferrals` (what is paid into a tax-deferred
   account is taxed that year) and `deduction-unindexed` (the deduction is fixed
   in nominal dollars), each `false` unless stated.
-- `[[states.xx.exclusions]]`, each with `sources` - any of `wages`, `pension`,
-  `distribution` (a retirement-account withdrawal the federal early-withdrawal
-  penalty does not reach), `early-distribution` (one it does), `conversion`,
-  `other` - and optionally `from-age`, such as `59.5`: the sources are untaxed
-  for a person from the year they reach it, or at any age without it.
+- `[[states.xx.exclusions]]`, what the state leaves untaxed of each person's
+  income, each row applying in turn to what the ones before it left:
+  - `sources` - any of `wages`, `pension`, `distribution` (a retirement-account
+    withdrawal the federal early-withdrawal penalty does not reach),
+    `workplace-distribution` (the same from a 401(k), 403(b), 457(b) or 414(k)
+    alone), `early-distribution` (one it does), `conversion`, `other`,
+    `social-security` (the person's part of the taxable benefits, where the
+    state taxes them at all), and `gains` (long-term, shared evenly by a
+    couple).
+  - `from-age`, such as `59.5`: from the year the person reaches it, or at any
+    age without it.
+  - `from-year`, such as `2027`: the first year the row applies.
+  - `share`: the part of the sources left untaxed, all of them without it.
+  - `cap`, by filing status: the most left untaxed for each person, across the
+    sources. With `less-social-security` the person's whole benefit comes off
+    it. `pooled` where a couple old enough share their caps, whoever holds the
+    income. `unindexed` where the law fixes it.
+  - `phase-out`: an income test, below.
+- An income test, wherever a `phase-out` is one, holds `loss`: either `band`, by
+  filing status the `from` and `to` of the federal AGI band something is lost
+  evenly across, or lost at once a dollar past them where they are equal; or
+  `steps`, by filing status a list of `{ over = 100000, kept = 0.5 }`, the share
+  `kept` once AGI is `over` each amount. `less-social-security` tests the AGI
+  without the taxable benefits; `state-income` tests instead what the state's
+  exclusions leave it to tax, or for one of them, what those before it do.
+  `unindexed` holds the amounts nominal.
+- `deduction-later`, such as
+  `[{ from = 2030, single = 3000, married-joint = 6000 }]`: the deductions the
+  law has set for later years, in the table's own year's dollars, each with
+  `at-least` where the law changes `deduction-at-least` too.
 - `deduction-at-65`, by filing status: what each person adds to the deduction
   from the year they reach 65. `deduction-until-agi`, by filing status: the
-  federal AGI above which there is no deduction. Neither is inflated.
-- `[states.xx.federal-tax-subtraction]`: `cap`, the most federal income tax
-  subtracted from income; `phase-out`, by filing status, the `from` and `to` of
-  the federal AGI band the cap is lost across; and `steps`, the equal parts it
-  is lost in, one at `from` and one more at each even step up to `to`.
+  federal AGI above which there is no deduction. Neither is inflated, but for
+  the first under `deduction-at-65-indexed`.
+- `[states.xx.deduction-phase-out]`, an income test, takes the deduction down to
+  `deduction-at-least`, by filing status, or to nothing, and what 65 adds with
+  it unless `deduction-at-65-kept`.
+- `gains-untaxed`, the share of long-term gains left untaxed, and
+  `[states.xx.gains-brackets]`, by filing status, brackets for gains alone,
+  stacked on the rest of the taxable income.
+- `[states.xx.federal-tax-subtraction]`, empty where all federal income tax is
+  subtracted from income: `cap`, the most that is; `phase-out`, by filing
+  status, the `from` and `to` of the federal AGI band the cap is lost across;
+  and `steps`, the equal parts it is lost in, one at `from` and one more at each
+  even step up to `to`.
 - `[states.xx.exemption-credit]`: `per-person`, taken off the tax and never
-  refunded; `at-65`, what each person adds from the year they reach 65;
-  `until-agi`, by filing status, the federal AGI above which there is no credit;
-  and `unindexed` where the law fixes `per-person`.
+  refunded; `at-65`, what each person adds from the year they reach 65, inflated
+  only under `at-65-indexed`; `until-agi`, by filing status, the federal AGI
+  above which there is no credit; `phase-out`, an income test; and `unindexed`
+  where the law fixes `per-person`.
 - `[states.xx.gains-excise]`: `deduction`, the long-term gains left untaxed
   whatever the filing status, and `brackets` over the gains beyond it.
 

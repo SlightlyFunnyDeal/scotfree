@@ -70,7 +70,6 @@ pub(super) struct YearAcc {
     /// What was paid into tax-deferred accounts and is deducted whatever
     /// the year's income.
     pub(super) deferred: Dollars,
-    pub(super) ss_gross: Dollars,
     pub(super) gains: Dollars,
     pub(super) penalty_base: Dollars,
     pub(super) hsa_penalty_base: Dollars,
@@ -105,6 +104,11 @@ impl YearAcc {
     /// reduction, as the `person`th of the household's from `source`.
     pub(super) fn tax(&mut self, person: usize, source: Source, amount: Dollars) {
         self.taxed[person].add(source, amount);
+    }
+
+    /// The household's Social Security, taxable or not.
+    pub(super) fn benefits(&self) -> Dollars {
+        self.taxed.iter().map(PersonIncome::benefit).sum()
     }
 
     pub(super) fn ordinary(&self) -> Dollars {

@@ -26,17 +26,15 @@ fn tenth(amount: Dollars) -> Dollars {
 
 /// Asserts that what 2026 of `plan` taxes is all recorded as `recorded`:
 /// the state takes nothing with that source exempt, and a tenth of all of
-/// it with any other.
+/// it with any other. A distribution exempt is a workplace plan's exempt too.
 #[track_caller]
 fn assert_recorded_as(plan: &str, recorded: Source) {
     for &exempt in Source::ALL {
         let row = first_year(plan, exempt, "");
         assert!(row.taxes.magi > 0, "{exempt:?} exempt: nothing is taxed");
-        let owed = if exempt == recorded {
-            0
-        } else {
-            tenth(row.taxes.magi)
-        };
+        let is_reached = exempt == recorded
+            || (exempt == Source::Distribution && recorded == Source::WorkplaceDistribution);
+        let owed = if is_reached { 0 } else { tenth(row.taxes.magi) };
         assert_eq!(row.taxes.state, owed, "{exempt:?} exempt");
     }
 }
@@ -95,10 +93,14 @@ fn a_transfer_out_of_a_deferred_account_is_a_distribution_early_where_penalized(
     let early = holding(1976, "kind = \"401k\"", TO_A_BROKERAGE);
     assert_recorded_as(&early, Source::EarlyDistribution);
     let exempt_kind = holding(1976, "kind = \"457b\"", TO_A_BROKERAGE);
-    assert_recorded_as(&exempt_kind, Source::Distribution);
+    assert_recorded_as(&exempt_kind, Source::WorkplaceDistribution);
     // Born June 1966: 60 in 2026.
     let of_age = holding(1966, "kind = \"401k\"", TO_A_BROKERAGE);
-    assert_recorded_as(&of_age, Source::Distribution);
+    assert_recorded_as(&of_age, Source::WorkplaceDistribution);
+    for ira in ["ira", "sep-ira", "simple-ira"] {
+        let of_age = holding(1966, &format!("kind = \"{ira}\""), TO_A_BROKERAGE);
+        assert_recorded_as(&of_age, Source::Distribution);
+    }
 }
 
 #[test]
@@ -146,8 +148,11 @@ fn a_draw_on_a_deferred_account_is_a_distribution_early_where_penalized() {
     );
     let freed = "kind = \"401k\"\nseparated = { date = 2025-08-01 }";
     // Born June 1970: 55 in 2025, the year the job is left.
-    assert_recorded_as(&living_on(1970, freed), Source::Distribution);
-    assert_recorded_as(&living_on(1966, "kind = \"401k\""), Source::Distribution);
+    assert_recorded_as(&living_on(1970, freed), Source::WorkplaceDistribution);
+    assert_recorded_as(
+        &living_on(1966, "kind = \"401k\""),
+        Source::WorkplaceDistribution,
+    );
 }
 
 #[test]
@@ -156,7 +161,7 @@ fn what_a_roth_account_earned_is_a_distribution_early_where_penalized() {
     assert_recorded_as(&living_on(1976, earned), Source::EarlyDistribution);
     // Born June 1970: 56 in 2026, the job left the year before.
     let freed = format!("{earned}\nseparated = {{ date = 2025-08-01 }}");
-    assert_recorded_as(&living_on(1970, &freed), Source::Distribution);
+    assert_recorded_as(&living_on(1970, &freed), Source::WorkplaceDistribution);
 }
 
 #[test]

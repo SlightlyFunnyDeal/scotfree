@@ -2,7 +2,7 @@
 //! conversions - and the basis each move carries with it.
 
 use crate::engine::params::{Source, TaxParams};
-use crate::engine::plan::{Account, Dollars, TreatmentClass};
+use crate::engine::plan::{Account, AccountKind, Dollars, TreatmentClass};
 use crate::engine::tax;
 
 use super::year::{Simulation, YearAcc};
@@ -66,7 +66,7 @@ impl Simulation<'_> {
         }
         acc.tax(
             self.person_at(&account.owner),
-            distribution(is_early),
+            distribution(account.kind, is_early),
             taxed,
         );
     }
@@ -228,11 +228,14 @@ impl Simulation<'_> {
 }
 
 /// What a retirement account pays out is recorded as: early where the
-/// federal penalty reaches the account.
-pub(super) const fn distribution(is_early: bool) -> Source {
+/// federal penalty reaches the account, and otherwise by whether the account
+/// is a workplace plan's.
+pub(super) fn distribution(kind: AccountKind, is_early: bool) -> Source {
     if is_early {
         Source::EarlyDistribution
-    } else {
+    } else if kind.is_ira() {
         Source::Distribution
+    } else {
+        Source::WorkplaceDistribution
     }
 }

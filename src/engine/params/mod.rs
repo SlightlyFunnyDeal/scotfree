@@ -20,7 +20,8 @@ pub use limits::{
     ContributionLimits, EarlyWithdrawal, IrmaaTier, PayrollParams, PhaseOut, RmdDivisor, RmdTable,
 };
 pub use states::{
-    Exclusion, ExemptionCredit, FederalTaxSubtraction, GainsExcise, Source, StateParams,
+    Exclusion, ExemptionCredit, FederalTaxSubtraction, GainsExcise, IncomeLoss, IncomeTest, Source,
+    StateParams,
 };
 
 /// The tax parameter file schema version this build reads.
@@ -99,6 +100,10 @@ pub struct Bracket {
     pub over: Dollars,
     /// Marginal rate.
     pub rate: f64,
+    /// What is owed once taxable income passes `over`, beside the rate, in
+    /// nominal dollars.
+    #[serde(default, skip_serializing_if = "crate::engine::plan::is_default")]
+    pub fixed: Dollars,
     /// Set where the law fixes `over` in nominal dollars, so that it is not
     /// inflated past the last known year.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

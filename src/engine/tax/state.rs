@@ -3,10 +3,16 @@
 //! [`crate::engine::params::StateParams`].
 
 use super::{is_age_reached, walk_brackets};
-use crate::engine::params::{FederalTaxSubtraction, PerStatus, Source, StateParams};
+use crate::engine::params::{
+    Exclusion, FederalTaxSubtraction, IncomeLoss, IncomeTest, PerStatus, Source, StateParams,
+};
 use crate::engine::plan::{Dollars, FilingStatus, PlanDate};
 
 const SOURCES: usize = Source::ALL.len();
+const GAINS: usize = Source::Gains as usize;
+
+/// What a person holds from each source, as a state's rows whittle it down.
+type Held = [Dollars; SOURCES];
 
 /// The age from which a state's table adds to a person's deduction or
 /// credit, as the federal standard deduction does.
@@ -16,7 +22,9 @@ const ADDITION_AGE: f64 = 65.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct PersonIncome {
     birth: PlanDate,
-    by_source: [Dollars; SOURCES],
+    by_source: Held,
+    /// Their Social Security benefit, taxable or not.
+    benefit: Dollars,
 }
 
 impl PersonIncome {
@@ -27,12 +35,25 @@ impl PersonIncome {
         Self {
             birth,
             by_source: [0; SOURCES],
+            benefit: 0,
         }
+    }
+
+    /// Adds `amount` to the Social Security benefit they received, which is
+    /// no part of [`PersonIncome::total`].
+    pub fn receive_benefit(&mut self, amount: Dollars) {
+        self.benefit += amount;
     }
 
     /// Adds `amount`, which may be negative, to what came from `source`.
     pub fn add(&mut self, source: Source, amount: Dollars) {
         self.by_source[source as usize] += amount;
+    }
+
+    /// The Social Security benefit they received, taxable or not.
+    #[must_use]
+    pub const fn benefit(&self) -> Dollars {
+        self.benefit
     }
 
     /// The income from every source together.
@@ -66,39 +87,116 @@ pub struct StateIncome<'a> {
 }
 
 /// What a state takes in a year. Its income tax is on what each person's
-/// ordinary income leaves once the state's exclusions are taken out of it,
-/// gains, and the taxable share of Social Security where the state taxes it,
-/// less what was deferred where the state follows that, its deduction, and
-/// the federal tax it lets be subtracted; its credit for each person comes
-/// off that tax and is never refunded. Its excise on gains is added.
+/// ordinary income leaves once the state's exclusions are taken out of it, the
+/// taxable share of Social Security with it where the state taxes that, less
+/// what was deferred where the state follows that, its deduction, and the
+/// federal tax it lets be subtracted; and on gains, but for the share it
+/// leaves untaxed, at the same rates or their own. Its credit for each person
+/// comes off that tax and is never refunded. Its excise on gains is added.
 #[must_use]
 pub fn state_tax(state: &StateParams, status: FilingStatus, income: &StateIncome) -> Dollars {
-    let people = income.people.iter();
-    let ordinary: Dollars = people
-        .map(|person| taxed_of(state, person, income.year))
-        .sum();
-    let deferred = if state.taxes_deferrals {
-        0
-    } else {
-        income.deferred
-    };
-    let benefits = if state.taxes_social_security {
+    let left = left_of(state, status, income);
+    let own = left.ordinary + left.gains;
+    let taxable = left.ordinary
+        - deduction_of(state, status, income, own)
+        - subtracted_of(state, status, income);
+    let walked = walked_of(state, status, taxable, left.gains);
+    (walked - credit_of(state, status, income, own)).max(0) + excise_of(state, income.gains)
+}
+
+/// Tax on `taxable` and on the `gains` stacked on it, which a deduction the
+/// rest does not use up reaches.
+fn walked_of(
+    state: &StateParams,
+    status: FilingStatus,
+    taxable: Dollars,
+    gains: Dollars,
+) -> Dollars {
+    let brackets = state.brackets.for_status(status);
+    match &state.gains_brackets {
+        Some(own) if gains > 0 => {
+            let own = own.for_status(status);
+            let stacked = walk_brackets(own, taxable + gains) - walk_brackets(own, taxable);
+            walk_brackets(brackets, taxable) + stacked
+        }
+        _ => walk_brackets(brackets, taxable + gains),
+    }
+}
+
+/// Each person's part of the household's taxable Social Security, by what
+/// each received; the first's where no one's is recorded. Nothing where the
+/// state taxes none.
+fn benefits_of(state: &StateParams, income: &StateIncome) -> Vec<Dollars> {
+    let mut left = if state.taxes_social_security {
         income.taxable_social_security
     } else {
         0
     };
-    let taxable = ordinary + income.gains - deferred + benefits
-        - deduction_of(state, status, income)
-        - subtracted_of(state, status, income);
-    let walked = walk_brackets(state.brackets.for_status(status), taxable);
-    (walked - credit_of(state, status, income)).max(0) + excise_of(state, income.gains)
+    let mut received: Dollars = income.people.iter().map(|person| person.benefit).sum();
+    let part = |person: &PersonIncome| {
+        let part = (left * person.benefit).checked_div(received).unwrap_or(0);
+        left -= part;
+        received -= person.benefit;
+        part
+    };
+    let mut parts: Vec<Dollars> = income.people.iter().map(part).collect();
+    if let Some(first) = parts.first_mut() {
+        *first += left;
+    }
+    parts
 }
 
-fn deduction_of(state: &StateParams, status: FilingStatus, income: &StateIncome) -> Dollars {
+fn share_of(amount: Dollars, share: f64) -> Dollars {
+    (amount as f64 * share).round() as Dollars
+}
+
+/// The share of something `test` leaves at the household's income, or at its
+/// `own` income in the state: all of it where there is no test.
+fn kept_of(
+    test: Option<&IncomeTest>,
+    status: FilingStatus,
+    income: &StateIncome,
+    own: Dollars,
+) -> f64 {
+    let Some(test) = test else {
+        return 1.0;
+    };
+    let tested = if test.state_income {
+        own
+    } else if test.less_social_security {
+        income.agi - income.taxable_social_security
+    } else {
+        income.agi
+    };
+    match &test.loss {
+        IncomeLoss::Band(bands) => 1.0 - bands.get(status).position(tested),
+        IncomeLoss::Steps(steps) => {
+            let passed = steps.for_status(status).iter().rev();
+            let mut passed = passed.skip_while(|step| tested <= step.over);
+            passed.next().map_or(1.0, |step| step.kept)
+        }
+    }
+}
+
+fn deduction_of(
+    state: &StateParams,
+    status: FilingStatus,
+    income: &StateIncome,
+    own: Dollars,
+) -> Dollars {
     if is_over(state.deduction_until_agi, status, income.agi) {
         return 0;
     }
-    state.deduction.get(status) + added_at_65(state.deduction_at_65.get(status), income)
+    let added = added_at_65(state.deduction_at_65.get(status), income);
+    let (tested, apart) = if state.deduction_at_65_kept {
+        (0, added)
+    } else {
+        (added, 0)
+    };
+    let whole = state.deduction.get(status) + tested;
+    let least = state.deduction_at_least.get(status).min(whole);
+    let kept = kept_of(state.deduction_phase_out.as_ref(), status, income, own);
+    least + share_of(whole - least, kept) + apart
 }
 
 /// What the people old enough add between them, at `each`.
@@ -124,27 +222,41 @@ fn subtracted_of(state: &StateParams, status: FilingStatus, income: &StateIncome
     })
 }
 
-/// The cap an AGI leaves: whole under the band, and less by one part in
-/// `steps` at its foot and at each even step up to its top.
+/// The cap an AGI leaves, without limit where the state sets none: whole under
+/// the band, and less by one part in `steps` at its foot and at each even step
+/// up to its top.
 fn cap_at(subtraction: &FederalTaxSubtraction, status: FilingStatus, agi: Dollars) -> Dollars {
-    let band = subtraction.phase_out.get(status);
-    if agi < band.from {
-        return subtraction.cap;
-    }
+    let Some(cap) = subtraction.cap else {
+        return Dollars::MAX;
+    };
+    let band = subtraction.phase_out.map(|bands| bands.get(status));
+    let Some(band) = band.filter(|band| agi >= band.from) else {
+        return cap;
+    };
     let steps = Dollars::from(subtraction.steps.get());
     let width = (band.to - band.from).max(1);
     let lost = (1 + (agi - band.from) * (steps - 1) / width).min(steps);
-    subtraction.cap * (steps - lost) / steps
+    cap * (steps - lost) / steps
 }
 
-fn credit_of(state: &StateParams, status: FilingStatus, income: &StateIncome) -> Dollars {
+fn credit_of(
+    state: &StateParams,
+    status: FilingStatus,
+    income: &StateIncome,
+    own: Dollars,
+) -> Dollars {
     let Some(credit) = &state.exemption_credit else {
         return 0;
     };
     if is_over(credit.until_agi, status, income.agi) {
         return 0;
     }
-    credit.per_person * income.people.len() as Dollars + added_at_65(credit.at_65, income)
+    let whole =
+        credit.per_person * income.people.len() as Dollars + added_at_65(credit.at_65, income);
+    share_of(
+        whole,
+        kept_of(credit.phase_out.as_ref(), status, income, own),
+    )
 }
 
 fn excise_of(state: &StateParams, gains: Dollars) -> Dollars {
@@ -154,22 +266,106 @@ fn excise_of(state: &StateParams, gains: Dollars) -> Dollars {
     })
 }
 
-/// What of a person's ordinary income the state taxes in `year`. A row
-/// exempts what a source holds and no more, so one that reduces income is
-/// left as it is.
-fn taxed_of(state: &StateParams, person: &PersonIncome, year: i16) -> Dollars {
-    let mut by_source = person.by_source;
+/// What the state's rows leave to tax, before its deduction.
+struct Left {
+    /// The people's ordinary income and their taxable Social Security, less
+    /// what was deferred where the state follows that.
+    ordinary: Dollars,
+    gains: Dollars,
+}
+
+/// What the state's rows leave of the people's ordinary income, their taxable
+/// Social Security and the gains. Each row takes from what the ones before it
+/// left, and no more than a source holds, so one that reduces income is left
+/// as it is.
+fn left_of(state: &StateParams, status: FilingStatus, income: &StateIncome) -> Left {
+    let deferred = if state.taxes_deferrals {
+        0
+    } else {
+        income.deferred
+    };
+    let mut held = held_of(state, income);
     for row in &state.exclusions {
-        if !row
-            .from_age
-            .is_none_or(|age| is_age_reached(person.birth, age, year))
-        {
+        if row.from_year.is_some_and(|year| income.year < year) {
             continue;
         }
-        for &source in &row.sources {
-            let held = &mut by_source[source as usize];
-            *held = (*held).min(0);
+        let own = held.iter().flatten().sum::<Dollars>() - deferred;
+        let kept = kept_of(row.phase_out.as_ref(), status, income, own);
+        leave_untaxed(row, status, income, kept, &mut held);
+    }
+    let gains: Dollars = held.iter().map(|held| held[GAINS]).sum();
+    Left {
+        ordinary: held.iter().flatten().sum::<Dollars>() - gains - deferred,
+        gains,
+    }
+}
+
+/// What each person holds before any row: their own income, their part of the
+/// benefits the state taxes, and an even part of the gains it does.
+fn held_of(state: &StateParams, income: &StateIncome) -> Vec<Held> {
+    let mut gains = income.gains - share_of(income.gains.max(0), state.gains_untaxed);
+    let mut sharing = income.people.len() as Dollars;
+    let people = income.people.iter().zip(benefits_of(state, income));
+    people
+        .map(|(person, benefits)| {
+            let mut held = person.by_source;
+            held[Source::SocialSecurity as usize] += benefits;
+            held[GAINS] = gains / sharing;
+            gains -= held[GAINS];
+            sharing -= 1;
+            held
+        })
+        .collect()
+}
+
+/// Takes what `row` leaves untaxed out of what each person old enough holds,
+/// `kept` of it: up to a cap of their own, or, pooled, up to what the ones
+/// before them left of all their caps together.
+fn leave_untaxed(
+    row: &Exclusion,
+    status: FilingStatus,
+    income: &StateIncome,
+    kept: f64,
+    held: &mut [Held],
+) {
+    let is_old_enough = |person: &PersonIncome| {
+        row.from_age
+            .is_none_or(|age| is_age_reached(person.birth, age, income.year))
+    };
+    let cap_of = |person: &PersonIncome| {
+        let benefit = if row.less_social_security {
+            person.benefit
+        } else {
+            0
+        };
+        let less = |cap: PerStatus<Dollars>| (cap.get(status) - benefit).max(0);
+        row.cap.map_or(Dollars::MAX, less)
+    };
+    let aged = income.people.iter().filter(|person| is_old_enough(person));
+    let mut pool = aged.map(cap_of).fold(0, Dollars::saturating_add);
+    for (person, held) in income.people.iter().zip(held) {
+        if !is_old_enough(person) {
+            continue;
+        }
+        let reached = || row.sources.iter().flat_map(|&source| held_as(source));
+        let all: Dollars = reached().map(|at| held[at].max(0)).sum();
+        let whole = row.share.map_or(all, |share| share_of(all, share));
+        let whole = whole.min(if row.pooled { pool } else { cap_of(person) });
+        pool -= whole;
+        let mut untaxed = share_of(whole, kept);
+        for at in reached() {
+            let taken = held[at].clamp(0, untaxed);
+            held[at] -= taken;
+            untaxed -= taken;
         }
     }
-    by_source.iter().sum()
+}
+
+/// Where income an exclusion's `source` names is recorded: a distribution is
+/// one from any account, a workplace plan's too.
+fn held_as(source: Source) -> impl Iterator<Item = usize> {
+    let workplace = (source == Source::Distribution).then_some(Source::WorkplaceDistribution);
+    std::iter::once(source)
+        .chain(workplace)
+        .map(|each| each as usize)
 }
