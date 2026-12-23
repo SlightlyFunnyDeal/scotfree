@@ -433,8 +433,9 @@ the year they reach 65, and levy an excise on long-term gains, which
 
 Only states with a table validate: the states without an income tax (`ak`, `fl`,
 `nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `al`, `ar`, `az`, `ca`, `co`,
-`dc`, `de`, `ga`, `ia`, `id`, `il`, `in`, `ks`, `ky`, `la`, `ma`, `md`, `mi`,
-`mo`, `ms`, `nc`, `nd`, `ne`, `ny`, `ok`, `or`, `pa`, `sc`, `wi` and `wv`.
+`ct`, `dc`, `de`, `ga`, `hi`, `ia`, `id`, `il`, `in`, `ks`, `ky`, `la`, `ma`,
+`md`, `me`, `mi`, `mn`, `mo`, `ms`, `mt`, `nc`, `nd`, `ne`, `nj`, `nm`, `ny`,
+`oh`, `ok`, `or`, `pa`, `ri`, `sc`, `ut`, `va`, `vt`, `wi` and `wv`.
 
 A commercial annuity, entered as an `annuity` income, is taxed by every state
 that taxes income; a plan-paid annuity is entered as a `pension`.
@@ -495,6 +496,27 @@ Not modeled:
   income, and its credit for two earners.
 - Wisconsin's married couple and school property tax credits.
 - West Virginia's exclusion for a low income.
+- Connecticut's brackets here take in its exemption, credit and phase-outs, to
+  within 65 dollars; its recapture and property tax credit are left out.
+- Hawaii's tax on part of a pension its owner paid into.
+- Maine's loss of its personal exemption over an income of 341,000.
+- Minnesota's 1% on investment income over 1,000,000, and the first 3% its
+  deduction loses over 244,400.
+- Montana's subtractions for military pay and pensions.
+- New Jersey's limit of 3,000 of earned income on the gains and other income its
+  exclusion reaches, its property tax deduction, and the tax already paid on
+  contributions to an IRA.
+- New Mexico's deduction of 2,500 of gains.
+- Ohio's joint filing credit, up to 650, its retirement income credit, 200, and
+  its school district taxes. Its credit at 65 is one a return, 50 less for a
+  couple both 65 than is given.
+- Rhode Island's exclusions start at full retirement age, which 67 stands in
+  for; its 2026 income limits are derived by the statute's index.
+- Utah's credit against Social Security falls by 2.5 cents a dollar whatever the
+  benefit; here it is lost across the band an average benefit gives.
+- Vermont's minimum tax of 3% over an AGI of 150,000.
+- Virginia's age deduction for a couple of whom one is 65, lost here over the
+  band two have, and its credit for two earners.
 - Washington's deductions from its excise for charitable gifts and the sale of a
   family business, and its income tax over 1,000,000 a year from 2028.
 

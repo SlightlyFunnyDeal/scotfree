@@ -44,6 +44,7 @@ mod states;
 mod states_adjusted;
 mod states_capped;
 mod states_plain;
+mod states_tested;
 mod summary;
 mod tax;
 mod taxes;
