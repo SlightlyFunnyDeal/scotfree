@@ -169,6 +169,8 @@ fn new_mexico_taxes_benefits_past_an_income_and_exempts_a_low_one() {
     // Its schedule at 210,000 and 315,000 taxable.
     assert_eq!(earning("nm", 226_100), 9_748);
     assert_eq!(couple_earning("nm", 2026, 347_200), 14_624);
+    // The low-income exemption whole at 20,000: 1.5% of 1,400.
+    assert_eq!(earning("nm", 20_000), 21);
     let pair = |age| {
         let each = || aged(age, &[(Pension, 22_000)]);
         taken_by("nm", 2026, &[each(), each()], ALONE)
@@ -232,7 +234,11 @@ fn rhode_island_exempts_a_workplace_plan_and_no_ira_to_an_income() {
 
 #[test]
 fn utah_loses_its_credit_and_social_security_s_to_income() {
-    assert_eq!(earning("ut", 60_000), 2_241);
+    // Past 18,696 the credit of 966 falls: 923 of it is left at 22,000.
+    assert_eq!(
+        [18_696, 22_000, 60_000].map(|wages| earning("ut", wages)),
+        [0, 56, 2_241]
+    );
     let retired = |drawn| {
         taken_by(
             "ut",
@@ -279,7 +285,8 @@ fn virginia_s_age_deduction_goes_with_income_and_its_standard_one_in_2030() {
         )
     };
     assert_eq!(retired(64, 60_000, 0), 2_636);
-    // 2,000 of the 12,000 left at 60,000, and none at 62,000.
+    // All 12,000 at 50,000, 2,000 left at 60,000, and none at 62,000.
+    assert_eq!(retired(65, 50_000, 0), 1_325);
     assert_eq!(retired(65, 60_000, 17_000), 2_475);
     assert_eq!(retired(65, 62_000, 0), 2_705);
     let each = || aged(66, &[(Pension, 43_500)]);

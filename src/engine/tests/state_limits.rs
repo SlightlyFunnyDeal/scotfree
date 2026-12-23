@@ -333,7 +333,7 @@ fn a_fixed_amount_is_owed_a_dollar_past_its_bracket_s_floor() {
 /// Every new key, each amount stated once.
 fn every_key() -> String {
     format!(
-        "gains-untaxed = 0.25\ndeduction-phase-out-of = \"all-but-at-65\"\ndeduction-later = [{{ from = 2040, deduction = {{ single = 5000, married-joint = 6000 }} }}]\n{FALLING}\n[gains-brackets]\nsingle = [{{ over = 1000, rate = 0.03, later = [{{ from = 2028, rate = 0.02 }}] }}]\nmarried-joint = [{{ over = 1000, rate = 0.03, unindexed = true }}]\n{CAPPED}less-social-security = true\npooled = true\nfrom-year = 2027\n{CLIFF}\n[[exclusions]]\nsources = [\"workplace-distribution\"]\n\n[exclusions.phase-out.loss.steps]\nsingle = [{{ over = 1000, kept = 0.5 }}]\nmarried-joint = [{{ over = 2000, kept = 0.5 }}]\n"
+        "gains-untaxed = 0.25\ndeduction-phase-out-of = \"all-but-at-65\"\ndeduction-later = [{{ from = 2040, deduction = {{ single = 5000, married-joint = 6000 }} }}]\n{FALLING}\n[gains-brackets]\nsingle = [{{ over = 1000, fixed = 100, rate = 0.03, later = [{{ from = 2028, rate = 0.02 }}] }}]\nmarried-joint = [{{ over = 1000, fixed = 50, rate = 0.03, unindexed = true }}]\n{CAPPED}less-social-security = true\npooled = true\nfrom-year = 2027\n{CLIFF}\n[[exclusions]]\nsources = [\"workplace-distribution\"]\n\n[exclusions.phase-out.loss.steps]\nsingle = [{{ over = 1000, kept = 0.5 }}]\nmarried-joint = [{{ over = 2000, kept = 0.5 }}]\n"
     )
 }
 
@@ -348,14 +348,17 @@ fn what_limits_an_exclusion_is_indexed_unless_the_law_fixes_it() {
         "over = 2438",
         "single = 3657", // what is least left
         "single = 6095", // a deduction still to come
+        "fixed = 122",   // what is owed at a bracket's floor
         "rate = 0.02",   // the rate set for 2028
     ] {
         assert!(later.contains(grown), "{grown}: {later}");
     }
-    assert!(
-        later.contains("over = 1000"),
-        "a fixed gains bracket: {later}"
-    );
+    for held in ["over = 1000", "fixed = 50"] {
+        assert!(
+            later.contains(held),
+            "a fixed gains bracket's {held}: {later}"
+        );
+    }
     let fixed = every_key()
         .replace("less-social-security = true", "unindexed = true")
         .replace(

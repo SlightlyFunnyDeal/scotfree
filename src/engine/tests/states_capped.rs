@@ -98,6 +98,8 @@ fn colorado_cuts_its_deduction_at_300_000_and_grades_its_rates_in_2027() {
 fn delaware_leaves_12_500_untaxed_from_60_gains_with_it() {
     // 24,250 taxable: 962 less a credit of 110.
     assert_eq!(alone("de", 62, Pension, 40_000), 852);
+    // 36,750 taxable at 59: 1,653.13 less one.
+    assert_eq!(alone("de", 59, Pension, 40_000), 1_543);
     // 21,750 taxable: 832 less two.
     assert_eq!(alone("de", 66, Pension, 40_000), 612);
     // 29,250 taxable of 5,000 and 40,000 of gains: 1,236.88 less one.
@@ -114,6 +116,11 @@ fn georgia_leaves_35_000_untaxed_at_62_and_65_000_at_65_gains_with_it() {
     let withdrawn = [(61, 61_000), (62, 60_000), (65, 60_000)];
     let taken = withdrawn.map(|(age, amount)| alone("ga", age, Distribution, amount));
     assert_eq!(taken, [2_295, 499, 0]);
+    // Of wages, 5,000 from 62.
+    assert_eq!(
+        [61, 62].map(|age| alone("ga", age, Wages, 61_000)),
+        [2_295, 2_046]
+    );
     // 70,000, half of it untaxed: 4.99% of 20,000.
     let selling = [aged(62, &[(Pension, 30_000)])];
     assert_eq!(taken_by("ga", 2026, &selling, (40_000, 0)), 998);
@@ -177,7 +184,8 @@ fn michigan_s_maximum_is_a_couple_s_together() {
     let working = [person(1955, 6, &[(Wages, 18_000), (Pension, 5_000)])];
     assert_eq!(taken_by("mi", 2026, &working, (0, 12_000)), 514);
     assert_eq!(alone("mi", 60, Distribution, 80_000), 276);
-    assert_eq!(alone("mi", 58, EarlyDistribution, 80_000), 3_149);
+    let younger = [Pension, EarlyDistribution].map(|source| alone("mi", 58, source, 80_000));
+    assert_eq!(younger, [3_149, 3_149]);
     assert_eq!(couple("mi", 66, [80_000, 80_000]), 552);
     assert_eq!(couple("mi", 66, [160_000, 0]), 552);
 }
@@ -234,10 +242,14 @@ fn south_carolina_keeps_what_65_adds_as_its_deduction_goes() {
     // 15,000 of 65.
     assert_eq!(taken, [843, 452, 3_515]);
     assert_eq!(couple("sc", 66, [45_000, 45_000]), 739);
+    // The whole 15,000 under 40,000: 1.99% of 12,000.
+    assert_eq!(alone("sc", 60, Distribution, 30_000), 239);
 }
 
 #[test]
 fn wisconsin_slides_its_deduction_on_what_it_taxes() {
+    // The whole deduction under 20,120: 3.5% of 5,340.
+    assert_eq!(alone("wi", 64, Pension, 20_000), 187);
     // 528.85 and 4.4% of 35,016.
     assert_eq!(alone("wi", 64, Pension, 60_000), 2_070);
     // The deduction is read at 36,000: 22,996 taxable.

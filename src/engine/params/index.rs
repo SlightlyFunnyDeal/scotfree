@@ -142,6 +142,7 @@ fn scale_brackets<'a>(brackets: impl Iterator<Item = &'a mut Bracket>, factor: f
     for bracket in brackets {
         if !bracket.unindexed {
             bracket.over = scale(bracket.over, factor);
+            bracket.fixed = scale(bracket.fixed, factor);
         }
     }
 }

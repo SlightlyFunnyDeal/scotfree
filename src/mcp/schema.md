@@ -449,9 +449,22 @@ Not modeled:
 
 - Credits other than a state's credit for each person, and what a state adds for
   the blind. Local income taxes, which every county of Indiana and Maryland
-  levies, as New York City and many cities do: add them as an expense. Someone
-  born on January 1 reaches 65 in their birthday's year, where the laws count
-  the year before.
+  levies, as New York City and many cities do, Ohio's among them: add them as an
+  expense. Exemptions for dependents, and itemized deductions. Someone born on
+  January 1 reaches 65 in their birthday's year, where the laws count the year
+  before.
+- State tax on what is paid into an HSA, in California and New Jersey, on a
+  deducted IRA contribution, in Massachusetts and New Jersey, and on what is
+  deferred to a 403(b) in New Jersey: each is left out of the state's income as
+  the federal tax leaves it, so tax is understated.
+- What 65 adds through the federal deduction in the states that start from
+  federal taxable income: Colorado, Missouri, Montana, New Mexico and North
+  Dakota.
+- What a high income owes besides in New York, Connecticut, Maryland, Minnesota
+  and Vermont, listed with each below: tax is understated for the households it
+  reaches.
+- Rate cuts that wait on the state's revenue, in Georgia, Kansas and North
+  Carolina.
 - Oregon's retirement income credit, the 100-dollar bands of its tax table under
   50,000 of taxable income, and its kicker. The early-withdrawal penalties count
   as federal tax in its subtraction.

@@ -75,7 +75,10 @@ fn every_state_has_a_table_whose_brackets_rise_and_whose_shares_are_shares() {
             brackets.married_joint.is_empty(),
             "{code}"
         );
-        let tests = table.exclusions.iter().map(|row| &row.phase_out);
+        let credit = table.exemption_credit.as_ref();
+        let tests = (table.exclusions.iter().map(|row| &row.phase_out))
+            .chain([&table.deduction_phase_out])
+            .chain(credit.map(|credit| &credit.phase_out));
         let steps = tests.flatten().flat_map(|test| match &test.loss {
             IncomeLoss::Band(_) => Vec::new(),
             IncomeLoss::Steps(steps) => [&steps.single[..], &steps.married_joint].concat(),

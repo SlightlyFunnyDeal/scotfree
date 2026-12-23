@@ -100,12 +100,11 @@ pub struct Bracket {
     pub over: Dollars,
     /// Marginal rate.
     pub rate: f64,
-    /// What is owed once taxable income passes `over`, beside the rate, in
-    /// nominal dollars.
+    /// What is owed once taxable income passes `over`, beside the rate.
     #[serde(default, skip_serializing_if = "crate::engine::plan::is_default")]
     pub fixed: Dollars,
-    /// Set where the law fixes `over` in nominal dollars, so that it is not
-    /// inflated past the last known year.
+    /// Set where the law fixes `over` and `fixed` in nominal dollars, so that
+    /// they are not inflated past the last known year.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unindexed: bool,
     /// Rates the law has already set for years after the table's own; the

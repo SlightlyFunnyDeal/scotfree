@@ -347,6 +347,20 @@ fn output_schema(client: &mut McpClient, name: &str) -> Value {
     tool["outputSchema"].clone()
 }
 
+/// The words a closed set's schema allows: its values, or the key each of its
+/// variants is held under.
+fn words_of(set: &Value) -> Vec<String> {
+    let variants = set["oneOf"].as_array().unwrap().iter();
+    let words = variants.flat_map(|variant| {
+        let one = variant.get("const").into_iter();
+        let listed = [&variant["enum"], &variant["required"]].into_iter();
+        one.chain(listed.filter_map(Value::as_array).flatten())
+    });
+    words
+        .map(|word| word.as_str().unwrap().to_owned())
+        .collect()
+}
+
 #[test]
 fn schema_reference_names_every_key_of_a_state_s_table() {
     let text = include_str!("../../src/mcp/schema.md");
@@ -367,6 +381,16 @@ fn schema_reference_names_every_key_of_a_state_s_table() {
         for key in keys.expect("a typed table").keys() {
             let is_named = text.contains(&format!("`{key}`")) || text.contains(&format!(".{key}]"));
             assert!(is_named, "missing {shape} key {key}");
+        }
+    }
+    for closed in ["IncomeLoss", "TestedIncome", "PhasedDeduction"] {
+        let words = words_of(&shapes[closed]);
+        assert!(words.len() > 1, "{closed}: {}", shapes[closed]);
+        for word in words {
+            assert!(
+                text.contains(&format!("`{word}`")),
+                "missing {closed} {word}"
+            );
         }
     }
 }
