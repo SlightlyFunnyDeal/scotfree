@@ -4,6 +4,8 @@ use crate::engine::params::{Inflation, TaxTables};
 use crate::engine::plan::Plan;
 use crate::engine::project::{Projection, project, state_lived_in, validate_plan};
 
+use super::common::tables_without;
+
 const PLAN: &str = r#"
 schema = 1
 
@@ -91,7 +93,7 @@ fn a_state_with_no_table_is_refused_rather_than_taxed_at_nothing() {
         "[[residency]]\ncountry = \"us\"\nstate = \"ca\"\nfrom = { date = 2030-01-01 }\n\n[[residency]]\ncountry = \"us\"\nstate = \"or\"\n",
     );
     assert!(california.validate().is_empty(), "a known place");
-    let issues = validate_plan(&california, &TaxTables::embedded());
+    let issues = validate_plan(&california, &tables_without("ca"));
     assert_eq!(issues.len(), 1, "{issues:?}");
     assert_eq!(issues[0].path, "residency[0].state");
     assert!(issues[0].message.contains("not modeled"), "{issues:?}");
@@ -113,7 +115,6 @@ fn an_override_year_without_states_inherits_them_inflated() {
     let carried = TaxTables::embedded().params_for(2030, &inflation);
     let inherited = tables.params_for(2030, &inflation);
     assert_eq!(inherited.states["or"], carried.states["or"]);
-    assert!(!inherited.states.contains_key("ca"));
     let projected = state_taxes(&project(&plan(OREGON), &tables));
     assert_eq!(projected, state_taxes(&run(OREGON)));
     assert!(projected.iter().all(|&tax| tax > 0));

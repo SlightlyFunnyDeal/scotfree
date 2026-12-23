@@ -64,7 +64,7 @@ fn a_state_taxes_social_security_only_where_it_says_so() {
 }
 
 #[test]
-fn a_state_with_no_income_tax_is_a_table_and_one_not_modeled_is_none() {
+fn a_state_with_no_income_tax_takes_nothing() {
     let params = params_2026();
     let people = [earning(500_000)];
     let income = StateIncome {
@@ -75,7 +75,6 @@ fn a_state_with_no_income_tax_is_a_table_and_one_not_modeled_is_none() {
         let owed = tax::state_tax(&params.states[code], FilingStatus::Single, &income);
         assert_eq!(owed, 0, "{code}");
     }
-    assert!(!params.states.contains_key("ca"));
 }
 
 /// The latest year `data/tax` states Oregon's table in, which later years

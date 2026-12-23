@@ -576,3 +576,229 @@ from-age = 55
 per-person = 40
 at-65 = 20
 unindexed = true
+
+# California: Rev. & Tax. Code 17041, 17043, 17054, 17054.1, 17073.5; Cal.
+# Const. art. XIII, 36(f), whose top rates 2026 Proposition 3 made permanent;
+# 2026 Tax Rate Schedules; FTB Tax News, October 2026. The band is 2025's
+# 252,203 and 504,411 by the year's index, 3.4%, to where 6 dollars for each
+# 2,500 has taken the whole credit. The floor at 1,000,000 is the Behavioral
+# Health Services Tax, 1% more on a couple as on one person, and is statutory.
+[states.ca.deduction]
+single = 5900
+married-joint = 11800
+
+[states.ca.brackets]
+single = [
+  { over = 0, rate = 0.01 },
+  { over = 11456, rate = 0.02 },
+  { over = 27157, rate = 0.04 },
+  { over = 42861, rate = 0.06 },
+  { over = 59498, rate = 0.08 },
+  { over = 75197, rate = 0.093 },
+  { over = 384109, rate = 0.103 },
+  { over = 460927, rate = 0.113 },
+  { over = 768213, rate = 0.123 },
+  { over = 1000000, rate = 0.133, unindexed = true },
+]
+married-joint = [
+  { over = 0, rate = 0.01 },
+  { over = 22912, rate = 0.02 },
+  { over = 54314, rate = 0.04 },
+  { over = 85722, rate = 0.06 },
+  { over = 118996, rate = 0.08 },
+  { over = 150394, rate = 0.093 },
+  { over = 768218, rate = 0.103 },
+  { over = 921854, rate = 0.113 },
+  { over = 1000000, rate = 0.123, unindexed = true },
+  { over = 1536426, rate = 0.133 },
+]
+
+[states.ca.exemption-credit]
+per-person = 158
+at-65 = 158
+at-65-indexed = true
+
+[states.ca.exemption-credit.phase-out.loss.band]
+single = { from = 260778, to = 326611 }
+married-joint = { from = 521561, to = 587394 }
+
+# District of Columbia: D.C. Code 47-1801.04(3A) and (44), 47-1803.02(a)(2)(L),
+# 47-1806.03(a)(11); Office of Tax and Revenue, Notice of Oct. 1, 2026,
+# Tax Changes; Rev. Proc. 2025-32, 4.14(3). Through 2029 the deduction is the
+# District's own, below the federal one, with the federal addition at 65 and no
+# personal exemption. The brackets are statutory and one schedule for all.
+[states.dc]
+deduction-at-65-indexed = true
+deduction-later = [
+  { from = 2030, single = 16100, married-joint = 32200 },
+]
+
+[states.dc.deduction]
+single = 15000
+married-joint = 30000
+
+[states.dc.deduction-at-65]
+single = 2050
+married-joint = 1650
+
+[states.dc.brackets]
+single = [
+  { over = 0, rate = 0.04, unindexed = true },
+  { over = 10000, rate = 0.06, unindexed = true },
+  { over = 40000, rate = 0.065, unindexed = true },
+  { over = 60000, rate = 0.085, unindexed = true },
+  { over = 250000, rate = 0.0925, unindexed = true },
+  { over = 500000, rate = 0.0975, unindexed = true },
+  { over = 1000000, rate = 0.1075, unindexed = true },
+]
+married-joint = [
+  { over = 0, rate = 0.04, unindexed = true },
+  { over = 10000, rate = 0.06, unindexed = true },
+  { over = 40000, rate = 0.065, unindexed = true },
+  { over = 60000, rate = 0.085, unindexed = true },
+  { over = 250000, rate = 0.0925, unindexed = true },
+  { over = 500000, rate = 0.0975, unindexed = true },
+  { over = 1000000, rate = 0.1075, unindexed = true },
+]
+
+# Idaho: Idaho Code 63-3004, 63-3022(j) and (l), 63-3024 as amended through
+# 2026 HB 559; withholding table EPB00744, July 2026; Form 40 instructions,
+# 2025; Rev. Proc. 2025-32, 4.14. The deduction and its addition at 65 are the
+# federal standard ones. The floor is 2025's 4,811 carried to 2026 by the
+# statute's index: 2,500 by the CPI-U of 2025 over that of 1998.
+[states.id]
+deduction-at-65-indexed = true
+
+[states.id.deduction]
+single = 16100
+married-joint = 32200
+
+[states.id.deduction-at-65]
+single = 2050
+married-joint = 1650
+
+[states.id.brackets]
+single = [{ over = 4938, rate = 0.053 }]
+married-joint = [{ over = 9876, rate = 0.053 }]
+
+# Indiana: IC 6-3-1-3.5, 6-3-2-1; Department of Revenue, Tax Chapter for the
+# 2026 filing year; Departmental Notice 1, R48, January 2027; Information
+# Bulletin 26. The deduction is the exemption, one a person and one more at 65,
+# fixed by statute.
+[states.in]
+deduction-unindexed = true
+
+[states.in.deduction]
+single = 1000
+married-joint = 2000
+
+[states.in.deduction-at-65]
+single = 1000
+married-joint = 1000
+
+[states.in.brackets]
+single = [
+  { over = 0, rate = 0.0295, later = [{ from = 2027, rate = 0.029 }] },
+]
+married-joint = [
+  { over = 0, rate = 0.0295, later = [{ from = 2027, rate = 0.029 }] },
+]
+
+# Kansas: K.S.A. 79-32,110(a), 79-32,117(c)(xviii), 79-32,119, 79-32,121 and
+# 79-32,110c; Individual Income Tax booklet, 2026; Notice 26-11. The deduction
+# is the standard deduction and the personal exemption together. All of it is
+# fixed by statute, and a cut to the rates waits on state revenue.
+[states.ks]
+deduction-unindexed = true
+
+[states.ks.deduction]
+single = 12765
+married-joint = 26560
+
+[states.ks.deduction-at-65]
+single = 850
+married-joint = 700
+
+[states.ks.brackets]
+single = [
+  { over = 0, rate = 0.052 },
+  { over = 23000, rate = 0.0558, unindexed = true },
+]
+married-joint = [
+  { over = 0, rate = 0.052 },
+  { over = 46000, rate = 0.0558, unindexed = true },
+]
+
+# Massachusetts: G.L. c. 62, 2(a)(2)(H), 3(B)(b) and 4; Department of Revenue
+# surtax certification of July 20, 2026. The deduction is the personal
+# exemption, at the most the statute lets it reach. The 4% surtax starts at one
+# figure for one person or a couple, and only that figure is indexed.
+[states.ma]
+deduction-unindexed = true
+
+[states.ma.deduction]
+single = 4400
+married-joint = 8800
+
+[states.ma.deduction-at-65]
+single = 700
+married-joint = 700
+
+[states.ma.brackets]
+single = [{ over = 0, rate = 0.05 }, { over = 1107750, rate = 0.09 }]
+married-joint = [{ over = 0, rate = 0.05 }, { over = 1107750, rate = 0.09 }]
+
+# North Carolina: G.S. 105-153.5(a)(1) and (b)(3), 105-153.7(a) as S.L. 2026-41,
+# s. 44.1, amended it. The deduction is fixed by statute, with nothing more at
+# 65. The cuts that wait on revenue start with 2035 and are left out.
+[states.nc]
+deduction-unindexed = true
+
+[states.nc.deduction]
+single = 12750
+married-joint = 25500
+
+[states.nc.brackets]
+single = [
+  { over = 0, rate = 0.0399, later = [
+    { from = 2027, rate = 0.0349 },
+    { from = 2030, rate = 0.0324 },
+    { from = 2033, rate = 0.0299 },
+  ] },
+]
+married-joint = [
+  { over = 0, rate = 0.0399, later = [
+    { from = 2027, rate = 0.0349 },
+    { from = 2030, rate = 0.0324 },
+    { from = 2033, rate = 0.0299 },
+  ] },
+]
+
+# Nebraska: Neb. Rev. Stat. 77-2715.03(2) and (3), 77-2716(14),
+# 77-2716.01(1)(b) and (3); Form 1040N-ES, 2026; Form 1040N, 2026. The two top
+# brackets have one rate from 2026 and are written as one.
+[states.ne]
+deduction-at-65-indexed = true
+
+[states.ne.deduction]
+single = 8850
+married-joint = 17700
+
+[states.ne.deduction-at-65]
+single = 2050
+married-joint = 1700
+
+[states.ne.brackets]
+single = [
+  { over = 0, rate = 0.0246 },
+  { over = 4130, rate = 0.0351 },
+  { over = 24760, rate = 0.0455, later = [{ from = 2027, rate = 0.0399 }] },
+]
+married-joint = [
+  { over = 0, rate = 0.0246 },
+  { over = 8250, rate = 0.0351 },
+  { over = 49530, rate = 0.0455, later = [{ from = 2027, rate = 0.0399 }] },
+]
+
+[states.ne.exemption-credit]
+per-person = 176

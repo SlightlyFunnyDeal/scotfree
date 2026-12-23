@@ -2,9 +2,9 @@
 
 use crate::engine::optimize::{OptimizeOptions, SweptBracket, optimize_conversions};
 use crate::engine::params::{BenefitParams, Inflation, Source, StateParams, TaxParams, TaxTables};
-use crate::engine::plan::{Dollars, Issue, Plan, PlanDate};
+use crate::engine::plan::{Dollars, FilingStatus, Issue, Plan, PlanDate};
 use crate::engine::project::{Action, ContributionNote, Projection, project};
-use crate::engine::tax::{PersonIncome, StateIncome};
+use crate::engine::tax::{self, PersonIncome, StateIncome};
 
 pub const FULL: &str = include_str!("../../../../tests/fixtures/full.toml");
 
@@ -86,11 +86,20 @@ pub fn with_override() -> TaxTables {
 /// The embedded tables with 2026's states restated by `state`: a
 /// `[states.xx]` table and whatever hangs off it, whole in place of its own.
 pub fn tables_with(state: &str) -> TaxTables {
+    let restated: toml::Table = toml::from_str(state).unwrap();
+    let restated = restated["states"].as_table().unwrap().clone();
+    tables_edited(|states| states.extend(restated))
+}
+
+/// The embedded tables with none for `code`.
+pub fn tables_without(code: &str) -> TaxTables {
+    tables_edited(|states| assert!(states.remove(code).is_some(), "{code}"))
+}
+
+fn tables_edited(edit: impl FnOnce(&mut toml::Table)) -> TaxTables {
     let embedded = include_str!("../../../../data/tax/2026.toml");
     let mut table: toml::Table = toml::from_str(embedded).unwrap();
-    let restated: toml::Table = toml::from_str(state).unwrap();
-    let held = table["states"].as_table_mut().unwrap();
-    held.extend(restated["states"].as_table().unwrap().clone());
+    edit(table["states"].as_table_mut().unwrap());
     let mut tables = TaxTables::embedded();
     let text = toml::to_string(&table).unwrap();
     tables.add_source(&text, "test").unwrap();
@@ -126,6 +135,31 @@ pub fn in_year(year: i16, people: &[PersonIncome]) -> StateIncome<'_> {
         federal_tax: 0,
         agi: 0,
     }
+}
+
+/// What `code` takes in `year` of `people`, held at 2026's dollars, who
+/// have `gains` and taxable Social Security of `benefits` beside their own
+/// income.
+pub fn taken_by(
+    code: &str,
+    year: i16,
+    people: &[PersonIncome],
+    (gains, benefits): (Dollars, Dollars),
+) -> Dollars {
+    let params = TaxTables::embedded().params_for(year, &Inflation::constant(0.0));
+    let status = if people.len() == 2 {
+        FilingStatus::MarriedJoint
+    } else {
+        FilingStatus::Single
+    };
+    let own: Dollars = people.iter().map(PersonIncome::total).sum();
+    let income = StateIncome {
+        gains,
+        taxable_social_security: benefits,
+        agi: own + gains + benefits,
+        ..in_year(year, people)
+    };
+    tax::state_tax(&params.states[code], status, &income)
 }
 
 /// A plan's body: a salary of `amount`.

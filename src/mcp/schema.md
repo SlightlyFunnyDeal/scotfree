@@ -432,25 +432,26 @@ the year they reach 65, and levy an excise on long-term gains, which
 `taxes.state` includes.
 
 Only states with a table validate: the states without an income tax (`ak`, `fl`,
-`nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `or`, `il`, `pa`, `ms` and `ia`.
-What each leaves untaxed, from what age, what it adjusts its tax by, and the
-rates its law has set for later years are its table's keys, listed below, which
-the `tax_parameters` tool shows for any year. Illinois's deduction is its
-exemption allowance, one a person; Iowa's is the federal standard deduction,
-since Iowa starts from federal taxable income. Washington has no income tax and
-an excise on long-term gains over a deduction a couple shares; a withdrawal from
-a retirement account is never such a gain. Its 2026 deduction is derived by the
-statute's index until the department publishes it.
+`nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `ca`, `dc`, `ia`, `id`, `il`,
+`in`, `ks`, `ma`, `ms`, `nc`, `ne`, `or` and `pa`. What each leaves untaxed,
+from what age, what it adjusts its tax by, and the rates its law has set for
+later years are its table's keys, listed below, which the `tax_parameters` tool
+shows for any year. Illinois's deduction is its exemption allowance, one a
+person; Iowa's is the federal standard deduction, since Iowa starts from federal
+taxable income. Washington has no income tax and an excise on long-term gains
+over a deduction a couple shares; a withdrawal from a retirement account is
+never such a gain. Its 2026 deduction is derived by the statute's index until
+the department publishes it.
 
 A commercial annuity, entered as an `annuity` income, is taxed by every state
 that taxes income; a plan-paid annuity is entered as a `pension`.
 
 Not modeled:
 
-- Credits other than a state's credit for each person, local taxes, dollar caps
-  and income tests on what a state leaves untaxed, and what a state adds for the
-  blind. Someone born on January 1 reaches 65 in their birthday's year, where
-  the laws count the year before.
+- Credits other than a state's credit for each person, and what a state adds for
+  the blind. Local income taxes, which every Indiana county levies and many
+  cities do: add them as an expense. Someone born on January 1 reaches 65 in
+  their birthday's year, where the laws count the year before.
 - Oregon's retirement income credit, the 100-dollar bands of its tax table under
   50,000 of taxable income, and its kicker. The early-withdrawal penalties count
   as federal tax in its subtraction.
@@ -465,6 +466,15 @@ Not modeled:
 - Iowa's exemption from tax and alternate tax for a low income, its deduction of
   health insurance premiums at 65, and the federal deductions at 65 its base
   takes in.
+- California's disability insurance tax on wages and its own tax on early
+  withdrawals. Its credit is lost evenly, not a step for each 2,500 of income.
+- The District of Columbia's separate filing on one return, usually cheaper for
+  a couple who both have income, and its enhanced deduction for seniors.
+- Idaho's tax of 10 dollars a return and grocery credit.
+- Indiana's extra 500 exempt at 65 under an AGI of 40,000.
+- Massachusetts's deduction of up to 2,000 a person of payroll tax, its higher
+  rate on short-term gains and its low-income limits.
+- Nebraska's tax on early withdrawals.
 - Washington's deductions from its excise for charitable gifts and the sale of a
   family business, and its income tax over 1,000,000 a year from 2028.
 
