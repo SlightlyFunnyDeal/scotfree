@@ -26,6 +26,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The new-plan questions offer every state. "None, federal tax only" is the
   answer that leaves state tax out.
+- In the web app, a residency's state is picked from a list, not typed.
 
 ## [1.2.0] - 2026-12-22
 
