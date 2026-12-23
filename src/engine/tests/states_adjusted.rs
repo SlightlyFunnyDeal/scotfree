@@ -1,4 +1,4 @@
-//! What the modeled states adjust their tax by, each against figures worked
+//! What some states adjust their tax by, each against figures worked
 //! by hand from its 2026 table.
 
 use super::common;

@@ -1,11 +1,11 @@
-//! The modeled states that leave retirement income untaxed, each against
+//! The states that leave retirement income untaxed, each against
 //! figures worked by hand from its 2026 table.
 
 use super::common;
 
-use crate::engine::plan::Dollars;
+use crate::engine::plan::{Dollars, US_STATES};
 
-use common::{cashing_out, living_in, run, salary};
+use common::{cashing_out, living_in, params_2026, run, salary};
 
 /// A pension of 20,000, a conversion of 30,000 out of an IRA, and 10,000
 /// of rent.
@@ -46,6 +46,43 @@ on = { date = 2026-01-01 }
 /// What the state takes in 2026.
 fn state_tax(text: &str) -> Dollars {
     run(text).years[0].taxes.state
+}
+
+#[test]
+fn every_state_has_a_table_whose_brackets_rise_and_whose_shares_are_shares() {
+    let params = params_2026();
+    let mut codes = US_STATES.iter().map(|state| state.0).collect::<Vec<_>>();
+    codes.sort_unstable();
+    assert!(params.states.keys().eq(&codes));
+    for (code, table) in &params.states {
+        let excise = table.gains_excise.iter().map(|excise| &excise.brackets);
+        let gains = table.gains_brackets.iter();
+        let schedules = std::iter::once(&table.brackets).chain(gains);
+        let schedules = schedules.flat_map(|each| [&each.single, &each.married_joint]);
+        for schedule in schedules.chain(excise) {
+            let is_rising = schedule.windows(2).all(|pair| pair[0].over < pair[1].over);
+            assert!(is_rising, "{code}: {schedule:?}");
+            for bracket in schedule {
+                let later = bracket.later.iter().map(|step| step.rate);
+                let mut rates = later.chain([bracket.rate]);
+                assert!(rates.all(|rate| (0.0..0.2).contains(&rate)), "{code}");
+            }
+        }
+        let brackets = &table.brackets;
+        assert_eq!(
+            brackets.single.is_empty(),
+            brackets.married_joint.is_empty(),
+            "{code}"
+        );
+        let shares = table.exclusions.iter().filter_map(|row| row.share);
+        for share in shares.chain([table.gains_untaxed]) {
+            assert!((0.0..=1.0).contains(&share), "{code}");
+        }
+        assert!(
+            table.exclusions.iter().all(|row| !row.sources.is_empty()),
+            "{code}"
+        );
+    }
 }
 
 #[test]

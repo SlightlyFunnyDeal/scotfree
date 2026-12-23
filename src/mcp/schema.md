@@ -431,11 +431,16 @@ deduction or its credit above a federal AGI, add to either for each person from
 the year they reach 65, and levy an excise on long-term gains, which
 `taxes.state` includes.
 
-Only states with a table validate: the states without an income tax (`ak`, `fl`,
-`nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `al`, `ar`, `az`, `ca`, `co`,
-`ct`, `dc`, `de`, `ga`, `hi`, `ia`, `id`, `il`, `in`, `ks`, `ky`, `la`, `ma`,
-`md`, `me`, `mi`, `mn`, `mo`, `ms`, `mt`, `nc`, `nd`, `ne`, `nj`, `nm`, `ny`,
-`oh`, `ok`, `or`, `pa`, `ri`, `sc`, `ut`, `va`, `vt`, `wi` and `wv`.
+Every state and `dc` has a table. Nine tax no income: `ak`, `fl`, `nh`, `nv`,
+`sd`, `tn`, `tx`, `wa` and `wy`. What each other leaves untaxed, from what age
+and to what income, what it adjusts its tax by, and the rates its law has set
+for later years are its table's keys, listed below, which the `tax_parameters`
+tool shows for any year. Several deductions take in an exemption for each
+person, and where a state starts from federal taxable income its deduction is
+the federal standard one. Washington has no income tax and an excise on
+long-term gains over a deduction a couple shares; a withdrawal from a retirement
+account is never such a gain. Its 2026 deduction is derived by the statute's
+index until the department publishes it.
 
 A commercial annuity, entered as an `annuity` income, is taxed by every state
 that taxes income; a plan-paid annuity is entered as a `pension`.
@@ -520,10 +525,10 @@ Not modeled:
 - Washington's deductions from its excise for charitable gifts and the sale of a
   family business, and its income tax over 1,000,000 a year from 2028.
 
-Any other U.S. state is refused at `residency[i].state` until a parameter file
-supplies `[states.xx]` - and a parameter file overriding a year must carry the
-states lived in that year, each with what is left of any rates it schedules; the
-`tax_parameters` tool shows each year's tables. A state's table holds:
+A parameter file overriding a year must carry the states lived in that year,
+each with what is left of any rates it schedules, or the residency is refused at
+`residency[i].state`; the `tax_parameters` tool shows each year's tables. A
+state's table holds:
 
 - `deduction` and `brackets`, each by filing status; a bracket may be
   `unindexed`, may state a `fixed` amount owed once income passes it, and may

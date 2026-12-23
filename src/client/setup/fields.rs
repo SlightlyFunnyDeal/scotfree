@@ -80,9 +80,9 @@ pub const FIELDS: &[FieldSpec] = &[
     FieldSpec::text("partner_birth", "Partner's birth year or date")
         .help("The year your partner was born, or the date.")
         .shown_when(is_joint),
-    FieldSpec::choice("state", "State", Vocabulary::ModeledState)
-        .blank("Another state, federal tax only")
-        .help("The state whose income tax you pay. Only the states listed have tax tables so far.")
+    FieldSpec::choice("state", "State", Vocabulary::UsState)
+        .blank("None, federal tax only")
+        .help("The state whose income tax you pay. Local income taxes are not included.")
         .shown_when(is_answered),
     FieldSpec::flag("has_workplace", "401(k), 403(b) or 457(b)")
         .help("A retirement plan through work.")
