@@ -43,16 +43,19 @@ pub fn unused(
 const EMPTY_ORDER: &str = "needs at least one of its rows picked";
 
 /// The order `parts` make by their places, blanks closed up, or the complaint
-/// where all are blank: an absent order is the schema's default, not none.
+/// where all of a withdrawal order's are blank: absent, that is the schema's
+/// default, not none.
 #[must_use]
 pub fn ordered(
+    vocabulary: Vocabulary,
     parts: impl Iterator<Item = (usize, Option<Value>)>,
 ) -> (Option<Value>, Option<&'static str>) {
     let mut held: Vec<(usize, Value)> = parts
         .filter_map(|(place, value)| Some((place, value?)))
         .collect();
     if held.is_empty() {
-        return (None, Some(EMPTY_ORDER));
+        let is_defaulted = vocabulary == Vocabulary::TreatmentClass;
+        return (None, is_defaulted.then_some(EMPTY_ORDER));
     }
     held.sort_by_key(|(place, _)| *place);
     let order = held.into_iter().map(|(_, value)| value).collect();

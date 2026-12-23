@@ -25,6 +25,8 @@ pub struct PersonIncome {
     by_source: Held,
     /// Their Social Security benefit, taxable or not.
     benefit: Dollars,
+    /// What the year's state leaves out whatever its table says.
+    exempt: Dollars,
 }
 
 impl PersonIncome {
@@ -36,6 +38,7 @@ impl PersonIncome {
             birth,
             by_source: [0; SOURCES],
             benefit: 0,
+            exempt: 0,
         }
     }
 
@@ -50,16 +53,23 @@ impl PersonIncome {
         self.by_source[source as usize] += amount;
     }
 
+    /// Adds `amount` to their income as none of the state's: its tax leaves
+    /// it out, and it fills none of what an exclusion's cap allows.
+    pub fn add_exempt(&mut self, amount: Dollars) {
+        self.exempt += amount;
+    }
+
     /// The Social Security benefit they received, taxable or not.
     #[must_use]
     pub const fn benefit(&self) -> Dollars {
         self.benefit
     }
 
-    /// The income from every source together.
+    /// The income from every source together, what the state leaves out
+    /// with it.
     #[must_use]
     pub fn total(&self) -> Dollars {
-        self.by_source.iter().sum()
+        self.by_source.iter().sum::<Dollars>() + self.exempt
     }
 }
 

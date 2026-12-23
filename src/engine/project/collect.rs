@@ -2,27 +2,23 @@
 //! expenses, Medicare surcharges, cliff costs - touching no balance.
 
 use crate::engine::params::{Source, TaxParams};
-use crate::engine::plan::{Cliff, Dollars, IncomeKind, Plan};
+use crate::engine::plan::{Cliff, Dollars, Income, IncomeKind, Plan};
 use crate::engine::tax::{self, Earnings};
 
 use super::resolve::{self, Resolver};
 use super::year::{Simulation, YearAcc};
-use super::{Taxes, scale};
+use super::{Taxes, residence, scale};
 
 impl Simulation<'_> {
     pub(super) fn collect_income(&mut self, year: i16, params: &TaxParams, acc: &mut YearAcc) {
-        let plan = self.plan;
-        for (i, income) in plan.income.iter().enumerate() {
+        for (i, income) in self.plan.income.iter().enumerate() {
             if !self.item_active(year, income.span()) {
                 continue;
             }
-            let amount = match income.amount {
-                Some(amount) => amount,
-                None => self.derived_benefit(i, year),
-            };
+            let stated = income.amount;
+            let amount = stated.unwrap_or_else(|| self.derived_benefit(i, year));
             let factor = self.income_factor(income, year);
-            let escalated = scale(amount, factor);
-            let nominal = self.social_security_paid(i, year, escalated);
+            let nominal = self.social_security_paid(i, year, scale(amount, factor));
             if nominal <= 0 {
                 continue;
             }
@@ -59,8 +55,20 @@ impl Simulation<'_> {
                     (Source::Other, nominal)
                 }
             };
-            acc.tax(owner, source, taxed);
+            if self.is_state_exempt(income, year) {
+                acc.taxed[owner].add_exempt(taxed);
+            } else {
+                acc.tax(owner, source, taxed);
+            }
         }
+    }
+
+    /// Whether the state lived in through `year` is one `income` names as
+    /// leaving it untaxed.
+    fn is_state_exempt(&self, income: &Income, year: i16) -> bool {
+        !income.state_exempt.is_empty()
+            && residence::state_in(self.plan, &self.resolver, year)
+                .is_some_and(|state| income.state_exempt.iter().any(|code| code == state))
     }
 
     pub(super) fn collect_expenses(&mut self, year: i16, acc: &mut YearAcc) {

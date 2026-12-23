@@ -210,6 +210,12 @@ disability exceptions.
   One that pays into no Social Security - a non-covered public employee's - pays
   Medicare's alone and is not recorded as covered earnings for a computed
   benefit.
+- `state_exempt` (array of up to four state codes, `pension` only) - the states
+  whose income tax leaves this pension out whole, such as `["ny", "pa"]`: New
+  York for a New York State or federal pension. It counts in each year the
+  household lives in one of them, so a move to a state not listed taxes it by
+  that state's table. It stays federal income, and fills no cap on what a state
+  leaves untaxed.
 
 ## [[expenses]]
 

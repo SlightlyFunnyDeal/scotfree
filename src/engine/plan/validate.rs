@@ -5,6 +5,7 @@ use serde::Serialize;
 
 use super::escalation::{ColaAnchor, ColaSpec};
 use super::incomes::{Income, IncomeKind};
+use super::places::US_STATES;
 use super::{AccountKind, TreatmentClass};
 use super::{FilingStatus, Plan, SCHEMA_VERSION, Span};
 
@@ -12,6 +13,8 @@ const MIN_START_YEAR: i16 = 1900;
 const MAX_START_YEAR: i16 = 2200;
 const MIN_INFLATION: f64 = -0.10;
 const MAX_INFLATION: f64 = 0.50;
+/// How many states a form has room to say a pension is untaxed in.
+const MAX_STATES_EXEMPT: usize = 4;
 
 fn is_plausible_rate(rate: f64) -> bool {
     rate.is_finite() && (MIN_INFLATION..=MAX_INFLATION).contains(&rate)
@@ -318,6 +321,30 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// The states said to leave a pension out of their tax.
+    fn check_state_exempt(&mut self, path: &str, income: &Income) {
+        if !income.state_exempt.is_empty() && income.kind != IncomeKind::Pension {
+            self.push(
+                format!("{path}.state_exempt"),
+                "only a pension can name the states that leave it untaxed",
+            );
+        }
+        if income.state_exempt.len() > MAX_STATES_EXEMPT {
+            self.push(
+                format!("{path}.state_exempt"),
+                format!("names at most {MAX_STATES_EXEMPT} states"),
+            );
+        }
+        for (at, code) in income.state_exempt.iter().enumerate() {
+            let place = format!("{path}.state_exempt[{at}]");
+            if !US_STATES.iter().any(|state| state.0 == code) {
+                self.push(place, format!("unknown state `{code}`"));
+            } else if income.state_exempt[..at].contains(code) {
+                self.push(place, format!("`{code}` is listed twice"));
+            }
+        }
+    }
+
     fn check_income(&mut self) {
         for (i, income) in self.plan.income.iter().enumerate() {
             let path = format!("income[{i}]");
@@ -328,6 +355,7 @@ impl<'a> Checker<'a> {
                 );
             }
             self.check_earned(&path, income);
+            self.check_state_exempt(&path, income);
             if income.cola_from == ColaAnchor::Start && !income.kind.can_escalate_from_start() {
                 self.push(
                     format!("{path}.cola_from"),

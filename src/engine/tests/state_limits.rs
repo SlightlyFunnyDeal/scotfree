@@ -455,13 +455,11 @@ fn a_test_of_the_state_s_income_reads_what_its_exclusions_leave() {
         };
         pension - 20_000 + gains / 2 - 10 * owed(&keys, &income)
     };
-    let whole = deducted(120_000, 0);
-    assert_eq!(deducted(100_000, 40_000), whole);
-    assert_eq!(
-        whole - deducted(170_000, 0),
-        (whole - deducted(220_000, 0)) / 2
-    );
-    assert_eq!(deducted(120_000, 100_000), deducted(170_000, 0));
+    assert_eq!(deducted(120_000, 0), 13_000);
+    assert_eq!(deducted(100_000, 40_000), 13_000);
+    assert_eq!(deducted(170_000, 0), 8_000);
+    assert_eq!(deducted(120_000, 100_000), 8_000);
+    assert_eq!(deducted(220_000, 0), 3_000);
 }
 
 #[test]

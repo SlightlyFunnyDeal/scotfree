@@ -113,3 +113,10 @@ fn lowercased_option<'de, D: Deserializer<'de>>(
     let code = Option::<String>::deserialize(deserializer)?;
     Ok(code.map(|code| code.to_ascii_lowercase()))
 }
+
+pub(super) fn lowercased_each<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<String>, D::Error> {
+    let codes = Vec::<String>::deserialize(deserializer)?;
+    Ok(codes.iter().map(|code| code.to_ascii_lowercase()).collect())
+}

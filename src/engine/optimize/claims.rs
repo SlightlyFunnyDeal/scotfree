@@ -231,6 +231,7 @@ pub(super) fn computed_income(owner: &str) -> Income {
         covered: false,
         pretax: None,
         social_security: true,
+        state_exempt: Vec::new(),
     }
 }
 

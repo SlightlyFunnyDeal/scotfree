@@ -149,10 +149,10 @@ impl Entry {
                 parts.insert(back, parse_field(spec.kind, text));
                 lists::listed(parts.clone().into_iter())
             }
-            FieldKind::Order(_, place) => {
+            FieldKind::Order(vocabulary, place) => {
                 let parts = self.lists.entry(spec.key).or_default();
                 parts.insert(place, word(text));
-                lists::ordered(parts.clone().into_iter())
+                lists::ordered(vocabulary, parts.clone().into_iter())
             }
             FieldKind::Choice(_) | FieldKind::Ref(_) => (word(text), None),
             FieldKind::Trigger
@@ -254,6 +254,21 @@ mod tests {
         let trigger = get_path(entry.edit().snapshot(), "trigger").expect("a trigger");
         assert_eq!(trigger.get("age"), Some(&Value::Integer(60)));
         assert!(entry.set_trigger("trigger", "nothing", "1").is_err());
+    }
+
+    #[test]
+    fn the_states_a_pension_is_untaxed_in_may_be_none() {
+        let draft = draft();
+        let mut entry = Entry::open(form_of(DomainId::Income), &draft, None);
+        let key = "state_exempt";
+        entry.set("kind", None, "pension").expect("a kind");
+        entry.set(key, Some(1), "ny").expect("a state");
+        let held = |entry: &Entry| get_path(entry.edit().snapshot(), key).cloned();
+        let new_york = Value::Array(vec![Value::String("ny".to_owned())]);
+        assert_eq!(held(&entry), Some(new_york));
+        entry.set(key, Some(1), "").expect("a blank");
+        assert_eq!(held(&entry), None);
+        assert_eq!(entry.edit().complaint_at(key), None);
     }
 
     #[test]

@@ -243,3 +243,34 @@ fn an_ira_contribution_the_year_s_income_lets_be_deducted_is_taxed_with_deferral
     let taxing = first_year(&covered, Source::Pension, "taxes-deferrals = true");
     assert_eq!(taxing.taxes.state, 6_000);
 }
+
+#[test]
+fn a_pension_is_none_of_the_state_s_while_lived_in_one_it_names() {
+    let pensions = |stated: &str| {
+        let pension = |id: &str, stated: &str| {
+            format!(
+                "\n[[income]]\nid = \"{id}\"\nkind = \"pension\"\nowner = \"me\"\namount = 30000\ncola = false\n{stated}\n"
+            )
+        };
+        let moved =
+            "\n[[residency]]\ncountry = \"us\"\nstate = \"or\"\nfrom = { date = 2027-01-01 }\n";
+        let body = format!(
+            "{}{}{moved}",
+            pension("own", stated),
+            pension("private", "")
+        );
+        plan_from(&living_in("ca", 1980, &body))
+    };
+    let capped = "[states.ca.brackets]\nsingle = [{ over = 0, rate = 0.1 }]\nmarried-joint = [{ over = 0, rate = 0.1 }]\n\n[[states.ca.exclusions]]\nsources = [\"pension\"]\ncap = { single = 20000, married-joint = 20000 }\n";
+    let years = |stated: &str| project(&pensions(stated), &tables_with(capped)).years;
+    let (taxed, exempt) = (years(""), years("state_exempt = [\"pa\", \"ca\"]"));
+    assert_eq!(taxed[0].taxes.state, 4_000);
+    // The other pension keeps the whole cap: 30,000 less 20,000.
+    assert_eq!(exempt[0].taxes.state, 1_000);
+    assert_eq!(exempt[0].taxes.magi, taxed[0].taxes.magi);
+    assert_eq!(exempt[0].taxes.ordinary, taxed[0].taxes.ordinary);
+    assert_eq!(
+        exempt[1].taxes.state, taxed[1].taxes.state,
+        "Oregon taxes it"
+    );
+}

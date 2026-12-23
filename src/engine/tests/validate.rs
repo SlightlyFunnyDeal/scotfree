@@ -420,6 +420,35 @@ fn place_codes_are_read_in_any_case_and_kept_lowercase() {
 }
 
 #[test]
+fn a_pension_names_the_states_that_leave_it_untaxed() {
+    let named = |kind: &str, states: &str| {
+        with(&format!(
+            "[[income]]\nid = \"teacher\"\nkind = \"{kind}\"\nowner = \"me\"\namount = 10\nstate_exempt = {states}\n"
+        ))
+    };
+    let plan = Plan::from_toml_str(&named("pension", "[\"NY\", \"pa\"]")).unwrap();
+    assert_eq!(plan.validate(), []);
+    let saved = plan.to_toml_string().unwrap();
+    assert!(
+        saved.contains("state_exempt = [\n    \"ny\",\n    \"pa\",\n]"),
+        "{saved}"
+    );
+    let place = "income[0].state_exempt";
+    assert_issue(
+        &issues(&named("annuity", "[\"ny\"]")),
+        place,
+        "only a pension",
+    );
+    let second = "income[0].state_exempt[1]";
+    let unknown = issues(&named("pension", "[\"ny\", \"zz\"]"));
+    assert_issue(&unknown, second, "unknown state `zz`");
+    let twice = issues(&named("pension", "[\"ny\", \"NY\"]"));
+    assert_issue(&twice, second, "listed twice");
+    let five = named("pension", "[\"ny\", \"pa\", \"nj\", \"ct\", \"ma\"]");
+    assert_issue(&issues(&five), place, "at most 4");
+}
+
+#[test]
 fn only_social_security_may_leave_out_its_amount() {
     let salary = with(
         r#"
