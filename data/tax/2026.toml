@@ -802,3 +802,678 @@ married-joint = [
 
 [states.ne.exemption-credit]
 per-person = 176
+
+# Alabama: Ala. Code 40-18-15(b)(4) and (c), 40-18-19(a)(6), (8) and (13);
+# Withholding Tax Tables and Instructions, January 2026; Form 40 booklet, 2025.
+# The deduction is the standard deduction and the personal exemption together.
+# The first falls with income to a floor, the second does not. Every amount is
+# statutory.
+[states.al]
+deduction-unindexed = true
+
+[states.al.deduction]
+single = 4500
+married-joint = 11500
+
+[states.al.deduction-at-least]
+single = 4000
+married-joint = 8000
+
+[states.al.deduction-phase-out]
+unindexed = true
+state-income = true
+
+[states.al.deduction-phase-out.loss.band]
+single = { from = 25500, to = 35500 }
+married-joint = { from = 25500, to = 35500 }
+
+[states.al.brackets]
+single = [
+  { over = 0, rate = 0.02, unindexed = true },
+  { over = 500, rate = 0.04, unindexed = true },
+  { over = 3000, rate = 0.05, unindexed = true },
+]
+married-joint = [
+  { over = 0, rate = 0.02, unindexed = true },
+  { over = 1000, rate = 0.04, unindexed = true },
+  { over = 6000, rate = 0.05, unindexed = true },
+]
+
+[[states.al.exclusions]]
+sources = ["pension"]
+
+[[states.al.exclusions]]
+sources = ["distribution", "conversion"]
+from-age = 65
+cap = { single = 6000, married-joint = 6000 }
+unindexed = true
+
+[states.al.federal-tax-subtraction]
+
+# Arkansas: Ark. Code 26-51-201(a)(4) as Act 1 of the First Extraordinary
+# Session of 2026 enacted it, 26-51-307(a), 26-51-404(b)(7), 26-51-430(b),
+# 26-51-815(b); Withholding Tax Formula, 2026. Over 94,700 the act charges a
+# second table, 2% to 4,700 and 3.7% above, phased in by 97,600: the bracket at
+# 13.6% is that. One table serves every filing status.
+[states.ar]
+gains-untaxed = 0.5
+
+[states.ar.deduction]
+single = 2470
+married-joint = 4940
+
+[states.ar.brackets]
+single = [
+  { over = 5600, rate = 0.02 },
+  { over = 11200, rate = 0.03 },
+  { over = 16000, rate = 0.034 },
+  { over = 26400, rate = 0.037 },
+  { over = 94700, rate = 0.136 },
+  { over = 97600, rate = 0.037 },
+]
+married-joint = [
+  { over = 5600, rate = 0.02 },
+  { over = 11200, rate = 0.03 },
+  { over = 16000, rate = 0.034 },
+  { over = 26400, rate = 0.037 },
+  { over = 94700, rate = 0.136 },
+  { over = 97600, rate = 0.037 },
+]
+
+[[states.ar.exclusions]]
+sources = ["pension", "distribution"]
+cap = { single = 6000, married-joint = 6000 }
+unindexed = true
+
+[states.ar.exemption-credit]
+per-person = 29
+
+# Arizona: A.R.S. 43-1011, 43-1022(10) and (22), 43-1023(E), 43-1041 as Laws
+# 2026, ch. 140 amended it; Form 140 instructions, 2026. The deduction is
+# indexed as the federal one is, and equals it. A quarter of a long-term gain on
+# an asset acquired after 2011 is subtracted: every gain is taken as one.
+[states.az]
+gains-untaxed = 0.25
+
+[states.az.deduction]
+single = 16100
+married-joint = 32200
+
+[states.az.deduction-at-65]
+single = 2100
+married-joint = 2100
+
+[states.az.brackets]
+single = [{ over = 0, rate = 0.025 }]
+married-joint = [{ over = 0, rate = 0.025 }]
+
+# Colorado: C.R.S. 39-22-104(1.7)(c), (1.8), (3)(p.7) and (4)(f)(III), as HB
+# 24-1142, HB 25-1274 (Proposition MM) and Amendment 87 left them; 1 CCR 201-2,
+# Rule 39-22-104(4)(f). Colorado starts from federal taxable income, so the
+# deduction is the federal standard one, and a later year's table restates it
+# beside its own. An AGI of 300,000 leaves 1,000 of it, 2,000 joint. One cap
+# covers Social Security and pensions, Social Security first.
+[states.co]
+taxes-social-security = true
+
+[states.co.deduction]
+single = 16100
+married-joint = 32200
+
+[states.co.deduction-at-least]
+single = 1000
+married-joint = 2000
+
+[states.co.deduction-phase-out]
+unindexed = true
+
+[states.co.deduction-phase-out.loss.band]
+single = { from = 299999, to = 299999 }
+married-joint = { from = 299999, to = 299999 }
+
+[states.co.brackets]
+single = [
+  { over = 0, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.037 },
+  ] },
+  { over = 25000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.042 },
+  ] },
+  { over = 100000, rate = 0.044, unindexed = true },
+  { over = 500000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.074 },
+  ] },
+  { over = 750000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.079 },
+  ] },
+  { over = 1000000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.084 },
+  ] },
+]
+married-joint = [
+  { over = 0, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.037 },
+  ] },
+  { over = 25000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.042 },
+  ] },
+  { over = 100000, rate = 0.044, unindexed = true },
+  { over = 500000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.074 },
+  ] },
+  { over = 750000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.079 },
+  ] },
+  { over = 1000000, rate = 0.044, unindexed = true, later = [
+    { from = 2027, rate = 0.084 },
+  ] },
+]
+
+[[states.co.exclusions]]
+sources = ["social-security", "pension", "distribution", "conversion"]
+from-age = 55
+cap = { single = 20000, married-joint = 20000 }
+unindexed = true
+
+[[states.co.exclusions]]
+sources = ["social-security", "pension", "distribution", "conversion"]
+from-age = 65
+cap = { single = 4000, married-joint = 4000 }
+unindexed = true
+
+[[states.co.exclusions]]
+sources = ["social-security"]
+from-age = 65
+
+[[states.co.exclusions]]
+sources = ["social-security"]
+from-age = 55
+
+[states.co.exclusions.phase-out]
+unindexed = true
+
+[states.co.exclusions.phase-out.loss.steps]
+single = [{ over = 75000, kept = 0 }]
+married-joint = [{ over = 95000, kept = 0 }]
+
+# Delaware: 30 Del. C. 1102(a)(14), 1106(b)(3) and (4), 1108, 1110, as 85 Del.
+# Laws, c. 426 left them. Every amount is statutory. The second personal credit
+# is given from 60, and stands here at 65. Under 60 a pension's first 2,000 is
+# untaxed, which is left out.
+[states.de]
+deduction-unindexed = true
+
+[states.de.deduction]
+single = 3250
+married-joint = 6500
+
+[states.de.deduction-at-65]
+single = 2500
+married-joint = 2500
+
+[states.de.brackets]
+single = [
+  { over = 2000, rate = 0.022, unindexed = true },
+  { over = 5000, rate = 0.039, unindexed = true },
+  { over = 10000, rate = 0.048, unindexed = true },
+  { over = 20000, rate = 0.052, unindexed = true },
+  { over = 25000, rate = 0.0555, unindexed = true },
+  { over = 60000, rate = 0.066, unindexed = true },
+]
+married-joint = [
+  { over = 2000, rate = 0.022, unindexed = true },
+  { over = 5000, rate = 0.039, unindexed = true },
+  { over = 10000, rate = 0.048, unindexed = true },
+  { over = 20000, rate = 0.052, unindexed = true },
+  { over = 25000, rate = 0.0555, unindexed = true },
+  { over = 60000, rate = 0.066, unindexed = true },
+]
+
+[[states.de.exclusions]]
+sources = ["pension", "distribution", "conversion", "other", "gains"]
+from-age = 60
+cap = { single = 12500, married-joint = 12500 }
+unindexed = true
+
+[states.de.exemption-credit]
+per-person = 110
+at-65 = 110
+unindexed = true
+
+# Georgia: O.C.G.A. 48-7-20(a.1) and 48-7-27(a)(1) and (5), as 2026 HB 463
+# amended them; Employer's Tax Guide, June 2026; IT-511, 2025. Every amount is
+# statutory. The rate falls and the deduction rises from 2027 only in years the
+# state's revenue allows. The exclusion is 35,000, 65,000 from 65 and 70,000 at
+# that age from 2027: each row is what the next one adds.
+[states.ga]
+deduction-unindexed = true
+
+[states.ga.deduction]
+single = 15000
+married-joint = 30000
+
+[states.ga.brackets]
+single = [{ over = 0, rate = 0.0499 }]
+married-joint = [{ over = 0, rate = 0.0499 }]
+
+[[states.ga.exclusions]]
+sources = ["wages"]
+from-age = 62
+cap = { single = 5000, married-joint = 5000 }
+unindexed = true
+
+[[states.ga.exclusions]]
+sources = ["pension", "distribution", "conversion", "other", "gains"]
+from-age = 62
+cap = { single = 35000, married-joint = 35000 }
+unindexed = true
+
+[[states.ga.exclusions]]
+sources = ["pension", "distribution", "conversion", "other", "gains"]
+from-age = 65
+cap = { single = 30000, married-joint = 30000 }
+unindexed = true
+
+[[states.ga.exclusions]]
+sources = ["pension", "distribution", "conversion", "other", "gains"]
+from-age = 65
+from-year = 2027
+cap = { single = 5000, married-joint = 5000 }
+unindexed = true
+
+# Kentucky: KRS 141.019(1)(e) and (g), 141.020(2) and (3)(a)4, 141.081(2);
+# Withholding Tax Formula 42A003 (TCF), 2026; Form 740 instructions, 2025. The
+# deduction is one for each spouse, as a couple filing separately on the
+# combined return takes it. The exclusion and the credit are statutory.
+[states.ky.deduction]
+single = 3360
+married-joint = 6720
+
+[states.ky.brackets]
+single = [{ over = 0, rate = 0.035 }]
+married-joint = [{ over = 0, rate = 0.035 }]
+
+[[states.ky.exclusions]]
+sources = ["pension", "distribution", "early-distribution", "conversion"]
+cap = { single = 31110, married-joint = 31110 }
+unindexed = true
+
+[states.ky.exemption-credit]
+per-person = 0
+at-65 = 40
+unindexed = true
+
+# Louisiana: La. R.S. 47:32(A), 47:44.1(A), 47:294; Revenue Information
+# Bulletin 26-019; IT-540 instructions, 2025. The withholding tables use an
+# earlier estimate of the deduction, 12,875.
+[states.la.deduction]
+single = 12838
+married-joint = 25676
+
+[states.la.brackets]
+single = [{ over = 0, rate = 0.03 }]
+married-joint = [{ over = 0, rate = 0.03 }]
+
+[[states.la.exclusions]]
+sources = ["pension", "distribution", "conversion"]
+from-age = 65
+cap = { single = 12324, married-joint = 12324 }
+
+# Maryland: Tax-General 10-105(a), 10-209, 10-211, 10-217 and 10-754; Employer
+# Withholding Guide, 2026; the Comptroller's pension exclusion guidance;
+# resident booklet, 2025. The deduction is the standard one, indexed, and 3,200
+# an exemption, which is fixed and lost in steps. A couple's standard deduction,
+# 6,850, is derived by the statute's index, the federal cost-of-living
+# adjustment.
+[states.md]
+deduction-at-65-kept = true
+
+[states.md.deduction]
+single = 6600
+married-joint = 13250
+
+[states.md.deduction-at-65]
+single = 1000
+married-joint = 1000
+
+[states.md.deduction-at-least]
+single = 3400
+married-joint = 6850
+
+[states.md.deduction-phase-out]
+unindexed = true
+
+[states.md.deduction-phase-out.loss.steps]
+single = [
+  { over = 100000, kept = 0.5 },
+  { over = 125000, kept = 0.25 },
+  { over = 150000, kept = 0 },
+]
+married-joint = [
+  { over = 150000, kept = 0.5 },
+  { over = 175000, kept = 0.25 },
+  { over = 200000, kept = 0 },
+]
+
+[states.md.brackets]
+single = [
+  { over = 0, rate = 0.02, unindexed = true },
+  { over = 1000, rate = 0.03, unindexed = true },
+  { over = 2000, rate = 0.04, unindexed = true },
+  { over = 3000, rate = 0.0475, unindexed = true },
+  { over = 100000, rate = 0.05, unindexed = true },
+  { over = 125000, rate = 0.0525, unindexed = true },
+  { over = 150000, rate = 0.055, unindexed = true },
+  { over = 250000, rate = 0.0575, unindexed = true },
+  { over = 500000, rate = 0.0625, unindexed = true },
+  { over = 1000000, rate = 0.065, unindexed = true },
+]
+married-joint = [
+  { over = 0, rate = 0.02, unindexed = true },
+  { over = 1000, rate = 0.03, unindexed = true },
+  { over = 2000, rate = 0.04, unindexed = true },
+  { over = 3000, rate = 0.0475, unindexed = true },
+  { over = 150000, rate = 0.05, unindexed = true },
+  { over = 175000, rate = 0.0525, unindexed = true },
+  { over = 225000, rate = 0.055, unindexed = true },
+  { over = 300000, rate = 0.0575, unindexed = true },
+  { over = 600000, rate = 0.0625, unindexed = true },
+  { over = 1200000, rate = 0.065, unindexed = true },
+]
+
+[[states.md.exclusions]]
+sources = ["pension", "workplace-distribution"]
+from-age = 65
+cap = { single = 40600, married-joint = 40600 }
+less-social-security = true
+
+[states.md.exemption-credit]
+per-person = 0
+at-65 = 1000
+unindexed = true
+
+[states.md.exemption-credit.until-agi]
+single = 100000
+married-joint = 150000
+
+# Michigan: MCL 206.30(1)(f), (2), (8) and (10)(d), 206.51; Revenue
+# Administrative Bulletins 2026-1 and 2017-21; Withholding Tax Guide 446, 2026.
+# The deduction is the personal exemption, one a person. The maximum is one for
+# the return, twice a single one for a couple.
+[states.mi.deduction]
+single = 5900
+married-joint = 11800
+
+[states.mi.brackets]
+single = [{ over = 0, rate = 0.0425 }]
+married-joint = [{ over = 0, rate = 0.0425 }]
+
+[[states.mi.exclusions]]
+sources = ["pension", "distribution", "conversion"]
+from-age = 59.5
+cap = { single = 67610, married-joint = 67610 }
+pooled = true
+
+# Missouri: RSMo 143.011, 143.121.3(14)(a), 143.124, 143.125, 143.131; Form
+# MO-1040 instructions and Form MO-A, 2026. The deduction is the federal
+# standard one, and a later year's table restates it beside its own. Spouses are
+# taxed apart, each on the schedule, so a couple's floors are doubled.
+[states.mo]
+gains-untaxed = 1.0
+
+[states.mo.deduction]
+single = 16100
+married-joint = 32200
+
+[states.mo.brackets]
+single = [
+  { over = 1348, rate = 0.02 },
+  { over = 2696, rate = 0.025 },
+  { over = 4044, rate = 0.03 },
+  { over = 5392, rate = 0.035 },
+  { over = 6740, rate = 0.04 },
+  { over = 8088, rate = 0.045 },
+  { over = 9436, rate = 0.047 },
+]
+married-joint = [
+  { over = 2696, rate = 0.02 },
+  { over = 5392, rate = 0.025 },
+  { over = 8088, rate = 0.03 },
+  { over = 10784, rate = 0.035 },
+  { over = 13480, rate = 0.04 },
+  { over = 16176, rate = 0.045 },
+  { over = 18872, rate = 0.047 },
+]
+
+[[states.mo.exclusions]]
+sources = ["pension", "distribution", "early-distribution", "conversion"]
+cap = { single = 6000, married-joint = 6000 }
+unindexed = true
+
+[states.mo.exclusions.phase-out]
+less-social-security = true
+unindexed = true
+
+[states.mo.exclusions.phase-out.loss.band]
+single = { from = 25000, to = 31000 }
+married-joint = { from = 32000, to = 44000 }
+
+# North Dakota: N.D.C.C. 57-38-30.3(1)(g), (2)(d) and (2)(s); Form ND-1ES,
+# 2026. North Dakota starts from federal taxable income, so the deduction is
+# the federal standard one, and a later year's table restates it beside its
+# own.
+[states.nd]
+gains-untaxed = 0.4
+
+[states.nd.deduction]
+single = 16100
+married-joint = 32200
+
+[states.nd.brackets]
+single = [
+  { over = 49575, rate = 0.0195 },
+  { over = 250400, rate = 0.025 },
+]
+married-joint = [
+  { over = 82800, rate = 0.0195 },
+  { over = 304850, rate = 0.025 },
+]
+
+# New York: Tax Law 601(a)(1)(B) and (c)(1)(B), clauses (vii) to (ix), as
+# L. 2025, ch. 59, Part A amended them, and 612(c)(3-a); IT-2105-I, 2026;
+# IT-201-I, 2025; TSB-M-98(7)I. There is no exemption for a taxpayer or spouse.
+# Every figure is statutory, and the rates over 1,077,550 and 2,155,350 lapse
+# after 2032.
+[states.ny]
+deduction-unindexed = true
+
+[states.ny.deduction]
+single = 8000
+married-joint = 16050
+
+[states.ny.brackets]
+single = [
+  { over = 0, rate = 0.039, unindexed = true, later = [{ from = 2027, rate = 0.038 }] },
+  { over = 8500, rate = 0.044, unindexed = true, later = [{ from = 2027, rate = 0.043 }] },
+  { over = 11700, rate = 0.0515, unindexed = true, later = [{ from = 2027, rate = 0.0505 }] },
+  { over = 13900, rate = 0.054, unindexed = true, later = [{ from = 2027, rate = 0.053 }] },
+  { over = 80650, rate = 0.059, unindexed = true, later = [{ from = 2027, rate = 0.058 }] },
+  { over = 215400, rate = 0.0685, unindexed = true },
+  { over = 1077550, rate = 0.0965, unindexed = true, later = [{ from = 2033, rate = 0.0882 }] },
+  { over = 5000000, rate = 0.103, unindexed = true, later = [{ from = 2033, rate = 0.0882 }] },
+  { over = 25000000, rate = 0.109, unindexed = true, later = [{ from = 2033, rate = 0.0882 }] },
+]
+married-joint = [
+  { over = 0, rate = 0.039, unindexed = true, later = [{ from = 2027, rate = 0.038 }] },
+  { over = 17150, rate = 0.044, unindexed = true, later = [{ from = 2027, rate = 0.043 }] },
+  { over = 23600, rate = 0.0515, unindexed = true, later = [{ from = 2027, rate = 0.0505 }] },
+  { over = 27900, rate = 0.054, unindexed = true, later = [{ from = 2027, rate = 0.053 }] },
+  { over = 161550, rate = 0.059, unindexed = true, later = [{ from = 2027, rate = 0.058 }] },
+  { over = 323200, rate = 0.0685, unindexed = true },
+  { over = 2155350, rate = 0.0965, unindexed = true, later = [{ from = 2033, rate = 0.0882 }] },
+  { over = 5000000, rate = 0.103, unindexed = true, later = [{ from = 2033, rate = 0.0882 }] },
+  { over = 25000000, rate = 0.109, unindexed = true, later = [{ from = 2033, rate = 0.0882 }] },
+]
+
+[[states.ny.exclusions]]
+sources = ["pension", "distribution", "conversion"]
+from-age = 59.5
+cap = { single = 20000, married-joint = 20000 }
+unindexed = true
+
+# Oklahoma: 68 O.S. 2355(D) as 2025 HB 2764 rewrote it, 2358(E)(1), (2) and
+# (13); OAC 710:50-15-49; Form 511 packet, 2026. The deduction is the standard
+# deduction and an exemption of 1,000 a person. Every figure is statutory.
+[states.ok]
+deduction-unindexed = true
+
+[states.ok.deduction]
+single = 7350
+married-joint = 14700
+
+[states.ok.brackets]
+single = [
+  { over = 3750, rate = 0.025, unindexed = true },
+  { over = 4900, rate = 0.035, unindexed = true },
+  { over = 7200, rate = 0.045, unindexed = true },
+]
+married-joint = [
+  { over = 7500, rate = 0.025, unindexed = true },
+  { over = 9800, rate = 0.035, unindexed = true },
+  { over = 14400, rate = 0.045, unindexed = true },
+]
+
+[[states.ok.exclusions]]
+sources = ["pension", "distribution", "early-distribution", "conversion"]
+cap = { single = 10000, married-joint = 10000 }
+unindexed = true
+
+# South Carolina: S.C. Code 12-6-510(C), 12-6-520, 12-6-1140(15), 12-6-1150 and
+# 12-6-1170, as Act 110 of 2026 amended the first and third; Information Letter
+# 26-20; Schedule ADJ, 2026. The deduction is the income adjusted one, fixed
+# with its incomes by statute. What 65 allows is 15,000 a person in all, which
+# the retirement deduction counts toward: 65 adds the 12,000 between them.
+[states.sc]
+deduction-unindexed = true
+deduction-at-65-kept = true
+gains-untaxed = 0.44
+
+[states.sc.deduction]
+single = 15000
+married-joint = 30000
+
+[states.sc.deduction-at-65]
+single = 12000
+married-joint = 12000
+
+[states.sc.deduction-phase-out]
+unindexed = true
+
+[states.sc.deduction-phase-out.loss.band]
+single = { from = 40000, to = 95000 }
+married-joint = { from = 80000, to = 190000 }
+
+[states.sc.brackets]
+single = [{ over = 0, rate = 0.0199 }, { over = 30000, rate = 0.0521 }]
+married-joint = [{ over = 0, rate = 0.0199 }, { over = 30000, rate = 0.0521 }]
+
+[[states.sc.exclusions]]
+sources = ["pension", "distribution", "conversion"]
+cap = { single = 3000, married-joint = 3000 }
+unindexed = true
+
+# Wisconsin: Wis. Stat. 71.05(6)(b)9., 54. and 54m., 71.05(22)(dp) and (dt),
+# 71.05(23)(b), 71.06(1r), (2)(k) and (2e)(bm); Form 1-ES instructions, 2026.
+# The deduction is the sliding standard deduction with a 700 exemption a
+# person, which is the floor it slides to on Wisconsin's own income; 65 adds 250
+# to the exemption.
+[states.wi]
+deduction-at-65-kept = true
+gains-untaxed = 0.3
+
+[states.wi.deduction]
+single = 14660
+married-joint = 27240
+
+[states.wi.deduction-at-65]
+single = 250
+married-joint = 250
+
+[states.wi.deduction-at-least]
+single = 700
+married-joint = 1400
+
+[states.wi.deduction-phase-out]
+state-income = true
+
+[states.wi.deduction-phase-out.loss.band]
+single = { from = 20120, to = 136453 }
+married-joint = { from = 29040, to = 159690 }
+
+[states.wi.brackets]
+single = [
+  { over = 0, rate = 0.035 },
+  { over = 15110, rate = 0.044 },
+  { over = 51950, rate = 0.053 },
+  { over = 332720, rate = 0.0765 },
+]
+married-joint = [
+  { over = 0, rate = 0.035 },
+  { over = 20150, rate = 0.044 },
+  { over = 69260, rate = 0.053 },
+  { over = 443630, rate = 0.0765 },
+]
+
+[[states.wi.exclusions]]
+sources = ["pension", "distribution", "early-distribution", "conversion"]
+from-age = 67
+cap = { single = 24000, married-joint = 24000 }
+pooled = true
+unindexed = true
+
+# West Virginia: W. Va. Code 11-21-4j as 2026 SB 392 enacted it, 11-21-12(c)(8)
+# and (9), 11-21-16; IT-140 instructions, 2025. The deduction is the personal
+# exemption, one a person; there is no standard deduction. From 65 the first
+# 8,000 of any income is untaxed, and Social Security, all of it untaxed from
+# 2026, counts toward it first.
+[states.wv]
+taxes-social-security = true
+deduction-unindexed = true
+
+[states.wv.deduction]
+single = 2000
+married-joint = 4000
+
+[states.wv.brackets]
+single = [
+  { over = 0, rate = 0.0211, unindexed = true },
+  { over = 10000, rate = 0.0281, unindexed = true },
+  { over = 25000, rate = 0.0316, unindexed = true },
+  { over = 40000, rate = 0.0422, unindexed = true },
+  { over = 60000, rate = 0.0458, unindexed = true },
+]
+married-joint = [
+  { over = 0, rate = 0.0211, unindexed = true },
+  { over = 10000, rate = 0.0281, unindexed = true },
+  { over = 25000, rate = 0.0316, unindexed = true },
+  { over = 40000, rate = 0.0422, unindexed = true },
+  { over = 60000, rate = 0.0458, unindexed = true },
+]
+
+[[states.wv.exclusions]]
+sources = [
+  "social-security",
+  "pension",
+  "distribution",
+  "early-distribution",
+  "conversion",
+  "wages",
+  "other",
+  "gains",
+]
+from-age = 65
+cap = { single = 8000, married-joint = 8000 }
+unindexed = true
+
+[[states.wv.exclusions]]
+sources = ["social-security"]

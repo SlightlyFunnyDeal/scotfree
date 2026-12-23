@@ -432,16 +432,9 @@ the year they reach 65, and levy an excise on long-term gains, which
 `taxes.state` includes.
 
 Only states with a table validate: the states without an income tax (`ak`, `fl`,
-`nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `ca`, `dc`, `ia`, `id`, `il`,
-`in`, `ks`, `ma`, `ms`, `nc`, `ne`, `or` and `pa`. What each leaves untaxed,
-from what age, what it adjusts its tax by, and the rates its law has set for
-later years are its table's keys, listed below, which the `tax_parameters` tool
-shows for any year. Illinois's deduction is its exemption allowance, one a
-person; Iowa's is the federal standard deduction, since Iowa starts from federal
-taxable income. Washington has no income tax and an excise on long-term gains
-over a deduction a couple shares; a withdrawal from a retirement account is
-never such a gain. Its 2026 deduction is derived by the statute's index until
-the department publishes it.
+`nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `al`, `ar`, `az`, `ca`, `co`,
+`dc`, `de`, `ga`, `ia`, `id`, `il`, `in`, `ks`, `ky`, `la`, `ma`, `md`, `mi`,
+`mo`, `ms`, `nc`, `nd`, `ne`, `ny`, `ok`, `or`, `pa`, `sc`, `wi` and `wv`.
 
 A commercial annuity, entered as an `annuity` income, is taxed by every state
 that taxes income; a plan-paid annuity is entered as a `pension`.
@@ -449,9 +442,10 @@ that taxes income; a plan-paid annuity is entered as a `pension`.
 Not modeled:
 
 - Credits other than a state's credit for each person, and what a state adds for
-  the blind. Local income taxes, which every Indiana county levies and many
-  cities do: add them as an expense. Someone born on January 1 reaches 65 in
-  their birthday's year, where the laws count the year before.
+  the blind. Local income taxes, which every county of Indiana and Maryland
+  levies, as New York City and many cities do: add them as an expense. Someone
+  born on January 1 reaches 65 in their birthday's year, where the laws count
+  the year before.
 - Oregon's retirement income credit, the 100-dollar bands of its tax table under
   50,000 of taxable income, and its kicker. The early-withdrawal penalties count
   as federal tax in its subtraction.
@@ -475,6 +469,32 @@ Not modeled:
 - Massachusetts's deduction of up to 2,000 a person of payroll tax, its higher
   rate on short-term gains and its low-income limits.
 - Nebraska's tax on early withdrawals.
+- Arkansas's credit at 65 for someone with no retirement income to exempt; its
+  2026 brackets are the act's, before the index the state may still apply.
+- Arizona's deduction for seniors, worth up to 150 dollars a person through
+  2028, and its full tax on gains from what was bought before 2012.
+- Colorado's 2027 rates are the ones voted in 2026, which are being contested in
+  court.
+- Delaware's 2,000 of a pension under 60, its second credit from 60 to 64, which
+  starts at 65 here, and the years of residence its exclusion asks of someone
+  who moves there.
+- Georgia counts up to 5,000 of wages inside its retirement exclusion; here they
+  are beside it.
+- Kentucky's credit for a low income.
+- Maryland's 2% on gains over an AGI of 350,000, and its credit for a couple
+  both 65, 1,750 where two of 1,000 are given.
+- Michigan's choice from 67 of deducting 20,000 a person of any income in place
+  of retirement income, and its tax on 457(b) and unmatched 401(k) withdrawals.
+- Missouri's subtraction of part of the federal tax. Its spouses are taxed as
+  though they had even incomes.
+- North Dakota's 40% off qualified dividends.
+- New York's recapture, which takes back the lower brackets' benefit over an AGI
+  of 107,650. A lump sum counts toward its 20,000 as a periodic payment does.
+- Oklahoma's extra 1,000 at 65 for a low income.
+- South Carolina's full 15,000 at 65 for someone with under 3,000 of retirement
+  income, and its credit for two earners.
+- Wisconsin's married couple and school property tax credits.
+- West Virginia's exclusion for a low income.
 - Washington's deductions from its excise for charitable gifts and the sale of a
   family business, and its income tax over 1,000,000 a year from 2028.
 
