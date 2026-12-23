@@ -452,7 +452,7 @@ fn the_state_named_is_where_the_plan_is_taxed_from_its_start() {
     let nowhere = generated(FilingStatus::Single, LifeStage::Working, "");
     assert!(
         nowhere.residency.is_empty(),
-        "another state is taxed federally alone"
+        "no state is taxed federally alone"
     );
 }
 

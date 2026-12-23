@@ -64,7 +64,7 @@ pub(super) fn check_modeled_states(plan: &Plan, tables: &TaxTables) -> Vec<Issue
         let Some(state) = taxing_state(residency) else {
             continue;
         };
-        let params = tables.params_for(year, &inflation);
+        let params = tables.params_in(year, &inflation, Some(state));
         let path = format!("residency[{at}].state");
         if params.states.contains_key(state) || issues.iter().any(|issue| issue.path == path) {
             continue;

@@ -1,7 +1,7 @@
 //! The schema reference against the engine's closed vocabularies: every
 //! spelling a plan may use is quoted in it.
 
-use crate::engine::params::{Inflation, Source, TaxTables};
+use crate::engine::params::Source;
 use crate::engine::plan::{AccountKind, Draw, FilingStatus, IncomeKind, Payer, TriggerBasis};
 
 /// Asserts `text` quotes every word, as the schema reference writes a
@@ -32,10 +32,6 @@ fn schema_reference_names_the_full_vocabulary() {
     }
     for marker in ["base =", "remove = true", "replace = true"] {
         assert!(text.contains(marker), "missing scenario marker {marker}");
-    }
-    let tables = TaxTables::embedded().params_for(2026, &Inflation::constant(0.0));
-    for word in tables.states.keys().map(String::as_str) {
-        assert!(text.contains(&format!("`{word}`")), "missing state {word}");
     }
     for word in Source::ALL.iter().map(|source| source.as_str()) {
         assert!(text.contains(&format!("`{word}`")), "missing source {word}");

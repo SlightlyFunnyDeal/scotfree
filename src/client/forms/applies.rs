@@ -71,6 +71,12 @@ pub(crate) fn is_salary(item: &Table) -> bool {
     kind_of(item) == Some(IncomeKind::Salary)
 }
 
+/// Whether the income is a pension.
+#[must_use]
+pub(crate) fn is_pension(item: &Table) -> bool {
+    kind_of(item) == Some(IncomeKind::Pension)
+}
+
 /// Whether the income may state its amount as its first year's.
 #[must_use]
 pub(crate) fn can_grow_from_its_start(item: &Table) -> bool {
@@ -251,6 +257,8 @@ mod tests {
             (income("cola_from"), "kind = \"windfall\"", true),
             (income("cola_from"), "kind = \"social-security\"", false),
             (income("cola_from"), "", false),
+            (income("state_exempt"), "kind = \"pension\"", true),
+            (income("state_exempt"), "kind = \"annuity\"", false),
             (account("separated"), "kind = \"401k\"", true),
             (account("separated"), "kind = \"403b\"", true),
             (account("separated"), "kind = \"414k\"", true),

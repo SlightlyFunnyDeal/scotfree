@@ -21,6 +21,12 @@ fn write_social_security(item: &mut Table, pays: &Value) {
     set_path(item, SOCIAL_SECURITY, differs.map(Value::Boolean));
 }
 
+const fn untaxed_in(label: &'static str, place: usize) -> FieldSpec {
+    FieldSpec::ordered("state_exempt", label, Vocabulary::UsState, place)
+        .shown_when(applies::is_pension)
+        .help("A state that leaves this whole pension untaxed, as many do their own public pensions. Counts only while you live there; federal tax is unchanged.")
+}
+
 /// The plan's incomes, edited as a table.
 pub struct Incomes;
 
@@ -51,6 +57,10 @@ impl Domain for Incomes {
             .help("Off for a non-covered public job: no Social Security tax, Medicare's still, and no covered earnings recorded."),
         FieldSpec::money("amount", "Annual amount")
             .help("Per year, in today's dollars unless it grows from its first year. Blank on Social Security computes it from the earnings record."),
+        untaxed_in("Untaxed in", 0),
+        untaxed_in("and", 1),
+        untaxed_in("and", 2),
+        untaxed_in("and", 3),
         FieldSpec::timing(),
         FieldSpec::starts(),
         FieldSpec::ends(),

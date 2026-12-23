@@ -96,7 +96,7 @@ fn check_ceilings(
             );
         }
         let tiers = tables
-            .params_for(plan.plan.start_year, &plan_inflation(plan))
+            .params_in(plan.plan.start_year, &plan_inflation(plan), None)
             .irmaa
             .len();
         if usize::from(tier) >= tiers {
@@ -113,7 +113,7 @@ fn check_ceilings(
 }
 
 fn check_bracket(plan: &Plan, tables: &TaxTables, rate: f64, issues: &mut Vec<Issue>) {
-    let params = tables.params_for(plan.plan.start_year, &plan_inflation(plan));
+    let params = tables.params_in(plan.plan.start_year, &plan_inflation(plan), None);
     let brackets = params.brackets.for_status(plan.household.filing);
     match brackets
         .iter()

@@ -210,6 +210,12 @@ disability exceptions.
   One that pays into no Social Security - a non-covered public employee's - pays
   Medicare's alone and is not recorded as covered earnings for a computed
   benefit.
+- `state_exempt` (array of up to four state codes, `pension` only) - the states
+  whose income tax leaves this pension out whole, such as `["ny", "pa"]`: New
+  York for a New York State or federal pension. It counts in each year the
+  household lives in one of them, so a move to a state not listed taxes it by
+  that state's table. It stays federal income, and fills no cap on what a state
+  leaves untaxed.
 
 ## [[expenses]]
 
@@ -425,26 +431,40 @@ deduction or its credit above a federal AGI, add to either for each person from
 the year they reach 65, and levy an excise on long-term gains, which
 `taxes.state` includes.
 
-Only states with a table validate: the states without an income tax (`ak`, `fl`,
-`nv`, `nh`, `sd`, `tn`, `tx`, `wa`, `wy`), and `or`, `il`, `pa`, `ms` and `ia`.
-What each leaves untaxed, from what age, what it adjusts its tax by, and the
-rates its law has set for later years are its table's keys, listed below, which
-the `tax_parameters` tool shows for any year. Illinois's deduction is its
-exemption allowance, one a person; Iowa's is the federal standard deduction,
-since Iowa starts from federal taxable income. Washington has no income tax and
-an excise on long-term gains over a deduction a couple shares; a withdrawal from
-a retirement account is never such a gain. Its 2026 deduction is derived by the
-statute's index until the department publishes it.
+Every state and `dc` has a table. Nine tax no income: `ak`, `fl`, `nh`, `nv`,
+`sd`, `tn`, `tx`, `wa` and `wy`. What each other leaves untaxed, from what age
+and to what income, what it adjusts its tax by, and the rates its law has set
+for later years are its table's keys, listed below, which the `tax_parameters`
+tool shows for any year. Several deductions take in an exemption for each
+person, and where a state starts from federal taxable income its deduction is
+the federal standard one. Washington has no income tax and an excise on
+long-term gains over a deduction a couple shares; a withdrawal from a retirement
+account is never such a gain. Its 2026 deduction is derived by the statute's
+index until the department publishes it.
 
 A commercial annuity, entered as an `annuity` income, is taxed by every state
 that taxes income; a plan-paid annuity is entered as a `pension`.
 
 Not modeled:
 
-- Credits other than a state's credit for each person, local taxes, dollar caps
-  and income tests on what a state leaves untaxed, and what a state adds for the
-  blind. Someone born on January 1 reaches 65 in their birthday's year, where
-  the laws count the year before.
+- Credits other than a state's credit for each person, and what a state adds for
+  the blind. Local income taxes, which every county of Indiana and Maryland
+  levies, as New York City and many cities do, Ohio's among them: add them as an
+  expense. Exemptions for dependents, and itemized deductions. Someone born on
+  January 1 reaches 65 in their birthday's year, where the laws count the year
+  before.
+- State tax on what is paid into an HSA, in California and New Jersey, on a
+  deducted IRA contribution, in Massachusetts and New Jersey, and on what is
+  deferred to a 403(b) in New Jersey: each is left out of the state's income as
+  the federal tax leaves it, so tax is understated.
+- What 65 adds through the federal deduction in the states that start from
+  federal taxable income: Colorado, Missouri, Montana, New Mexico and North
+  Dakota.
+- What a high income owes besides in New York, Connecticut, Maryland, Minnesota
+  and Vermont, listed with each below: tax is understated for the households it
+  reaches.
+- Rate cuts that wait on the state's revenue, in Georgia, Kansas and North
+  Carolina.
 - Oregon's retirement income credit, the 100-dollar bands of its tax table under
   50,000 of taxable income, and its kicker. The early-withdrawal penalties count
   as federal tax in its subtraction.
@@ -459,36 +479,126 @@ Not modeled:
 - Iowa's exemption from tax and alternate tax for a low income, its deduction of
   health insurance premiums at 65, and the federal deductions at 65 its base
   takes in.
+- California's disability insurance tax on wages and its own tax on early
+  withdrawals. Its credit is lost evenly, not a step for each 2,500 of income.
+- The District of Columbia's separate filing on one return, usually cheaper for
+  a couple who both have income, and its enhanced deduction for seniors.
+- Idaho's tax of 10 dollars a return and grocery credit.
+- Indiana's extra 500 exempt at 65 under an AGI of 40,000.
+- Massachusetts's deduction of up to 2,000 a person of payroll tax, its higher
+  rate on short-term gains and its low-income limits.
+- Nebraska's tax on early withdrawals.
+- Arkansas's credit at 65 for someone with no retirement income to exempt; its
+  2026 brackets are the act's, before the index the state may still apply.
+- Arizona's deduction for seniors, worth up to 150 dollars a person through
+  2028, and its full tax on gains from what was bought before 2012.
+- Colorado's 2027 rates are the ones voted in 2026, which are being contested in
+  court.
+- Delaware's 2,000 of a pension under 60, its second credit from 60 to 64, which
+  starts at 65 here, and the years of residence its exclusion asks of someone
+  who moves there.
+- Georgia counts up to 5,000 of wages inside its retirement exclusion; here they
+  are beside it.
+- Kentucky's credit for a low income.
+- Maryland's 2% on gains over an AGI of 350,000, and its credit for a couple
+  both 65, 1,750 where two of 1,000 are given.
+- Michigan's choice from 67 of deducting 20,000 a person of any income in place
+  of retirement income, and its tax on 457(b) and unmatched 401(k) withdrawals.
+- Missouri's subtraction of part of the federal tax. Its spouses are taxed as
+  though they had even incomes.
+- North Dakota's 40% off qualified dividends.
+- New York's recapture, which takes back the lower brackets' benefit over an AGI
+  of 107,650. A lump sum counts toward its 20,000 as a periodic payment does.
+- Oklahoma's extra 1,000 at 65 for a low income.
+- South Carolina's full 15,000 at 65 for someone with under 3,000 of retirement
+  income, and its credit for two earners.
+- Wisconsin's married couple and school property tax credits.
+- West Virginia's exclusion for a low income.
+- Connecticut's brackets here take in its exemption, credit and phase-outs, to
+  within 65 dollars; its recapture and property tax credit are left out.
+- Hawaii's tax on part of a pension its owner paid into.
+- Maine's loss of its personal exemption over an income of 341,000.
+- Minnesota's 1% on investment income over 1,000,000, and the first 3% its
+  deduction loses over 244,400.
+- Montana's subtractions for military pay and pensions.
+- New Jersey's limit of 3,000 of earned income on the gains and other income its
+  exclusion reaches, its property tax deduction, and the tax already paid on
+  contributions to an IRA.
+- New Mexico's deduction of 2,500 of gains.
+- Ohio's joint filing credit, up to 650, its retirement income credit, 200, and
+  its school district taxes. Its credit at 65 is one a return, 50 less for a
+  couple both 65 than is given.
+- Rhode Island's exclusions start at full retirement age, which 67 stands in
+  for; its 2026 income limits are derived by the statute's index.
+- Utah's credit against Social Security falls by 2.5 cents a dollar whatever the
+  benefit; here it is lost across the band an average benefit gives.
+- Vermont's minimum tax of 3% over an AGI of 150,000.
+- Virginia's age deduction for a couple of whom one is 65, lost here over the
+  band two have, and its credit for two earners.
 - Washington's deductions from its excise for charitable gifts and the sale of a
   family business, and its income tax over 1,000,000 a year from 2028.
 
-Any other U.S. state is refused at `residency[i].state` until a parameter file
-supplies `[states.xx]` - and a parameter file overriding a year must carry the
-states lived in that year, each with what is left of any rates it schedules; the
-`tax_parameters` tool shows each year's tables. A state's table holds:
+A parameter file overriding a year must carry the states lived in that year,
+each with what is left of any rates it schedules, or the residency is refused at
+`residency[i].state`; the `tax_parameters` tool shows each year's tables. A
+state's table holds:
 
 - `deduction` and `brackets`, each by filing status; a bracket may be
-  `unindexed`, and may list `later = [{ from = 2027, rate = 0.0375 }]`, the
-  rates the law has set for later years.
+  `unindexed`, may state a `fixed` amount owed once income passes it, and may
+  list `later = [{ from = 2027, rate = 0.0375 }]`, the rates the law has set for
+  later years.
 - `taxes-social-security`, `taxes-deferrals` (what is paid into a tax-deferred
   account is taxed that year) and `deduction-unindexed` (the deduction is fixed
   in nominal dollars), each `false` unless stated.
-- `[[states.xx.exclusions]]`, each with `sources` - any of `wages`, `pension`,
-  `distribution` (a retirement-account withdrawal the federal early-withdrawal
-  penalty does not reach), `early-distribution` (one it does), `conversion`,
-  `other` - and optionally `from-age`, such as `59.5`: the sources are untaxed
-  for a person from the year they reach it, or at any age without it.
+- `[[states.xx.exclusions]]`, what the state leaves untaxed of each person's
+  income, each row applying in turn to what the ones before it left:
+  - `sources` - any of `wages`, `pension`, `distribution` (a retirement-account
+    withdrawal the federal early-withdrawal penalty does not reach),
+    `workplace-distribution` (the same from a 401(k), 403(b), 457(b) or 414(k)
+    alone), `early-distribution` (one it does), `conversion`, `other`,
+    `social-security` (the person's part of the taxable benefits, where the
+    state taxes them at all), and `gains` (long-term, shared evenly by a
+    couple).
+  - `from-age`, such as `59.5`: from the year the person reaches it, or at any
+    age without it.
+  - `from-year`, such as `2027`: the first year the row applies.
+  - `cap`, by filing status: the most left untaxed for each person, across the
+    sources. With `less-social-security` the person's whole benefit comes off
+    it. `pooled` where a couple old enough share their caps, whoever holds the
+    income. `unindexed` where the law fixes it.
+  - `phase-out`: an income test, below.
+- An income test, wherever a `phase-out` is one, holds `loss`: either `band`, by
+  filing status the `from` and `to` of the federal AGI band something is lost
+  evenly across, or lost at once a dollar past them where they are equal; or
+  `steps`, by filing status a list of `{ over = 100000, kept = 0.5 }`, the share
+  `kept` once AGI is `over` each amount. `income` is what is tested: `agi`
+  unless stated, `agi-less-social-security` for the AGI without the taxable
+  benefits, or `state` for what the state's exclusions leave it to tax, or for
+  one of them, what those before it do. `unindexed` holds the amounts nominal.
+- `deduction-later`, such as
+  `[{ from = 2030, deduction = { single = 3000, married-joint = 6000 } }]`: the
+  deductions the law has set for later years, in the table's own year's dollars.
 - `deduction-at-65`, by filing status: what each person adds to the deduction
   from the year they reach 65. `deduction-until-agi`, by filing status: the
-  federal AGI above which there is no deduction. Neither is inflated.
-- `[states.xx.federal-tax-subtraction]`: `cap`, the most federal income tax
-  subtracted from income; `phase-out`, by filing status, the `from` and `to` of
-  the federal AGI band the cap is lost across; and `steps`, the equal parts it
-  is lost in, one at `from` and one more at each even step up to `to`.
+  federal AGI above which there is no deduction. Neither is inflated, but for
+  the first under `deduction-at-65-indexed`.
+- `[states.xx.deduction-phase-out]`, an income test, takes the deduction down to
+  `deduction-at-least`, by filing status, or to nothing.
+  `deduction-phase-out-of` is the part it takes: `whole` unless stated,
+  `all-but-at-65`, or `at-65` for what 65 adds alone.
+- `gains-untaxed`, the share of long-term gains left untaxed, and
+  `[states.xx.gains-brackets]`, by filing status, brackets for gains alone,
+  stacked on the rest of the taxable income.
+- `[states.xx.federal-tax-subtraction]`, empty where all federal income tax is
+  subtracted from income: `cap`, the most that is; `phase-out`, by filing
+  status, the `from` and `to` of the federal AGI band the cap is lost across;
+  and `steps`, the equal parts it is lost in, one at `from` and one more at each
+  even step up to `to`.
 - `[states.xx.exemption-credit]`: `per-person`, taken off the tax and never
-  refunded; `at-65`, what each person adds from the year they reach 65;
-  `until-agi`, by filing status, the federal AGI above which there is no credit;
-  and `unindexed` where the law fixes `per-person`.
+  refunded; `at-65`, what each person adds from the year they reach 65, inflated
+  only under `at-65-indexed`; `until-agi`, by filing status, the federal AGI
+  above which there is no credit; `phase-out`, an income test; and `unindexed`
+  where the law fixes `per-person`.
 - `[states.xx.gains-excise]`: `deduction`, the long-term gains left untaxed
   whatever the filing status, and `brackets` over the gains beyond it.
 

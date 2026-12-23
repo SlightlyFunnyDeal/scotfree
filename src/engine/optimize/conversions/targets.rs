@@ -53,7 +53,7 @@ pub(super) fn year_ceilings(
     bracket_rate: f64,
     options: &OptimizeOptions,
 ) -> Option<YearCeilings> {
-    let params = tables.params_for(year, &plan_inflation(plan));
+    let params = tables.params_in(year, &plan_inflation(plan), None);
     let filing = plan.household.filing;
     let target = bracket_target(&params, filing, bracket_rate, options.headroom)?;
     Some(YearCeilings {

@@ -177,7 +177,7 @@ impl Simulation<'_> {
             }
             TreatmentClass::Roth => {
                 let draw = self.draw_roth(index, take, year);
-                let source = distribution(draw.is_early);
+                let source = distribution(account.kind, draw.is_early);
                 acc.tax(self.person_at(&account.owner), source, draw.taxed);
                 acc.penalty_base += draw.penalized;
             }
@@ -222,12 +222,13 @@ fn compute_taxes(
     acc: &YearAcc,
 ) -> Taxes {
     let ordinary_income = acc.ordinary() - payroll.deduction;
+    let benefits = acc.benefits();
     let before = ordinary_income + acc.gains;
-    let ss_before = tax::taxable_social_security(params, status, before, acc.ss_gross);
+    let ss_before = tax::taxable_social_security(params, status, before, benefits);
     let by_band = ira_deducted(params, status, &acc.ira_to_settle, before + ss_before);
     let deducted: Dollars = by_band.iter().sum();
     let other_income = before - deducted;
-    let taxable_ss = tax::taxable_social_security(params, status, other_income, acc.ss_gross);
+    let taxable_ss = tax::taxable_social_security(params, status, other_income, benefits);
     let deduction = params.deductions.standard.get(status);
     let ordinary_taxable = ordinary_income - deducted + taxable_ss - deduction;
     let ordinary = tax::ordinary_tax(params, status, ordinary_taxable);

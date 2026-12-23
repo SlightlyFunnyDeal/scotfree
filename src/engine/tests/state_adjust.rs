@@ -4,15 +4,11 @@
 
 use super::common;
 
-use std::collections::BTreeMap;
+use crate::engine::params::{Source, StateParams};
+use crate::engine::plan::Dollars;
+use crate::engine::tax::{PersonIncome, StateIncome};
 
-use crate::engine::params::{Inflation, Source, StateParams};
-use crate::engine::plan::{Dollars, FilingStatus};
-use crate::engine::tax::{self, PersonIncome, StateIncome};
-
-use common::{TENTH, flat_tenth, in_year, person, tables_with};
-
-const INFLATION: f64 = 0.02;
+use common::{TENTH, flat_tenth, in_year, owed, person, table_in};
 
 /// Someone born in June of `year`.
 fn born(year: i16) -> PersonIncome {
@@ -26,16 +22,6 @@ fn earning(people: &mut [PersonIncome], wages: Dollars) -> StateIncome<'_> {
         agi: wages,
         ..in_year(2026, people)
     }
-}
-
-/// What `state` takes of `income`, from one person alone or two jointly.
-fn owed(state: &StateParams, income: &StateIncome) -> Dollars {
-    let status = if income.people.len() == 2 {
-        FilingStatus::MarriedJoint
-    } else {
-        FilingStatus::Single
-    };
-    tax::state_tax(state, status, income)
 }
 
 /// What one person born in 1980 owes on `wages` and nothing else.
@@ -244,24 +230,16 @@ fn an_excise_is_added_after_a_credit_has_taken_the_income_tax_to_nothing() {
     assert_eq!(owed(&state, &income), 700);
 }
 
-/// The table `keys` make of a state the embedded tables lack, as `year`
-/// reads it.
-fn table_in(keys: &str, year: i16) -> StateParams {
-    let states = BTreeMap::from([("ca", flat_tenth(keys))]);
-    let text = toml::to_string(&BTreeMap::from([("states", states)])).unwrap();
-    let params = tables_with(&text).params_for(year, &Inflation::constant(INFLATION));
-    params.states["ca"].clone()
-}
-
 #[test]
 fn what_the_law_indexes_grows_and_what_it_fixes_does_not() {
     let keys = format!("{AT_65}{CLIFF}{SUBTRACTION}{CREDIT}{EXCISE}");
     assert_eq!(table_in(&keys, 2026), flat_tenth(&keys));
     let later = table_in(&keys, 2036);
     let subtraction = later.federal_tax_subtraction.unwrap();
-    assert_eq!(subtraction.cap, 10_666);
-    assert_eq!(subtraction.phase_out.single.from, 125_000);
-    assert_eq!(subtraction.phase_out.married_joint.to, 290_000);
+    assert_eq!(subtraction.cap, Some(10_666));
+    let band = subtraction.phase_out.unwrap();
+    assert_eq!(band.single.from, 125_000);
+    assert_eq!(band.married_joint.to, 290_000);
     let credit = later.exemption_credit.unwrap();
     assert_eq!(credit.per_person, 321);
     assert_eq!(credit.until_agi.unwrap().single, 100_000);

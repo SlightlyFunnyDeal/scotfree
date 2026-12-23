@@ -1,10 +1,12 @@
 //! Helpers the engine's tests share.
 
+use std::collections::BTreeMap;
+
 use crate::engine::optimize::{OptimizeOptions, SweptBracket, optimize_conversions};
 use crate::engine::params::{BenefitParams, Inflation, Source, StateParams, TaxParams, TaxTables};
-use crate::engine::plan::{Dollars, Issue, Plan, PlanDate};
+use crate::engine::plan::{Dollars, FilingStatus, Issue, Plan, PlanDate};
 use crate::engine::project::{Action, ContributionNote, Projection, project};
-use crate::engine::tax::{PersonIncome, StateIncome};
+use crate::engine::tax::{self, PersonIncome, StateIncome};
 
 pub const FULL: &str = include_str!("../../../../tests/fixtures/full.toml");
 
@@ -83,14 +85,25 @@ pub fn with_override() -> TaxTables {
     tables
 }
 
-/// The embedded tables with `state` - a `[states.xx]` table and whatever
-/// hangs off it - added to 2026's.
+/// The embedded tables with 2026's states restated by `state`: a
+/// `[states.xx]` table and whatever hangs off it, whole in place of its own.
 pub fn tables_with(state: &str) -> TaxTables {
-    let text = format!(
-        "{}\n{state}",
-        include_str!("../../../../data/tax/2026.toml")
-    );
+    let restated: toml::Table = toml::from_str(state).unwrap();
+    let restated = restated["states"].as_table().unwrap().clone();
+    tables_edited(|states| states.extend(restated))
+}
+
+/// The embedded tables with none for `code`.
+pub fn tables_without(code: &str) -> TaxTables {
+    tables_edited(|states| assert!(states.remove(code).is_some(), "{code}"))
+}
+
+fn tables_edited(edit: impl FnOnce(&mut toml::Table)) -> TaxTables {
+    let embedded = include_str!("../../../../data/tax/2026.toml");
+    let mut table: toml::Table = toml::from_str(embedded).unwrap();
+    edit(table["states"].as_table_mut().unwrap());
     let mut tables = TaxTables::embedded();
+    let text = toml::to_string(&table).unwrap();
     tables.add_source(&text, "test").unwrap();
     tables
 }
@@ -124,6 +137,51 @@ pub fn in_year(year: i16, people: &[PersonIncome]) -> StateIncome<'_> {
         federal_tax: 0,
         agi: 0,
     }
+}
+
+/// The table `keys` make of a state, as `year` reads it at 2% inflation.
+pub fn table_in(keys: &str, year: i16) -> StateParams {
+    let states = BTreeMap::from([("ca", flat_tenth(keys))]);
+    let text = toml::to_string(&BTreeMap::from([("states", states)])).unwrap();
+    let params = tables_with(&text).params_for(year, &Inflation::constant(0.02));
+    params.states["ca"].clone()
+}
+
+/// What `state` takes of `income`, from one person alone or two jointly.
+pub fn owed(state: &StateParams, income: &StateIncome) -> Dollars {
+    let status = if income.people.len() == 2 {
+        FilingStatus::MarriedJoint
+    } else {
+        FilingStatus::Single
+    };
+    tax::state_tax(state, status, income)
+}
+
+/// No gains and no taxable Social Security beside a person's own income.
+pub const ALONE: (Dollars, Dollars) = (0, 0);
+
+/// Someone turning `age` in 2026 with `income` by source.
+pub fn aged(age: i16, income: &[(Source, Dollars)]) -> PersonIncome {
+    person(2026 - age, 6, income)
+}
+
+/// What `code` takes in `year` of `people`, held at 2026's dollars, who
+/// have `gains` and taxable Social Security of `benefits` beside their own
+/// income.
+pub fn taken_by(
+    code: &str,
+    year: i16,
+    people: &[PersonIncome],
+    (gains, benefits): (Dollars, Dollars),
+) -> Dollars {
+    let own: Dollars = people.iter().map(PersonIncome::total).sum();
+    let income = StateIncome {
+        gains,
+        taxable_social_security: benefits,
+        agi: own + gains + benefits,
+        ..in_year(year, people)
+    };
+    owed(&params_in(year).states[code], &income)
 }
 
 /// A plan's body: a salary of `amount`.

@@ -137,6 +137,15 @@ pub struct Income {
     /// tax, Medicare's still, and is not recorded as covered earnings.
     #[serde(default = "yes", skip_serializing_if = "Clone::clone")]
     pub social_security: bool,
+    /// For a `pension`: the states whose income tax leaves it out whole, as
+    /// many do a public pension of their own, from
+    /// [`US_STATES`](super::US_STATES); read in any case, kept lowercase.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "super::households::lowercased_each"
+    )]
+    pub state_exempt: Vec<String>,
 }
 
 fn yes() -> bool {

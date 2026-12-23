@@ -189,7 +189,8 @@ impl Select {
     /// select's is one.
     pub(super) fn searched(&self) -> Option<Vocabulary> {
         match self.kind {
-            FieldKind::Choice(long @ (Vocabulary::Country | Vocabulary::UsState)) => Some(long),
+            FieldKind::Choice(long @ (Vocabulary::Country | Vocabulary::UsState))
+            | FieldKind::Order(long @ Vocabulary::UsState, _) => Some(long),
             _ => None,
         }
     }
