@@ -14,8 +14,11 @@ export interface FieldProps {
   focus: (key: string | null) => void;
 }
 
-/** A pick with more offers than this is searched rather than scrolled. */
-const LONG_LIST = 40;
+/**
+ * A pick with more offers than this is searched rather than scrolled: the
+ * countries, and not the states.
+ */
+const LONG_LIST = 60;
 
 /** A rate's slider reaches this far; a higher one is still typed. */
 const RATE_CEILING = 0.15;
