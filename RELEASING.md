@@ -46,8 +46,7 @@ version.
    rehearsed.
 
    GitHub cancels the macOS build when it finds no machine for it in 15 minutes,
-   here or in the rehearsal, and nothing is published. Rerun that one job, and
-   the run goes on from there.
+   here or in the rehearsal. Rerun that one job, and the run goes on from there.
 
    If the push started no run, run the workflow by hand from the tag ("Use
    workflow from" the tag). Once `publish` has succeeded, rerun only the failed
