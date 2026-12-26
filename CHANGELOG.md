@@ -6,15 +6,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
 ### Added
 
 - State income tax for the 36 states left and the District of Columbia, so a
   plan can be lived in any state. Each has its 2026 brackets, deductions and
   credits, what it leaves untaxed of pensions, withdrawals, Social Security and
   long-term gains, at what age and up to what income, and the later rates its
-  law has already set. Later years grow with the plan's inflation. City and
-  county income taxes are not included, and `describe_schema` lists what is not
-  modeled for each state.
+  law has already set. Later years grow with the plan's inflation, except the
+  amounts a state's law fixes. City and county income taxes are not included,
+  and `describe_schema` lists what is not modeled for each state.
 - A pension can name up to four states that do not tax it, as many do their own
   public pensions: `state_exempt = ["ny"]` in the plan file, or "Untaxed in" on
   its form. It is still taxed by any other state you move to.
@@ -27,6 +29,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The new-plan questions offer every state. "None, federal tax only" is the
   answer that leaves state tax out.
 - In the web app, a residency's state is picked from a list, not typed.
+- The agent server's `tax_parameters` returns every state's table, so its reply
+  is longer.
 
 ## [1.2.0] - 2026-12-22
 
