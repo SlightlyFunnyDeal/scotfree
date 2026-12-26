@@ -37,8 +37,7 @@ export interface Replies {
 
 /** A search's reply, off the page's thread, or why there is none. */
 export type Answer<Kind extends Search["kind"] = Search["kind"]> =
-  | { reply: Replies[Kind] }
-  | { error: string };
+  { reply: Replies[Kind] } | { error: string };
 
 declare const self: DedicatedWorkerGlobalScope;
 

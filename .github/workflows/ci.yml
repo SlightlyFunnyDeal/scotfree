@@ -106,7 +106,7 @@ jobs:
           node web/wasm/smoke.mjs
 
       - name: The bindings type-check
-        run: npx -y -p typescript@7.0.2 tsc -p web/wasm
+        run: npx -y -p typescript@7.1.2 tsc -p web/wasm
 
   # The window planner for Android, checked with the runner's NDK; the APK
   # itself is built and run only at release.
