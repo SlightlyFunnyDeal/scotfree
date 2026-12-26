@@ -53,6 +53,8 @@ jobs:
     permissions:
       contents: read
     strategy:
+      # A Mac job GitHub finds no machine for must not take the others with it.
+      fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-gnu
@@ -61,9 +63,8 @@ jobs:
             runner: ubuntu-22.04-arm
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
-          # Intel: the arm64 pool has left jobs unacquired; both chips build here.
           - target: universal-apple-darwin
-            runner: macos-15-intel
+            runner: macos-latest
 
     runs-on: ${{ matrix.runner }}
     env:
@@ -91,12 +92,14 @@ jobs:
         if: runner.os != 'macOS'
         run: cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop
 
+      # One at a time: this machine has 7 GB, and the two together take about 6.
       - name: Build for both chips
         if: runner.os == 'macOS'
         run: |
-          rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop \
-            --target x86_64-apple-darwin --target aarch64-apple-darwin
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            rustup target add "$target"
+            cargo build --profile dist --locked --bin scotfree --bin scotfree-desktop --target "$target"
+          done
           mkdir -p target/dist
           for binary in scotfree scotfree-desktop; do
             lipo -create -output "target/dist/$binary" \
