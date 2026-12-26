@@ -77,7 +77,7 @@ jobs:
           persist-credentials: false
 
       - name: Install
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache: false
 
@@ -137,11 +137,11 @@ jobs:
       - name: Build the .deb and .rpm
         if: runner.os == 'Linux'
         env:
-          NFPM: 2.49.0
+          NFPM: 2.49.2
         run: |
           case "$RUNNER_ARCH" in
-            X64) nfpm_arch=x86_64 sum=2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7 ARCH=amd64 ;;
-            ARM64) nfpm_arch=arm64 sum=d4eee71839e92c68cbd3b101640bad32d2856fc551acae0635be9118e48c9d9c ARCH=arm64 ;;
+            X64) nfpm_arch=x86_64 sum=494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15 ARCH=amd64 ;;
+            ARM64) nfpm_arch=arm64 sum=c8fbda66464c76d0dff238ac6edbca5d818c14b333a10611f7dd9a492b7cefde ARCH=arm64 ;;
           esac
           curl -fsSLo nfpm.tar.gz \
             "https://github.com/goreleaser/nfpm/releases/download/v$NFPM/nfpm_${NFPM}_Linux_$nfpm_arch.tar.gz"
@@ -232,12 +232,12 @@ jobs:
           persist-credentials: false
 
       - name: Install
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           target: aarch64-linux-android
           cache: false
 
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: cargo-ndk
 
@@ -329,7 +329,7 @@ jobs:
           persist-credentials: false
 
       - name: Install
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           cache: false
 

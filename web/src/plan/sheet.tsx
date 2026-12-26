@@ -1,4 +1,3 @@
-// biome-ignore lint/suspicious/noDeprecatedImports: only the positional overload is deprecated; the options one is called
 import { useBlocker } from "@tanstack/react-router";
 import type { Editor } from "@wasm/scotfree.js";
 import { X } from "lucide-react";
